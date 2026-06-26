@@ -1,0 +1,290 @@
+<main class="flow-page" *ngIf="screen">
+  <header class="flow-header">
+    <div>
+      <p class="eyebrow">{{ screen.eyebrow }}</p>
+      <h1>{{ screen.title }}</h1>
+      <p>{{ screen.description }}</p>
+    </div>
+    <div class="status-card">
+      <span>Estado actual</span>
+      <strong>{{ screen.status }}</strong>
+    </div>
+  </header>
+
+  <section class="summary-grid">
+    <article *ngFor="let item of screen.summary" class="summary-card">
+      <span>{{ item.label }}</span>
+      <strong>{{ item.value }}</strong>
+    </article>
+  </section>
+
+  <ng-container [ngSwitch]="screen.key">
+    <section *ngSwitchCase="'cotizacion'" class="panel two-column">
+      <div>
+        <h2>Análisis requeridos</h2>
+        <label *ngFor="let analysis of analyses" class="analysis-line">
+          <input type="checkbox" [(ngModel)]="analysis.selected">
+          <span>
+            <strong>{{ analysis.name }}</strong>
+            <small>{{ analysis.method }}</small>
+          </span>
+          <input type="number" [(ngModel)]="analysis.price" min="0">
+        </label>
+        <div class="total-row">
+          <span>Total cotizado</span>
+          <strong>$ {{ quoteTotal }}.00</strong>
+        </div>
+      </div>
+      <div>
+        <h2>Observaciones comerciales</h2>
+        <textarea placeholder="Condiciones de pago, vigencia de la oferta, notas para el cliente..."></textarea>
+        <h3>Historial de versiones</h3>
+        <div *ngFor="let version of versions" class="version-row">
+          <strong>{{ version.version }}</strong>
+          <span>{{ version.date }}</span>
+          <span>{{ version.status }}</span>
+          <span>{{ version.amount }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'versiones-cotizacion'" class="panel two-column">
+      <div>
+        <h2>Cotizacion vigente</h2>
+        <div class="quote-card">
+          <strong>COT-2026-0187 / V2</strong>
+          <span class="pill">Vigente</span>
+          <p>Incluye analisis microbiologico, coliformes totales y metales pesados. Vigencia comercial: 15 dias.</p>
+          <label>Motivo de recotizacion<textarea>Cliente solicita agregar metales pesados y actualizar fecha de entrega.</textarea></label>
+        </div>
+      </div>
+      <div>
+        <h2>Historial de versiones</h2>
+        <div *ngFor="let version of versions" class="version-card">
+          <div>
+            <strong>{{ version.version }}</strong>
+            <span>{{ version.date }}</span>
+          </div>
+          <span class="pill">{{ version.status }}</span>
+          <strong>{{ version.amount }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'portal-cliente'" class="panel">
+      <div class="client-actions">
+        <button class="primary-btn">Aprobar cotización</button>
+        <button class="secondary-btn">Rechazar</button>
+        <button class="secondary-btn">Solicitar recotización</button>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item done"><span></span><strong>Solicitud recibida</strong><p>SOL-2026-482901 registrada por administración.</p></div>
+        <div class="timeline-item active"><span></span><strong>Cotización enviada</strong><p>Cliente revisando COT-2026-0187.</p></div>
+        <div class="timeline-item"><span></span><strong>Pago y orden</strong><p>Pendiente de aprobación y confirmación de pago.</p></div>
+        <div class="timeline-item"><span></span><strong>Informe final</strong><p>Disponible al cierre técnico.</p></div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'confirmacion-pago'" class="panel two-column">
+      <div>
+        <h2>Datos de validacion</h2>
+        <div class="form-grid">
+          <label>Cotizacion aprobada<input value="COT-2026-0187 V2"></label>
+          <label>Comprobante<input value="TRX-882910"></label>
+          <label>Fecha de validacion<input type="date"></label>
+          <label>Responsable<input value="Admin. Rivera"></label>
+          <label>Monto recibido<input value="$ 286.00"></label>
+          <label>Estado<select><option>Validado</option><option>Observado</option><option>Pendiente</option></select></label>
+          <label class="span-2">Evidencia interna<textarea>Pago revisado contra estado de cuenta. No procesa transaccion bancaria.</textarea></label>
+        </div>
+      </div>
+      <div class="order-preview">
+        <h2>Reglas de avance</h2>
+        <p>La orden solo se habilita si existe solicitud completa, cotizacion aprobada y pago confirmado.</p>
+        <div *ngFor="let item of requirements" class="check-row">
+          <span>{{ item.name }}</span>
+          <strong>{{ item.status }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'pago-orden'" class="panel two-column">
+      <div>
+        <h2>Validación administrativa</h2>
+        <div class="form-grid">
+          <label>Comprobante<input value="TRX-882910"></label>
+          <label>Banco<input value="Banco Pichincha"></label>
+          <label>Fecha de pago<input type="date"></label>
+          <label>Monto confirmado<input value="$ 286.00"></label>
+          <label class="span-2">Observación<textarea></textarea></label>
+        </div>
+      </div>
+      <div class="order-preview">
+        <h2>Orden de trabajo</h2>
+        <p>Al confirmar el pago se habilita la generación de la OT para el analista.</p>
+        <strong>OT-2026-144</strong>
+        <button class="primary-btn">Generar orden de trabajo</button>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'flujo-tecnico'" class="panel two-column">
+      <div>
+        <h2>Requisitos antes de publicar la orden</h2>
+        <div *ngFor="let item of requirements" class="requirement-row">
+          <div>
+            <strong>{{ item.name }}</strong>
+            <span>{{ item.owner }}</span>
+          </div>
+          <span class="pill">{{ item.status }}</span>
+        </div>
+      </div>
+      <div class="order-preview">
+        <h2>Publicacion tecnica</h2>
+        <p>La orden OT-2026-144 quedara visible para analistas con prioridad urgente y bloqueo de duplicados.</p>
+        <label>Asignacion inicial<select><option>Bandeja general</option><option>Dra. Molina</option><option>Equipo microbiologia</option></select></label>
+        <button class="primary-btn">Publicar en bandeja</button>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'ordenes-analista'" class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Orden</th><th>Muestra</th><th>Análisis</th><th>Prioridad</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let order of workOrders">
+              <td>{{ order.code }}</td>
+              <td>{{ order.sample }}</td>
+              <td>{{ order.analysis }}</td>
+              <td><span class="pill">{{ order.priority }}</span></td>
+              <td>{{ order.status }}</td>
+              <td><button class="mini-btn">Tomar</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'registro-resultados'" class="panel">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Parámetro</th><th>Valor obtenido</th><th>Unidad</th><th>Referencia</th><th>Trazabilidad</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let result of results">
+              <td>{{ result.parameter }}</td>
+              <td><input [(ngModel)]="result.value"></td>
+              <td><input [(ngModel)]="result.unit"></td>
+              <td>{{ result.reference }}</td>
+              <td><span class="pill">Guardado</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <textarea placeholder="Observaciones técnicas, fórmulas aplicadas o justificación de correcciones..."></textarea>
+    </section>
+
+    <section *ngSwitchCase="'correcciones-tecnicas'" class="panel two-column">
+      <div>
+        <h2>Historial de correcciones</h2>
+        <div *ngFor="let correction of corrections" class="correction-card">
+          <div>
+            <strong>{{ correction.field }}</strong>
+            <span>{{ correction.date }}</span>
+          </div>
+          <p>{{ correction.previous }} -> {{ correction.current }}</p>
+          <small>{{ correction.reason }}</small>
+        </div>
+      </div>
+      <div>
+        <h2>Cierre tecnico</h2>
+        <div class="form-grid">
+          <label>Estado<select><option>Con pendientes</option><option>Listo para informe</option></select></label>
+          <label>Responsable<input value="Dra. Molina"></label>
+          <label class="span-2">Observacion de cierre<textarea>Se mantiene bloqueado el envio a informe hasta completar el analisis pendiente.</textarea></label>
+        </div>
+        <div class="warning-box">No se puede enviar a informe final con analisis pendientes.</div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'autorizacion-informe'" class="panel two-column">
+      <div class="report-preview">
+        <h2>Vista previa del informe</h2>
+        <p><strong>Cliente:</strong> Industria Andina S.A.</p>
+        <p><strong>Muestra:</strong> Agua de proceso</p>
+        <p><strong>Resultado general:</strong> Cumple con parámetros evaluados.</p>
+        <div class="document-lines"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div>
+        <h2>Autorización</h2>
+        <label>Responsable técnico<input value="Responsable técnico"></label>
+        <label>Observaciones de revisión<textarea placeholder="Comentarios para el analista..."></textarea></label>
+        <div class="client-actions">
+          <button class="primary-btn">Autorizar informe</button>
+          <button class="secondary-btn">Solicitar corrección</button>
+        </div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'informe-final'" class="panel two-column">
+      <div class="final-report">
+        <h2>Informe emitido</h2>
+        <p>INF-2026-144</p>
+        <div class="qr-box">QR</div>
+        <span class="signature">Firma autorizada</span>
+      </div>
+      <div>
+        <h2>Auditoría del proceso</h2>
+        <div class="audit-row"><strong>Solicitud creada</strong><span>Admin - 08:30</span></div>
+        <div class="audit-row"><strong>Cotización aprobada</strong><span>Cliente - 11:15</span></div>
+        <div class="audit-row"><strong>Resultados guardados</strong><span>Analista - 15:40</span></div>
+        <div class="audit-row"><strong>Informe autorizado</strong><span>Responsable - 17:05</span></div>
+      </div>
+    </section>
+    <section *ngSwitchCase="'entrega-documental'" class="panel two-column">
+      <div class="final-report">
+        <h2>Consulta del cliente</h2>
+        <p>INF-2026-144 disponible en portal seguro.</p>
+        <div class="qr-box">QR</div>
+        <span class="signature">Enlace vigente 30 dias</span>
+      </div>
+      <div>
+        <h2>Evidencia de entrega</h2>
+        <div *ngFor="let notification of notifications" class="notification-row">
+          <div>
+            <strong>{{ notification.subject }}</strong>
+            <span>{{ notification.channel }} - {{ notification.recipient }}</span>
+          </div>
+          <span class="pill">{{ notification.status }}</span>
+          <small>{{ notification.evidence }}</small>
+        </div>
+      </div>
+    </section>
+
+    <section *ngSwitchCase="'auditoria'" class="panel">
+      <div class="filter-bar">
+        <label>Usuario<input placeholder="Buscar usuario"></label>
+        <label>Accion<input placeholder="Crear, aprobar, corregir..."></label>
+        <label>Fecha<input type="date"></label>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hora</th><th>Usuario</th><th>Accion</th><th>Elemento</th><th>Resultado</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let event of auditEvents">
+              <td>{{ event.time }}</td>
+              <td>{{ event.user }}</td>
+              <td>{{ event.action }}</td>
+              <td>{{ event.object }}</td>
+              <td><span class="pill">{{ event.result }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </ng-container>
+
+  <footer class="flow-actions">
+    <button class="secondary-btn">{{ screen.secondaryAction }}</button>
+    <button class="primary-btn">{{ screen.primaryAction }}</button>
+  </footer>
+</main>
