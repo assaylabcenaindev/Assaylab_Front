@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "d0eabc2b8d7d16387033795ad55ad13a963fb38d"
+    "commit": "547634e54434d0bb0ccd54a902a87392a43c0360"
   },
-  "sincronizado_utc": "2026-09-29T02:51:21Z",
+  "sincronizado_utc": "2026-09-29T14:46:27Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20260929T0330Z-claude"
+    "sesion": "EQUIPO-01-20260929T1500Z-claude"
   },
   "archivos": [
     {
@@ -18,11 +18,11 @@
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
-      "sha256": "a4f389f7e0f81c2237c58487bd5f60c8f2c5d94e17f5b71df7e01c481ef7c7c1"
+      "sha256": "201f0f712bb848ba57402c16c0919873209edf93cf7d2a444439b59dde15f3cb"
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "628b8abc170451f3db482c6b8210100e14456df793ab96921d8c3fa82a13d500"
+      "sha256": "35b031cc4acbcfb3de3abe66b51c6f925ff27673ced9e2b8113823fc0fbeb3f9"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
@@ -42,11 +42,11 @@
     },
     {
       "ruta": "PROTOCOLO_MULTIAGENTE.md",
-      "sha256": "c28fd1ca63f303248717aee405054c837cd0f2c695ece2bac64742ee328b12c5"
+      "sha256": "bf43bf554a9994843d42cf42f946282bc04679e7f539f74beccb389e7a984621"
     },
     {
       "ruta": "PUESTA_EN_MARCHA.md",
-      "sha256": "37ee77db693bbb9332d2ce7e543c6d48e9664773ba3d0330e7d40f12943f7d1b"
+      "sha256": "ac779ce5aa377bc7f63af434a7bf9939612234ef04986e872d7f11858b076bcf"
     },
     {
       "ruta": "README.md",
