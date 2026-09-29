@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "b315476401b9129c842ae3f3ee89d711549e26b0"
+    "commit": "26c280d3bba3bb44f909253d3f2f9df116256a3f"
   },
-  "sincronizado_utc": "2026-09-29T02:30:01Z",
+  "sincronizado_utc": "2026-09-29T02:45:16Z",
   "sincronizado_por": {
-    "equipo": "SIN_IDENTIFICAR",
-    "sesion": "planificacion-inicial-claude-20260929"
+    "equipo": "EQUIPO-01",
+    "sesion": "EQUIPO-01-20260929T0300Z-claude"
   },
   "archivos": [
     {
@@ -18,23 +18,23 @@
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
-      "sha256": "4d5e702395dbf0f575367ed3b1cb8aa58619386d2ba1a59657019b9c18019094"
+      "sha256": "a4f389f7e0f81c2237c58487bd5f60c8f2c5d94e17f5b71df7e01c481ef7c7c1"
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "182e26705e111ca25025587ac2c6eda2eccd8d30724a2ed768759d9c952afb52"
+      "sha256": "628b8abc170451f3db482c6b8210100e14456df793ab96921d8c3fa82a13d500"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "18c8c80596fae5c6d27f4177fc40764c507c36eadc443ba20a987aed36738314"
+      "sha256": "f925ca01791ec424547df8151a297420cfb6018f59af35495e24af91d95a75de"
     },
     {
       "ruta": "INVENTARIO_FUENTES.md",
-      "sha256": "bebf77a9f879e0a332ba1735f2de16ab91711d6c7437a6ca8abef4b9c77e96c0"
+      "sha256": "3e5785cb9881725adaccd650405b381b1c0f6d88f23ca35a04b66fb8c08e1bd3"
     },
     {
       "ruta": "PLAN_MAESTRO_IMPLEMENTACION.md",
-      "sha256": "636b626746660b700605aec0c423b7fc50658e54416f135c831e929fe8694963"
+      "sha256": "82cfb4733e36192d1534e31ebd5a5a3a5a2ea19ac59211d7a513507157a5d04a"
     },
     {
       "ruta": "PLAN_PRUEBAS.md",
@@ -42,15 +42,19 @@
     },
     {
       "ruta": "PROTOCOLO_MULTIAGENTE.md",
-      "sha256": "94816b6bf23c7e30adf4ec15ed2ab5e98a9ed9f549aa6d09e533477b810e5925"
+      "sha256": "c28fd1ca63f303248717aee405054c837cd0f2c695ece2bac64742ee328b12c5"
+    },
+    {
+      "ruta": "PUESTA_EN_MARCHA.md",
+      "sha256": "19e76e7183062a83d15e9081359fcc09ab1c0c6959e27c4dac636a529d0c6f9c"
     },
     {
       "ruta": "README.md",
-      "sha256": "94340c2e4878cd891efe77ef5b09b32bbd7e601a0369911b506b66b3bf8c6f3d"
+      "sha256": "fc8ba316e30b5f6224d6515b0bce2db2ae3520b82d1dcf3b161f619d4109f9ca"
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "1b364fd6babf64b3dd7663f7d9a796e6c305e3d8988662b81fef3f985a5a77e0"
+      "sha256": "c6e6dcc596c11afdd936330dcaafc600ce21ada1e70d646891b800dfea261145"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
@@ -62,7 +66,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "358dfe5ca9f2c73cda47c18f208c9d77142d179150d77f49487c5f3b3d236306"
+      "sha256": "fc5a0794ea704ce641fc5546d7de7a869879548f03ff68da2c03a05a562a92f0"
     },
     {
       "ruta": "herramientas/sincronizar_copia.py",
