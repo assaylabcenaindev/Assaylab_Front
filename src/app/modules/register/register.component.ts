@@ -81,7 +81,7 @@ export class RegisterComponent extends FormularioComun implements OnInit {
           this.messageService.add({
             severity: 'success',
             summary: 'Registro exitoso',
-            detail: 'Bienvenido a Laboratorio Assylab Cenain. Tu cuenta ha sido creada correctamente. Ya puedes iniciar sesión con tus credenciales.',
+            detail: 'Bienvenido al Laboratorio AssayLab. Tu cuenta ha sido creada correctamente. Ya puedes iniciar sesión con tus credenciales.',
             life: 4000
           });
 

@@ -153,7 +153,7 @@ export class AuthService {
             nombre: response.nombre || (response.name ? response.name.split(' ')[0] : 'Usuario'),
             apellido: response.apellido || (response.name ? response.name.split(' ').slice(1).join(' ') : ''),
             // Handle both email and correo
-            correo: response.correo || response.email || 'sin-email@foodiesbnb.com',
+            correo: response.correo || response.email || 'sin-email@assaylab.local',
             fechaCreacion: new Date(response.fechaCreacion || new Date()),
             estaActivo: response.estaActivo || true,
             // Include roles from the response
@@ -209,13 +209,6 @@ export class AuthService {
     return roles.some(userRole => userRole.toLowerCase() === role.toLowerCase());
   }
 
-  /**
-   * Verificar si el usuario tiene rol de restaurante
-   */
-  isRestaurante(): boolean {
-    return this.hasRole('restaurante');
-  }
-
   // Métodos privados
   private isDemoAdminCredentials(credentials: LoginRequest): boolean {
     return credentials.email === 'admin' && credentials.password === 'admin';
@@ -236,11 +229,11 @@ export class AuthService {
     const demoUser: User = {
       id: 1,
       nombre: 'Administrador',
-      apellido: 'Assylab Cenain',
-      correo: 'admin@assylabcenain.com',
+      apellido: 'AssayLab',
+      correo: 'admin@assaylab.local',
       fechaCreacion: new Date(),
       estaActivo: true,
-      roles: ['admin', 'restaurante', 'foodie', 'Laboratorio Assylab Cenain']
+      roles: ['admin', 'Laboratorio AssayLab']
     };
 
     localStorage.setItem(this.accessTokenKey, response.access_token);
@@ -283,7 +276,7 @@ export class AuthService {
           id: 0,
           nombre: 'Usuario',
           apellido: 'Temporal',
-          correo: 'temporal@foodiesbnb.com',
+          correo: 'temporal@assaylab.local',
           fechaCreacion: new Date(),
           estaActivo: true
         };

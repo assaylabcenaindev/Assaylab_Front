@@ -11,7 +11,7 @@ import { Subscription } from 'rxjs';
   styleUrls: ['./header.component.css']
 })
 export class HeaderComponent implements OnInit, OnDestroy {
-  @Input() title: string = 'Laboratorio Assylab Cenain';
+  @Input() title: string = 'Laboratorio AssayLab';
   @Input() showMenuButton: boolean = true;
   @Output() menuClick = new EventEmitter<void>();
 

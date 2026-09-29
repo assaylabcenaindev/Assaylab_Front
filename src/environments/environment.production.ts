@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://foodies-gateway.onrender.com',
+  apiBaseUrl: '/api',
   oauth: {
     tokenUrl: '/connect/token',
     clientId: 'gateway',

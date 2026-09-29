@@ -2,7 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 @import "primeicons/primeicons.css";
 
-/* Configuración de tipografías globales FoodiesBNB */
+/* Tipografías globales de AssayLab */
 body {
   font-family: 'Ubuntu', 'system-ui', Arial, sans-serif;
   font-weight: 400;
@@ -21,7 +21,7 @@ p, .font-body, .p-component {
   font-weight: 400;
 }
 
-/* Variables globales FoodiesBNB */
+/* Variables globales de AssayLab */
 :root {
   --header-height: 64px;
   --primary-color: #8da600;
@@ -37,20 +37,20 @@ p, .font-body, .p-component {
   --success-color: #27ae60;
 }
 
-/* Estilos específicos globales para FoodiesBNB */
-.foodies-primary {
+/* Utilidades de color de AssayLab */
+.assaylab-primary {
   color: var(--primary-color) !important;
 }
 
-.bg-foodies-primary {
+.bg-assaylab-primary {
   background-color: var(--primary-color) !important;
 }
 
-.border-foodies-primary {
+.border-assaylab-primary {
   border-color: var(--primary-color) !important;
 }
 
-/* Estilos para componentes PrimeNG con colores FoodiesBNB */
+/* Componentes PrimeNG con los colores de AssayLab */
 .p-button.p-button-primary {
   background-color: var(--primary-color) !important;
   border-color: var(--primary-color) !important;

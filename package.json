@@ -1,5 +1,5 @@
 {
-  "name": "angular-app",
+  "name": "assaylab-front",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
@@ -7,7 +7,7 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "serve:ssr:angular-app": "node dist/angular-app/server/server.mjs"
+    "serve:ssr:assaylab-front": "node dist/assaylab-front/server/server.mjs"
   },
   "prettier": {
     "printWidth": 100,
@@ -32,7 +32,6 @@
     "@angular/router": "^20.3.0",
     "@angular/ssr": "^20.3.3",
     "@primeuix/themes": "^1.2.5",
-    "chart.js": "^4.5.1",
     "express": "^5.1.0",
     "primeicons": "^7.0.0",
     "primeng": "^20.2.0",
