@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "26c280d3bba3bb44f909253d3f2f9df116256a3f"
+    "commit": "d0eabc2b8d7d16387033795ad55ad13a963fb38d"
   },
-  "sincronizado_utc": "2026-09-29T02:45:16Z",
+  "sincronizado_utc": "2026-09-29T02:51:21Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20260929T0300Z-claude"
+    "sesion": "EQUIPO-01-20260929T0330Z-claude"
   },
   "archivos": [
     {
@@ -46,7 +46,7 @@
     },
     {
       "ruta": "PUESTA_EN_MARCHA.md",
-      "sha256": "19e76e7183062a83d15e9081359fcc09ab1c0c6959e27c4dac636a529d0c6f9c"
+      "sha256": "37ee77db693bbb9332d2ce7e543c6d48e9664773ba3d0330e7d40f12943f7d1b"
     },
     {
       "ruta": "README.md",
