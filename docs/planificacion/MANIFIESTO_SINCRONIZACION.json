@@ -1,0 +1,77 @@
+{
+  "version_esquema_documentacion": "1.0.0",
+  "origen": {
+    "repositorio": "https://github.com/JOURT1/Assaylab_Back",
+    "rama": "developer",
+    "ruta": "docs/planificacion/",
+    "commit": "b315476401b9129c842ae3f3ee89d711549e26b0"
+  },
+  "sincronizado_utc": "2026-09-29T02:30:01Z",
+  "sincronizado_por": {
+    "equipo": "SIN_IDENTIFICAR",
+    "sesion": "planificacion-inicial-claude-20260929"
+  },
+  "archivos": [
+    {
+      "ruta": "ARQUITECTURA.md",
+      "sha256": "7da55838d4bd91ad3d2c82fe67c1d95b325bba682a1abd22feaba868ff9fcbda"
+    },
+    {
+      "ruta": "DECISIONES_Y_BLOQUEOS.md",
+      "sha256": "4d5e702395dbf0f575367ed3b1cb8aa58619386d2ba1a59657019b9c18019094"
+    },
+    {
+      "ruta": "ENTREGAS.md",
+      "sha256": "182e26705e111ca25025587ac2c6eda2eccd8d30724a2ed768759d9c952afb52"
+    },
+    {
+      "ruta": "ESTADO_PROYECTO.md",
+      "sha256": "18c8c80596fae5c6d27f4177fc40764c507c36eadc443ba20a987aed36738314"
+    },
+    {
+      "ruta": "INVENTARIO_FUENTES.md",
+      "sha256": "bebf77a9f879e0a332ba1735f2de16ab91711d6c7437a6ca8abef4b9c77e96c0"
+    },
+    {
+      "ruta": "PLAN_MAESTRO_IMPLEMENTACION.md",
+      "sha256": "636b626746660b700605aec0c423b7fc50658e54416f135c831e929fe8694963"
+    },
+    {
+      "ruta": "PLAN_PRUEBAS.md",
+      "sha256": "db2e9de70e6f27ffd2e95f903a719c0ca9423741c274a64ec1094fbfefaf34fc"
+    },
+    {
+      "ruta": "PROTOCOLO_MULTIAGENTE.md",
+      "sha256": "94816b6bf23c7e30adf4ec15ed2ab5e98a9ed9f549aa6d09e533477b810e5925"
+    },
+    {
+      "ruta": "README.md",
+      "sha256": "94340c2e4878cd891efe77ef5b09b32bbd7e601a0369911b506b66b3bf8c6f3d"
+    },
+    {
+      "ruta": "REGISTRO_CAMBIOS_JIRA.md",
+      "sha256": "1b364fd6babf64b3dd7663f7d9a796e6c305e3d8988662b81fef3f985a5a77e0"
+    },
+    {
+      "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
+      "sha256": "7b5b26f39bb9f5307cbc0c0e620a016196cc2c093f066380cc8197a05c11436f"
+    },
+    {
+      "ruta": "RESERVAS.json",
+      "sha256": "c84c4b44b0ebe827bab7fd2be5cb43f3b70875dae5da9b957db3ae35bd9e7414"
+    },
+    {
+      "ruta": "TASKS.md",
+      "sha256": "358dfe5ca9f2c73cda47c18f208c9d77142d179150d77f49487c5f3b3d236306"
+    },
+    {
+      "ruta": "herramientas/sincronizar_copia.py",
+      "sha256": "36fae5ed5243b5dc4bc9d07e108cd2da4ba0f05e07688fc44d0d7ccac727cb52"
+    }
+  ],
+  "hash_excluye": [
+    "MANIFIESTO_SINCRONIZACION.json"
+  ],
+  "hash_normalizacion": "SHA-256 del contenido con fines de linea convertidos a LF",
+  "nota": "Copia de solo lectura. Editar en el origen y volver a sincronizar. RESERVAS.json aquí es informativo; la autoridad es origin/developer del backend."
+}
