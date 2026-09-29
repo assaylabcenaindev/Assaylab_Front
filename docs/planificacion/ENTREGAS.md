@@ -2,6 +2,48 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-09-29 — T-001a (GS-52) — PARCIAL (ARQUITECTURA APROBADA)
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1659Z-codex` / EQUIPO-01 / `ARQUITECTURA`.
+- Reserva: `LIBERADA` para que EQUIPO-02 reserve y ejecute la QA pendiente.
+- Resultado: ARQ-001/002/003 corregidos y re-revisión aprobada sobre un segundo worktree limpio en BE@`541961f`.
+- Estado real de la tarea: `EN_QA`; arquitectura aprobada, todavía no integrada.
+- Repos, rama(s) y commits publicados: BE `feat/T-001a-solucion-base@541961f`; dictamen actualizado en `docs/evidencias/T-001a/revision-arquitectura-20260929.md` de `developer`.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): checkout limpio con 0 archivos CRLF; restore OK; build Release 0 advertencias / 0 errores; xUnit 3/3; format OK; paquetes vulnerables 0; contrato OpenAPI igual al documento servido al excluir `servers`; `/health/live` 200 exacto; ProblemDetails 404 con correlación; 0 archivos sin salto final.
+- Fallos conocidos / preexistentes: ninguno en el alcance de T-001a. Observación no bloqueante: D-04 sigue pendiente antes de T-011.
+- Pendientes: EQUIPO-02 reserva T-001a para QA, repite build/test/health; luego INTEGRACION incorpora en `developer` y cierra Jira/reserva.
+- Siguiente paso exacto: EQUIPO-02 crea una reserva `ACTIVA` con rol `QA` sobre `541961f` y ejecuta los comandos de la evidencia.
+- Condiciones para transferir: si QA aprueba, transferir a `INTEGRACION`; si falla, devolver a `IMPLEMENTACION` con evidencia.
+- Jira actualizado: sí, GS-52 continúa `En curso`, con etiqueta `en-qa` y comentario de aprobación de arquitectura.
+
+## 2026-09-29 — T-001a (GS-52) — PARCIAL (CORRECCIÓN DE REVISIÓN)
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1656Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
+- Reserva: `TRANSFERIDA` a `EQUIPO-01-20260929T1659Z-codex` para re-revisión de arquitectura.
+- Resultado: corregidos ARQ-001/002/003: política `.gitattributes` reproducible, contrato `contracts/openapi.v1.json` y salto final del proyecto de pruebas.
+- Estado real de la tarea: `EN_REVISION`; corrección publicada, todavía no integrada.
+- Repos, rama(s) y commits publicados: BE `feat/T-001a-solucion-base@541961f`.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): build Release 0/0; xUnit 3/3; format OK en el worktree de implementación. La prueba determinante se repetirá en checkout nuevo.
+- Fallos conocidos / preexistentes: ninguno adicional observado; pendiente confirmar la corrección fuera del worktree original.
+- Pendientes: re-revisión limpia y validación física en EQUIPO-02.
+- Siguiente paso exacto: ARQUITECTURA crea un worktree nuevo sobre `541961f`, repite restore/build/test/format y contrasta el OpenAPI servido con el contrato.
+- Condiciones para transferir: revisión aprobada o nuevos hallazgos documentados.
+- Jira actualizado: conserva `en-revision`; comentario final tras la re-revisión.
+
+## 2026-09-29 — T-001a (GS-52) — PARCIAL (REVISIÓN DE ARQUITECTURA)
+- Sesión / equipo / rol: `EQUIPO-01-20260929T1653Z-codex` / EQUIPO-01 / `ARQUITECTURA`.
+- Reserva: `TRANSFERIDA` a `EQUIPO-01-20260929T1656Z-codex` para corregir los hallazgos.
+- Resultado: revisión independiente ejecutada sobre un worktree limpio y detached en BE@`b61bf84`; cambios solicitados antes de integrar.
+- Estado real de la tarea: `EN_REVISION`, no aprobada todavía.
+- Repos, rama(s) y commits publicados: código revisado BE `feat/T-001a-solucion-base@b61bf84`; dictamen en `docs/evidencias/T-001a/revision-arquitectura-20260929.md` de `developer`.
+- Cambios locales NO publicados (no disponibles para la otra computadora): ninguno.
+- Pruebas ejecutadas (comando, commit, resultado): restore OK; build Release 0 advertencias / 0 errores; xUnit 3/3; paquetes vulnerables 0; `dotnet format --verify-no-changes` FALLÓ en checkout limpio por finales CRLF incompatibles con `.editorconfig`.
+- Fallos conocidos / preexistentes: faltan `.gitattributes`/normalización reproducible, `contracts/openapi.v1.json` y salto final en `tests/AssayLab.UnitTests/AssayLab.UnitTests.csproj`.
+- Pendientes: corregir los tres hallazgos, publicar nueva cabeza de rama y repetir la revisión desde otro checkout limpio; EQUIPO-02 sigue pendiente.
+- Siguiente paso exacto: la sesión de implementación corrige únicamente los hallazgos y transfiere de nuevo a `ARQUITECTURA`.
+- Condiciones para transferir: build/test/format aprobados desde checkout limpio y contrato OpenAPI presente.
+- Jira actualizado: pendiente de comentar este dictamen.
+
 ## 2026-09-29 — T-001a (GS-52) — PARCIAL
 - Sesión / equipo / rol: `EQUIPO-01-20260929T1546Z-codex` / EQUIPO-01 / `IMPLEMENTACION`.
 - Reserva: `ACTIVA`, actualizada con la rama y el commit publicados.
