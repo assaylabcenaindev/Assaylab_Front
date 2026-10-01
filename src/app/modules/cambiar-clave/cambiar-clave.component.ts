@@ -1,10 +1,11 @@
 import { Component, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 
-@Component({ selector: 'app-cambiar-clave', standalone: true, imports: [ReactiveFormsModule], templateUrl: './cambiar-clave.component.html', styleUrl: './cambiar-clave.component.css' })
+@Component({ selector: 'app-cambiar-clave', standalone: true, imports: [CommonModule, ReactiveFormsModule], templateUrl: './cambiar-clave.component.html', styleUrl: './cambiar-clave.component.css' })
 export class CambiarClaveComponent {
   private readonly fb = inject(FormBuilder); private readonly auth = inject(AuthService); private readonly router = inject(Router);
   guardando = false; mensaje = ''; error = '';
