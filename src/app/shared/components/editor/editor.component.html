@@ -1,14 +1,12 @@
 <div class="field">
-  @if (label) {
-    <label class="font-semibold block mb-2">{{ label }}</label>
-  }
-
-  <p-editor
-    [ngModel]="value"
-    (onTextChange)="onEditorTextChange($event)"
+  <label *ngIf="label" class="font-semibold block mb-2">{{ label }}</label>
+  
+  <p-editor 
+    [ngModel]="value" 
+    (onTextChange)="onEditorTextChange($event)" 
     (onBlur)="onTouch()"
-    [style]="style"
+    [style]="style" 
     [disabled]="isDisabled">
   </p-editor>
 
-</div>
+  </div>

@@ -1,17 +1,16 @@
 <header class="global-header">
   <!-- Botón de menú móvil -->
-  @if (showMenuButton) {
-    <button class="menu-toggle-btn"
-      (click)="onMenuClick()"
-      type="button"
-      [attr.aria-label]="'Abrir menú'">
-      <div class="hamburger">
-        <span></span>
-        <span></span>
-        <span></span>
-      </div>
-    </button>
-  }
+  <button class="menu-toggle-btn" 
+          (click)="onMenuClick()" 
+          *ngIf="showMenuButton"
+          type="button"
+          [attr.aria-label]="'Abrir menú'">
+    <div class="hamburger">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </button>
 
   <!-- Logo y título -->
   <div class="header-brand">
@@ -23,18 +22,18 @@
   <!-- Acciones del header -->
   <div class="header-actions">
     <!-- Notificaciones -->
-    <button class="action-btn notifications"
-      type="button"
-      [attr.aria-label]="'Ver notificaciones'">
+    <button class="action-btn notifications" 
+            type="button"
+            [attr.aria-label]="'Ver notificaciones'">
       <i class="pi pi-bell"></i>
       <span class="notification-badge">3</span>
     </button>
 
     <!-- Perfil del usuario -->
     <div class="user-menu">
-      <button class="user-profile-btn"
-        type="button"
-        [attr.aria-label]="'Menú de usuario'">
+      <button class="user-profile-btn" 
+              type="button"
+              [attr.aria-label]="'Menú de usuario'">
         <div class="user-avatar">
           <i class="pi pi-user"></i>
         </div>

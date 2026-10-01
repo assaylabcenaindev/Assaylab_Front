@@ -1,6 +1,6 @@
 # AssayLab Front
 
-SPA Angular 21, TypeScript 5.9 y PrimeNG 21 para el laboratorio AssayLab.
+SPA Angular 20, TypeScript y PrimeNG para el laboratorio AssayLab.
 
 ## Estado real
 
@@ -8,7 +8,7 @@ La base de interfaz compila; las pantallas de solicitudes y del flujo de laborat
 
 ## Arranque reproducible
 
-Requisitos: Node.js 22.14.0 (archivo `.nvmrc`), npm 10.9.2 y Chrome para las pruebas. Estas versiones son compatibles con Angular 21; TypeScript se mantiene en 5.9. En Windows puede usarse `npm.cmd` si PowerShell no transmite argumentos.
+Requisitos: Node.js 22.14.0 (archivo `.nvmrc`), npm 10.9.2 y Chrome para las pruebas. En Windows puede usarse `npm.cmd` si PowerShell no transmite argumentos.
 
 ```sh
 npm ci --ignore-scripts

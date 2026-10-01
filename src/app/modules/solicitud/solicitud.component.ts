@@ -1,11 +1,11 @@
-
+import { CommonModule } from '@angular/common';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-solicitud',
   standalone: true,
-  imports: [FormsModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './solicitud.component.html',
   styleUrls: ['./solicitud.component.css']
 })

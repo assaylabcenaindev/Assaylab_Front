@@ -1,4 +1,4 @@
-
+import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { ToastModule } from 'primeng/toast';
@@ -11,7 +11,7 @@ import { SidebarComponent, SidebarMenuItem } from '../components/sidebar/sidebar
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ToastModule],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, CommonModule, ToastModule],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.css'],
 })
