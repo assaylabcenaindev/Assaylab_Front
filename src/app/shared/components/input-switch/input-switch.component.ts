@@ -38,7 +38,7 @@ export class InputSwitchComponent<T> extends ControlValueAccessorDirective<T> {
   customErrorMessage: Record<string, string> = {};
 
   isInvalid() {
-    const control = this.control?.get(this.formControlName);
+    const control = this.control;
     return control?.invalid && (control.touched);
   }
 }

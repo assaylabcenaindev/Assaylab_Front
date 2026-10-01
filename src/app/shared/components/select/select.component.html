@@ -1,5 +1,5 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <p-floatlabel>
       <p-select 
       [inputId]="formControlName" 
@@ -7,12 +7,12 @@
       [options]="options" 
       [optionValue]="optionValue"
       [invalid]="isInvalid('value')"
-      [formControlName]="formControlName" 
+      [formControl]="control"
       (onChange)="onChange($event)" 
       appendTo="body" 
       class="w-full"  />
       <label [for]="formControlName">{{ label }}</label>
     </p-floatlabel>
   </ng-container>
-  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control?.errors"></app-field-errors>
+  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control.errors"></app-field-errors>
 </div>

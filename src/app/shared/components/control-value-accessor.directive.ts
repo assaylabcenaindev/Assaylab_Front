@@ -1,81 +1,32 @@
-import { Directive, Inject, Injector, OnInit } from '@angular/core';
-import {
-  ControlValueAccessor,
-  FormControl,
-  Validators,
-  NgControl,
-  FormControlName,
-  FormGroupDirective,
-  FormControlDirective,
-  FormGroup,
-} from '@angular/forms';
-import { Subject, takeUntil, startWith, distinctUntilChanged, tap } from 'rxjs';
+import { Directive, HostListener, Injector, OnDestroy, OnInit, inject } from '@angular/core';
+import { ControlValueAccessor, FormControl, NgControl, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
-@Directive({
-  selector: '[appControlValueAccessor]',
-})
-export class ControlValueAccessorDirective<T>
-  implements ControlValueAccessor, OnInit {
-  control: FormControl | undefined;
-  group: FormGroup | undefined;
+/** Control interno independiente: nunca vuelve a registrar el control del formulario padre. */
+@Directive({ selector: '[appControlValueAccessor]' })
+export class ControlValueAccessorDirective<T> implements ControlValueAccessor, OnInit, OnDestroy {
+  readonly control = new FormControl<T | null>(null);
   isRequired = false;
+  private readonly injector = inject(Injector);
+  private propagateChange: (value: T | null) => void = () => undefined;
+  private touched: () => void = () => undefined;
+  private readonly subscription: Subscription = this.control.valueChanges.subscribe(value => this.propagateChange(value));
 
-  private _isDisabled = false;
-  private _destroy$ = new Subject<void>();
-  private _onTouched!: () => T;
-
-  constructor(@Inject(Injector) private injector: Injector) { }
-
-  ngOnInit() {
-    this.setFormControl();
-    this.isRequired = this.control?.hasValidator(Validators.required) ?? false;
+  ngOnInit(): void {
+    const parent = this.injector.get(NgControl, null, { self: true })?.control;
+    this.isRequired = parent?.hasValidator(Validators.required) ?? false;
+    this.control.setValidators(parent?.validator ?? null);
+    this.control.updateValueAndValidity({ emitEvent: false });
   }
 
-  setFormControl() {
-    try {
-      const formControl = this.injector.get(NgControl);
-      switch (formControl.constructor) {
-        case FormControlName:
-          this.group = this.injector.get(FormGroupDirective).form;
-          this.control = this.injector
-            .get(FormGroupDirective)
-            .getControl(formControl as FormControlName);
-          break;
-        default:
-          this.control = (formControl as FormControlDirective)
-            .form as FormControl;
-          break;
-      }
-    } catch (error) {
-      this.control = new FormControl();
-    }
+  writeValue(value: T | null): void { this.control.setValue(value, { emitEvent: false }); }
+  registerOnChange(fn: (value: T | null) => void): void { this.propagateChange = fn; }
+  registerOnTouched(fn: () => void): void { this.touched = fn; }
+  setDisabledState(disabled: boolean): void {
+    if (disabled) this.control.disable({ emitEvent: false });
+    else this.control.enable({ emitEvent: false });
   }
-
-  writeValue(value: T): void {
-    if (this.control) {
-      if (this.control.value !== value)
-        this.control.setValue(value, { emitEvent: false });
-    }
-    else
-      this.control = new FormControl(value)
-  }
-
-  registerOnChange(fn: (val: T | null) => T): void {
-    this.control?.valueChanges
-      .pipe(
-        takeUntil(this._destroy$),
-        startWith(this.control.value),
-        distinctUntilChanged(),
-        tap((val) => fn(val))
-      )
-      .subscribe(() => this.control?.markAsUntouched());
-  }
-
-  registerOnTouched(fn: any): void {
-    this._onTouched = fn;
-  }
-
-  setDisabledState?(isDisabled: boolean): void {
-    this._isDisabled = isDisabled;
-  }
+  @HostListener('focusout')
+  onFocusOut(): void { this.control.markAsTouched(); this.touched(); }
+  ngOnDestroy(): void { this.subscription.unsubscribe(); }
 }

@@ -1,21 +1,21 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <p-floatlabel [ngSwitch]="type">
-      <ng-container *ngSwitchCase="'decimal'"> <ng-container *ngTemplateOutlet="decimal; context: {form:group}"/> </ng-container>
-      <ng-container *ngSwitchCase="'integer'"> <ng-container  *ngTemplateOutlet="integer; context: {form:group}"/> </ng-container>
-      <ng-container *ngSwitchCase="'currency'"> <ng-container  *ngTemplateOutlet="currency; context: {form:group}"/></ng-container>
-      <ng-container *ngSwitchCase="'percentage'"> <ng-container  *ngTemplateOutlet="percentage; context: {form:group}"/></ng-container>
+      <ng-container *ngSwitchCase="'decimal'"> <ng-container *ngTemplateOutlet="decimal; context: {}"/> </ng-container>
+      <ng-container *ngSwitchCase="'integer'"> <ng-container  *ngTemplateOutlet="integer; context: {}"/> </ng-container>
+      <ng-container *ngSwitchCase="'currency'"> <ng-container  *ngTemplateOutlet="currency; context: {}"/></ng-container>
+      <ng-container *ngSwitchCase="'percentage'"> <ng-container  *ngTemplateOutlet="percentage; context: {}"/></ng-container>
       <label [for]="formControlName">{{ label }}</label>
     </p-floatlabel>
   </ng-container>
-  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control?.errors"></app-field-errors>
+  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control.errors"></app-field-errors>
 </div>
 
 <ng-template #decimal let-form = "form">
-  <ng-container [formGroup]="form">
+  <ng-container>
     <p-inputnumber
       [inputId]="formControlName"
-      [formControlName]="formControlName"
+      [formControl]="control"
       [invalid]="isInvalid('value')"
       mode="decimal"
       locale="en-US"
@@ -26,20 +26,20 @@
   </ng-container>
 </ng-template>
 <ng-template #integer let-form = "form">
-  <ng-container [formGroup]="form">
+  <ng-container>
     <p-inputnumber
       [inputId]="formControlName"
-      [formControlName]="formControlName"
+      [formControl]="control"
       [invalid]="isInvalid('value')"
       class="w-full"
       />
   </ng-container>
 </ng-template>
 <ng-template #currency let-form = "form">
-  <ng-container [formGroup]="form">
+  <ng-container>
     <p-inputnumber
       [inputId]="formControlName"
-      [formControlName]="formControlName"
+      [formControl]="control"
       [invalid]="isInvalid('value')"
       mode="currency"
       currency="USD"
@@ -49,10 +49,10 @@
   </ng-container>
 </ng-template>
 <ng-template #percentage let-form = "form">
-  <ng-container [formGroup]="form">
+  <ng-container>
     <p-inputnumber
       [inputId]="formControlName"
-      [formControlName]="formControlName"
+      [formControl]="control"
       [invalid]="isInvalid('value')"
       prefix="%"
       class="w-full"

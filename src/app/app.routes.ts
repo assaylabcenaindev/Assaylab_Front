@@ -20,11 +20,6 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/login/login.component').then((m) => m.LoginComponent),
   },
   {
-    path: 'register',
-    canActivate: [noAuthGuard],
-    loadComponent: () => import('./modules/register/register.component').then((m) => m.RegisterComponent),
-  },
-  {
     path: 'solicitud',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),

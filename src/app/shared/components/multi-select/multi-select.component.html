@@ -1,12 +1,12 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <p-floatlabel>
       <p-multiselect 
         [inputId]="formControlName" 
         [optionLabel]="optionLabel" 
         [options]="options" 
         [optionValue]="optionValue"
-        [formControlName]="formControlName" 
+        [formControl]="control"
         [scrollHeight]="scrollHeight"
         [showToggleAll]="showToggleAll"
         [filter]="filter"
@@ -17,5 +17,5 @@
       <label [for]="formControlName">{{ label }}</label>
     </p-floatlabel>
   </ng-container>
-  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control?.errors"></app-field-errors>
+  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control.errors"></app-field-errors>
 </div>

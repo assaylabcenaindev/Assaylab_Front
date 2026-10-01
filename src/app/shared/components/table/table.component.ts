@@ -1,5 +1,5 @@
-import { Component, ContentChild, EventEmitter, forwardRef, Input, Output, TemplateRef, OnInit, HostListener, CUSTOM_ELEMENTS_SCHEMA, Inject, PLATFORM_ID } from '@angular/core'
-import { FormArray, FormGroup, NG_VALUE_ACCESSOR, ReactiveFormsModule } from '@angular/forms'
+import { Component, ContentChild, EventEmitter, Input, Output, TemplateRef, OnInit, HostListener, CUSTOM_ELEMENTS_SCHEMA, Inject, PLATFORM_ID } from '@angular/core'
+import { FormArray, FormGroup, ReactiveFormsModule } from '@angular/forms'
 import { CommonModule, isPlatformBrowser } from '@angular/common'
 import { TableModule } from 'primeng/table'
 import { ButtonModule } from 'primeng/button'
@@ -35,14 +35,7 @@ export interface TableColumn {
     InputComponent,
     FieldErrorsComponent
   ],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => TableComponent),
-      multi: true
-    }
-  ]
+  schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class TableComponent implements OnInit {
 

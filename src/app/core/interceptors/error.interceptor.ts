@@ -28,9 +28,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
             severity = 'warn';
             break;
           case 401:
-            if (authService.getAccessToken() === null) {
-              authService.logout();
-            }
+            authService.logout();
             break;
           case 403:
             summary = 'Acceso denegado';
@@ -78,6 +76,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
 function formatearDetalle(error: HttpErrorResponse): string | null {
   if (!error.error) return null;
   if (typeof error.error === 'string') return error.error;
+  if (typeof error.error.detail === 'string') return error.error.detail;
   if (error.error.message) return error.error.message;
   if (error.error.errors) {
     if (Array.isArray(error.error.errors)) {

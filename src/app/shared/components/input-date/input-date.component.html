@@ -1,8 +1,8 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <p-floatlabel>
         <p-datepicker 
-        [formControlName]="formControlName" 
+        [formControl]="control"
         [showIcon]="true"
         [invalid]="isInvalid('selectedDate')"
         [minDate]="minDate" 
@@ -12,5 +12,5 @@
       <label [for]="formControlName">{{ label }}</label>
     </p-floatlabel>
   </ng-container>
-  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control?.errors"></app-field-errors>
+  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control.errors"></app-field-errors>
 </div>

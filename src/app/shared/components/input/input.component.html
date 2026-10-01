@@ -1,15 +1,15 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <p-floatlabel>
       <input
         pInputText
         [id]="formControlName"
         [type]="type"
-        [formControlName]="formControlName"
+        [formControl]="control"
         class="w-full"
       />
       <label [for]="formControlName">{{ label }}</label>
     </p-floatlabel>
   </ng-container>
-  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control?.errors"></app-field-errors>
+  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control.errors"></app-field-errors>
 </div>

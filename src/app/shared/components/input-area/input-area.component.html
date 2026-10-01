@@ -1,12 +1,12 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <p-floatlabel>
       <textarea 
       pTextarea 
       [rows]="rows" 
       [cols]="cols" 
       [id]="formControlName"
-      [formControlName]="formControlName"
+      [formControl]="control"
       [invalid]="isInvalid('value')"
       [maxlength]="maxLength"
       class="w-full">
@@ -14,6 +14,6 @@
       <label [for]="formControlName">{{ label }}</label>
     </p-floatlabel>
   </ng-container>
-  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control?.errors"></app-field-errors>
+  <app-field-errors [customErrorMessage]="customErrorMessage" [errors]="control.errors"></app-field-errors>
 </div>
 
