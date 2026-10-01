@@ -1,5 +1,5 @@
 import { Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { TagModule } from 'primeng/tag';
 
 export type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
@@ -7,7 +7,7 @@ export type TagSeverity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' |
 @Component({
     selector: 'app-tag',
     standalone: true,
-    imports: [CommonModule, TagModule],
+    imports: [TagModule],
     templateUrl: './tag.component.html',
 })
 export class TagComponent {

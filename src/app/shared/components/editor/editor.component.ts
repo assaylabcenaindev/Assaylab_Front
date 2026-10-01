@@ -1,6 +1,6 @@
 import { Component, Input, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR, FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 
 import { EditorModule } from 'primeng/editor';
 
@@ -8,10 +8,9 @@ import { EditorModule } from 'primeng/editor';
   selector: 'app-editor',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     EditorModule
-  ],
+],
   templateUrl: './editor.component.html',
   providers: [
     {

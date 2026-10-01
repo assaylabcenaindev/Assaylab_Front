@@ -1,11 +1,11 @@
 <!-- Overlay para móviles -->
-<div class="sidebar-overlay" 
-     [class.show]="isOpen" 
-     (click)="onToggle()"></div>
+<div class="sidebar-overlay"
+  [class.show]="isOpen"
+(click)="onToggle()"></div>
 
 <!-- Sidebar -->
 <aside class="sidebar" [class.open]="isOpen">
-  
+
   <!-- Usuario Info -->
   <div class="user-profile">
     <div class="user-avatar">
@@ -16,7 +16,9 @@
     </div>
     <div class="user-details">
       <h4 class="user-name">{{ userInfo.name }}</h4>
-      <p class="user-role" *ngIf="userInfo.email">{{ userInfo.email }}</p>
+      @if (userInfo.email) {
+        <p class="user-role">{{ userInfo.email }}</p>
+      }
     </div>
   </div>
 
@@ -25,17 +27,21 @@
     <div class="nav-section">
       <h5 class="section-title">MENÚ PRINCIPAL</h5>
       <ul class="nav-list">
-        <li *ngFor="let item of menuItems" class="nav-item">
-          <a class="nav-link" 
-             [class.active]="item.active"
-             (click)="onItemClick(item)">
-            <div class="nav-icon">
-              <i [class]="'pi ' + item.icon"></i>
-            </div>
-            <span class="nav-text">{{ item.label }}</span>
-            <div class="nav-indicator" *ngIf="item.active"></div>
-          </a>
-        </li>
+        @for (item of menuItems; track item) {
+          <li class="nav-item">
+            <a class="nav-link"
+              [class.active]="item.active"
+              (click)="onItemClick(item)">
+              <div class="nav-icon">
+                <i [class]="'pi ' + item.icon"></i>
+              </div>
+              <span class="nav-text">{{ item.label }}</span>
+              @if (item.active) {
+                <div class="nav-indicator"></div>
+              }
+            </a>
+          </li>
+        }
       </ul>
     </div>
   </nav>

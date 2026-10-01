@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -70,7 +70,7 @@ interface NotificationRow {
 @Component({
   selector: 'app-flujo-laboratorio',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule],
   templateUrl: './flujo-laboratorio.component.html',
   styleUrls: ['./flujo-laboratorio.component.css']
 })

@@ -1,12 +1,12 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { DialogModule } from 'primeng/dialog';
 import { ButtonComponent } from '../button/button.component';
 
 @Component({
   selector: 'app-dialog',
   standalone: true,
-  imports: [CommonModule, DialogModule, ButtonComponent],
+  imports: [DialogModule, ButtonComponent],
   templateUrl: './dialog.component.html',
 })
 export class DialogComponent {
