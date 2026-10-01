@@ -46,7 +46,7 @@ export class InputDateComponent<T> extends ControlValueAccessorDirective<T> {
   maxDate = null
 
   isInvalid(controlName: string) {
-    const control = this.control?.get(controlName);
+    const control = this.control;
     return control?.invalid && (control.touched);
   }
 }

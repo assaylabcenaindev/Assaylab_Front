@@ -49,7 +49,7 @@ export class InputAreaComponent<T> extends ControlValueAccessorDirective<T> {
 	maxLength: number | null = null;
 
 	isInvalid(controlName: string) {
-		const control = this.control?.get(controlName);
+		const control = this.control;
 		return control?.invalid && (control.touched);
 	}
 }

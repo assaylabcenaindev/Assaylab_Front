@@ -1,1 +1,1 @@
-export * from './environment.production';
+export const environment = { production: false, apiBaseUrl: '/api/v1' };

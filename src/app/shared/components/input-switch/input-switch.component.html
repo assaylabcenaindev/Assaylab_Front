@@ -1,9 +1,9 @@
 <div>
-  <ng-container [formGroup]="group!">
+  <ng-container>
     <div class="flex items-center gap-2">
       <p-toggleswitch
         [name]="formControlName"
-        [formControlName]="formControlName"
+        [formControl]="control"
         [invalid]="isInvalid()"
       >
       </p-toggleswitch>
@@ -13,6 +13,6 @@
 
   <app-field-errors
     [customErrorMessage]="customErrorMessage"
-    [errors]="control?.errors"
+    [errors]="control.errors"
   ></app-field-errors>
 </div>

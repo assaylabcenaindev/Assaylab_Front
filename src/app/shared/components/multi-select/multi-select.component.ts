@@ -51,7 +51,7 @@ export class MultiSelectComponent<T> extends ControlValueAccessorDirective<T> {
   }
 
   isInvalid(controlName: string) {
-    const control = this.control?.get(controlName);
+    const control = this.control;
     return control?.invalid && (control.touched);
   }
 }
