@@ -3,6 +3,20 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-002", "jira": "GS-2", "estado": "ACTIVA",
+      "agente": "implementacion-identidad-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1500Z-identidad-correccion", "rol": "IMPLEMENTACION",
+      "alcance": "Identidad API, roles, permisos, cuentas internas de demostración configurables, migración y contrato OpenAPI",
+      "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES", "CONTRATO:identidad"], "rama": "feat/T-002-identidad",
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:00:00Z", "cerrada_utc": null, "nota": "Transferida para corrección tras revisión independiente: formato y revocación de familia refresh deben resolverse con prueba de regresión antes de QA. Las cuentas de demostración solo se habilitan por configuración local fuera de Git; no hay contraseñas fijas en código."
+    },
+    {
+      "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
+      "agente": "implementacion-frontend-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1510Z-frontend-correccion", "rol": "IMPLEMENTACION",
+      "alcance": "Login Angular 20, guardas, menú por permiso y administración de usuarios contra el contrato de identidad; E2E queda tras integración BE",
+      "repos": ["FE"], "recursos": ["SHARED-FE"], "rama": "feat/T-003-auth-fe",
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": null, "nota": "Transferida tras QA-FE-003-01/02: alinear claveInicial y activo con el contrato T-002; debe repetir build y pruebas limpias. No se declarará integrada hasta probar el par BE+FE."
+    },
+    {
       "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
       "agente": "implementacion-auditoria", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0610Z-auditoria", "rol": "IMPLEMENTACION",
       "alcance": "Auditoría append-only, interceptor de entidades auditables, migración y pruebas PostgreSQL",
@@ -17,11 +31,11 @@
       "creada_utc": "2026-10-01T05:50:00Z", "ultima_actividad_utc": "2026-10-01T06:00:00Z", "cerrada_utc": "2026-10-01T06:00:00Z", "nota": "Integrada en backend developer e606c4b tras revisión independiente aprobada. 17 pruebas unitarias y 9 integraciones correctas; sin persistencia, migraciones ni reglas tributarias reales. Evidencia: docs/evidencias/T-015/revision-independiente-20261001.md."
     },
     {
-      "tarea": "T-001c", "jira": "GS-54", "estado": "ACTIVA",
+      "tarea": "T-001c", "jira": "GS-54", "estado": "COMPLETADA",
       "agente": "implementacion-ci-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0515Z-ci-be", "rol": "IMPLEMENTACION",
       "alcance": "Workflow CI del backend: restauración, compilación, formato y pruebas contra PostgreSQL real",
       "repos": ["BE"], "recursos": ["CI:BE"], "rama": "chore/T-001c-ci-backend",
-      "creada_utc": "2026-10-01T05:15:00Z", "ultima_actividad_utc": "2026-10-01T05:15:00Z", "cerrada_utc": null, "nota": "No modifica migraciones ni contratos; T-001b continúa en revisión independiente."
+      "creada_utc": "2026-10-01T05:15:00Z", "ultima_actividad_utc": "2026-10-01T06:50:00Z", "cerrada_utc": "2026-10-01T06:50:00Z", "nota": "Integrada en backend developer con revisión independiente y ejecución remota Calidad del backend 36822097709 correcta."
     },
     {
       "tarea": "T-005b", "jira": "GS-73", "estado": "CANCELADA",
@@ -45,11 +59,11 @@
       "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:45:00Z", "cerrada_utc": null, "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. No se modificó Word ni producción."
     },
     {
-      "tarea": "T-005", "jira": "GS-56", "estado": "ACTIVA",
+      "tarea": "T-005", "jira": "GS-56", "estado": "COMPLETADA",
       "agente": "implementacion-fe", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-frontend", "rol": "IMPLEMENTACION",
       "alcance": "Saneamiento frontend y CI; sin identidad real ni migración mayor todavía",
       "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-005-saneamiento",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:20:00Z", "cerrada_utc": null, "nota": "Integrada en frontend developer 06c2e5d tras revisión independiente. Angular 20.3.33, build y 10 pruebas correctas, auditoría sin vulnerabilidades; reserva permanece activa hasta confirmar CI remoto y reconciliar Jira."
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T06:50:00Z", "cerrada_utc": "2026-10-01T06:50:00Z", "nota": "Integrada en frontend developer dd878c3 tras revisión independiente. Angular 20.3.33, build y 10 pruebas correctas, auditoría sin vulnerabilidades y ejecución remota Calidad frontend 36822209444 correcta."
     },
     {
       "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",

@@ -14,7 +14,7 @@ SPA estática sin SSR/Express ni registro público; eliminación de configuraci�
 - `npm run build`: aprobado, inicial 293,01 kB, artefacto estático; sin advertencias del compilador.
 - `npm run test:ci`: 10/10 aprobadas. Karma emitió advertencias al terminar Chrome en Windows después del resultado; código de salida 0.
 - `npm run check:security`: aprobado. Escáner acotado al código fuente, no certifica ausencia absoluta de secretos.
-- `npm audit fix --ignore-scripts`: redujo 50 hallazgos a 17 (13 altos, 3 moderados, 1 bajo), sin cambiar de versión mayor. Este punto intermedio no supera la puerta de dependencias ni debe integrarse como entrega final: T-005b migra inmediatamente a Angular 21/PrimeNG 21 por instrucción del usuario.
+- `npm audit fix --ignore-scripts`: redujo 50 hallazgos a 17 (13 altos, 3 moderados, 1 bajo), sin cambiar de versión mayor. Este punto intermedio no supera la puerta de dependencias ni debe integrarse como entrega final. T-005b quedo cancelada por instruccion del usuario: el frontend se mantiene en Angular 20.
 
 ## Límites
 
