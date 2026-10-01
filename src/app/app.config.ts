@@ -15,7 +15,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(
       withFetch(),
-      withInterceptors([authInterceptor, errorInterceptor])
+      // La respuesta recorre la cadena en sentido inverso: auth debe procesar 401
+      // (refresh y reintento) antes de que el manejador global cierre la sesión.
+      withInterceptors([errorInterceptor, authInterceptor])
     ),
     provideAnimationsAsync(),
     MessageService

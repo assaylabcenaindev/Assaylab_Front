@@ -3,7 +3,10 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { authInterceptor } from './auth.interceptor';
+import { errorInterceptor } from './error.interceptor';
 import { AuthService } from '../services/auth.service';
+import { MessageService } from 'primeng/api';
+import { of } from 'rxjs';
 
 describe('Destino de credenciales', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [
@@ -23,4 +26,35 @@ describe('Destino de credenciales', () => {
       request.flush({});
     });
   }
+});
+
+describe('Renovación antes del manejo global de 401', () => {
+  let http: HttpTestingController;
+  let token = 'token-inicial';
+  const auth = {
+    getAccessToken: () => token,
+    renovarSesion: () => { token = 'token-renovado'; return of(true); },
+    finalizarLogout: jasmine.createSpy('finalizarLogout'),
+  };
+  beforeEach(() => {
+    token = 'token-inicial'; auth.finalizarLogout.calls.reset();
+    TestBed.configureTestingModule({ providers: [
+      provideZonelessChangeDetection(),
+      provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])), provideHttpClientTesting(),
+      { provide: AuthService, useValue: auth },
+      { provide: MessageService, useValue: { clear: () => undefined, add: () => undefined } },
+    ] });
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+  it('renueva y reintenta antes de cerrar la sesión por un 401', () => {
+    let respuesta: unknown;
+    TestBed.inject(HttpClient).get('/api/v1/usuarios').subscribe((valor) => respuesta = valor);
+    http.expectOne('/api/v1/usuarios').flush({}, { status: 401, statusText: 'No autorizado' });
+    const reintento = http.expectOne('/api/v1/usuarios');
+    expect(reintento.request.headers.get('Authorization')).toBe('Bearer token-renovado');
+    reintento.flush({ ok: true });
+    expect(respuesta).toEqual({ ok: true });
+    expect(auth.finalizarLogout).not.toHaveBeenCalled();
+  });
 });
