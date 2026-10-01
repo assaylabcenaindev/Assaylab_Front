@@ -4,29 +4,37 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "2fcbb879337e6c6bdaddee97fb13567b6a963c6b"
+    "commit": "b081b2223599c18a990d829c6e275ef547a55869"
   },
-  "sincronizado_utc": "2026-09-29T17:03:59Z",
+  "sincronizado_utc": "2026-10-01T05:05:05Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20260929T1659Z-codex"
+    "sesion": "EQUIPO-01-20261001T0505Z-coordinacion"
   },
   "archivos": [
     {
       "ruta": "ARQUITECTURA.md",
-      "sha256": "7da55838d4bd91ad3d2c82fe67c1d95b325bba682a1abd22feaba868ff9fcbda"
+      "sha256": "d122963682562fa148fc8ff7e306e82ebd6708585b447450bdac3ca380227220"
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
-      "sha256": "201f0f712bb848ba57402c16c0919873209edf93cf7d2a444439b59dde15f3cb"
+      "sha256": "4d1b87c441be330891b40297dfee55c2781998eeca85c4d1014ed9a8721fe0f3"
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "bf8d1759d3bf81f35ea3ce75a8bd615feda46d4a29dee7a4bf7b806666e890a8"
+      "sha256": "6f7747c3155ead583ba93aaaec0a4ff2367255ce869058bc55b239e4116e8cdf"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "88234ba404c4fc0adbdc4fcf42e5c46f9f191eedc6881297fddee8ae1ce6c41e"
+      "sha256": "6d96487b4e50786ccaef3053d435c01970497a85fea5f8b729e24914bc2dffb8"
+    },
+    {
+      "ruta": "EVIDENCIA_ACADEMICA.md",
+      "sha256": "181142ea3c0d66e8429c1b3f6d809df9a3240a7be859da7eca76e307ffbd63dd"
+    },
+    {
+      "ruta": "GUIA_DESARROLLO.md",
+      "sha256": "db843cfb9c333c4cef42b7591b14fb0478562cfc473b3e62fee3c021b1bbf2e1"
     },
     {
       "ruta": "INVENTARIO_FUENTES.md",
@@ -34,23 +42,23 @@
     },
     {
       "ruta": "PLAN_MAESTRO_IMPLEMENTACION.md",
-      "sha256": "82cfb4733e36192d1534e31ebd5a5a3a5a2ea19ac59211d7a513507157a5d04a"
+      "sha256": "ffa03ef5926decedb1fdf1190e029d64d570fdbc799abae6a13c8eff861d02da"
     },
     {
       "ruta": "PLAN_PRUEBAS.md",
-      "sha256": "db2e9de70e6f27ffd2e95f903a719c0ca9423741c274a64ec1094fbfefaf34fc"
+      "sha256": "feece1affd80ef77b1d5c44ec26c267b96b0839340ece96b2987ed04be4fe814"
     },
     {
       "ruta": "PROTOCOLO_MULTIAGENTE.md",
-      "sha256": "bf43bf554a9994843d42cf42f946282bc04679e7f539f74beccb389e7a984621"
+      "sha256": "a2d07617b23cde2413753f7bad5ffe571c7afd8b875527d13a9f33593af1c250"
     },
     {
       "ruta": "PUESTA_EN_MARCHA.md",
-      "sha256": "ac779ce5aa377bc7f63af434a7bf9939612234ef04986e872d7f11858b076bcf"
+      "sha256": "9e38af38d0ada00a8c17bdd128e473c3c90736332bb4c6772c4399a023d0c923"
     },
     {
       "ruta": "README.md",
-      "sha256": "fc8ba316e30b5f6224d6515b0bce2db2ae3520b82d1dcf3b161f619d4109f9ca"
+      "sha256": "50f27aff9f49cdf4ed53ae6a8fd451b946d9d99374ec7df059db056a65aaebd2"
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
@@ -58,19 +66,31 @@
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
-      "sha256": "7b5b26f39bb9f5307cbc0c0e620a016196cc2c093f066380cc8197a05c11436f"
+      "sha256": "7767ce55f3a6e9f972d27a33189480614d90978984e61c50c59879e308afa5f1"
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "3146ed275c7bdfc56e889d7957e0f11e09b57557e9967186f324bde2f04f77d7"
+      "sha256": "8ceb8fbbe4fd9c23b0579354d0ca3feb8b6706f21e36da9b62a88e4e32904f56"
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "fc5a0794ea704ce641fc5546d7de7a869879548f03ff68da2c03a05a562a92f0"
+      "sha256": "03eae8b369a1bd3c5b1d90f05810c1462244e529d498ded8f27a8ada15ec0c36"
+    },
+    {
+      "ruta": "herramientas/README.md",
+      "sha256": "d74cbcab82cef5800baab9007376fd6ebadfc113322d572702d3c61d7fd58183"
     },
     {
       "ruta": "herramientas/sincronizar_copia.py",
       "sha256": "36fae5ed5243b5dc4bc9d07e108cd2da4ba0f05e07688fc44d0d7ccac727cb52"
+    },
+    {
+      "ruta": "herramientas/sincronizar_jira.py",
+      "sha256": "624254157e7bfb46d3368c56d487d7f63863bd3307fb9f6257021fc0fa3f7048"
+    },
+    {
+      "ruta": "herramientas/test_sincronizar_jira.py",
+      "sha256": "459d6075785b06b4dfc72ff17365b7813b705f64762e7304f15b055fd7f9c462"
     }
   ],
   "hash_excluye": [
