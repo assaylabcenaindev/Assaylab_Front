@@ -3,40 +3,11 @@
     <div class="hero-content">
       <p class="eyebrow">Laboratorio AssayLab</p>
       <h1 class="hero-title">Dashboard de laboratorio</h1>
-      <p class="hero-subtitle">Control de solicitudes, muestras, análisis y resultados del laboratorio.</p>
+      <p class="hero-subtitle">Sesión de {{ auth.getCurrentUser()?.nombre }}. Las funciones disponibles dependen de tus permisos.</p>
     </div>
   </section>
 
-  <section class="metrics-grid">
-    <article class="metric-card">
-      <span class="metric-icon"><i class="pi pi-file-edit"></i></span>
-      <div>
-        <strong>18</strong>
-        <p>Solicitudes ingresadas</p>
-      </div>
-    </article>
-    <article class="metric-card">
-      <span class="metric-icon"><i class="pi pi-flask"></i></span>
-      <div>
-        <strong>11</strong>
-        <p>Muestras en análisis</p>
-      </div>
-    </article>
-    <article class="metric-card">
-      <span class="metric-icon"><i class="pi pi-clock"></i></span>
-      <div>
-        <strong>6</strong>
-        <p>Resultados pendientes</p>
-      </div>
-    </article>
-    <article class="metric-card">
-      <span class="metric-icon"><i class="pi pi-check-circle"></i></span>
-      <div>
-        <strong>24</strong>
-        <p>Informes emitidos</p>
-      </div>
-    </article>
-  </section>
+  <section class="metrics-grid"><article class="metric-card"><span class="metric-icon"><i class="pi pi-shield"></i></span><div><strong>{{ auth.getCurrentUser()?.roles?.join(', ') }}</strong><p>Roles activos</p></div></article><article class="metric-card"><span class="metric-icon"><i class="pi pi-key"></i></span><div><strong>{{ auth.getCurrentUser()?.permisos?.length || 0 }}</strong><p>Permisos otorgados</p></div></article></section>
 
   <section class="dashboard-panel">
     <div class="section-header">

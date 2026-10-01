@@ -1,15 +1,18 @@
 import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, throwError } from 'rxjs';
-import { LoginRequest, User } from '../models/auth.model';
+import { BehaviorSubject, Observable, catchError, finalize, map, of, tap } from 'rxjs';
+import { CambioClaveRequest, LoginRequest, LoginResponse, UsuarioSesion } from '../models/auth.model';
 
-/** Acceso cerrado hasta integrar el contrato de identidad en T-003. */
+/** Token solo en memoria; la cookie HttpOnly de renovación no se lee desde JavaScript. */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly router = inject(Router);
-  private readonly user = new BehaviorSubject<User | null>(null);
+  private readonly http = inject(HttpClient);
+  private readonly user = new BehaviorSubject<UsuarioSesion | null>(null);
+  private accessToken: string | null = null;
+  private refreshEnCurso$: Observable<boolean> | null = null;
   readonly currentUser$ = this.user.asObservable();
-  readonly disponible = false;
 
   constructor() {
     try {
@@ -21,17 +24,33 @@ export class AuthService {
     }
   }
 
-  login(_credentials: LoginRequest): Observable<never> {
-    return throwError(() => new Error('El acceso estará disponible al integrar la autenticación.'));
+  login(credentials: LoginRequest): Observable<UsuarioSesion> {
+    return this.http.post<LoginResponse>('/api/v1/auth/login', credentials, { withCredentials: true }).pipe(
+      tap((respuesta) => this.establecerSesion(respuesta)), map((respuesta) => respuesta.usuario));
   }
-  getAccessToken(): string | null { return null; }
-  getCurrentUser(): User | null { return null; }
-  isAuthenticated(): boolean { return false; }
-  getUserInfo(): Observable<User> {
-    return throwError(() => new Error('No hay una sesión autenticada.'));
+  restaurarSesion(): Observable<boolean> { return this.isAuthenticated() ? of(true) : this.renovarSesion(); }
+  renovarSesion(): Observable<boolean> {
+    if (this.refreshEnCurso$) return this.refreshEnCurso$;
+    this.refreshEnCurso$ = this.http.post<LoginResponse>('/api/v1/auth/refresh', {}, { withCredentials: true }).pipe(
+      tap((respuesta) => this.establecerSesion(respuesta)), map(() => true),
+      catchError(() => { this.limpiarSesion(); return of(false); }),
+      finalize(() => { this.refreshEnCurso$ = null; }));
+    return this.refreshEnCurso$;
   }
-  logout(): void {
-    this.user.next(null);
-    void this.router.navigate(['/login']);
+  getAccessToken(): string | null { return this.accessToken; }
+  getCurrentUser(): UsuarioSesion | null { return this.user.value; }
+  isAuthenticated(): boolean { return this.accessToken !== null && this.user.value !== null; }
+  tienePermiso(permiso: string): boolean { return this.user.value?.permisos.includes(permiso) ?? false; }
+  cargarUsuario(): Observable<UsuarioSesion> { return this.http.get<UsuarioSesion>('/api/v1/auth/me', { withCredentials: true }).pipe(tap((usuario) => this.user.next(usuario))); }
+  cambiarClave(solicitud: CambioClaveRequest): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/cambiar-clave', solicitud, { withCredentials: true }).pipe(tap(() => {
+      const usuario = this.user.value; if (usuario) this.user.next({ ...usuario, requiereCambioClave: false });
+    }));
   }
+  logout(redirigir = true): void {
+    this.http.post('/api/v1/auth/logout', {}, { withCredentials: true }).pipe(catchError(() => of(undefined))).subscribe({ complete: () => this.finalizarLogout(redirigir) });
+  }
+  finalizarLogout(redirigir = true): void { this.limpiarSesion(); if (redirigir) void this.router.navigate(['/login']); }
+  private establecerSesion(respuesta: LoginResponse): void { this.accessToken = respuesta.accessToken; this.user.next(respuesta.usuario); }
+  private limpiarSesion(): void { this.accessToken = null; this.user.next(null); }
 }

@@ -4,8 +4,17 @@
       <div class="logo"><img src="/img/assaylab-logo.png" alt="Laboratorio AssayLab" class="logo-image"></div>
       <div class="form-section">
         <h1>Acceso al laboratorio</h1>
-        <p role="status">La autenticación está en preparación. El acceso estará disponible cuando se integre el servicio de identidad.</p>
-        <p>No se reciben credenciales en esta versión.</p>
+        <p>Ingresa con tu cuenta autorizada por AssayLab.</p>
+        <form [formGroup]="formulario" (ngSubmit)="ingresar()" novalidate>
+          <label for="email">Correo institucional</label>
+          <input id="email" type="email" autocomplete="username" formControlName="email" />
+          <small *ngIf="formulario.controls.email.touched && formulario.controls.email.invalid">Ingresa un correo válido.</small>
+          <label for="clave">Contraseña</label>
+          <input id="clave" type="password" autocomplete="current-password" formControlName="clave" />
+          <small *ngIf="formulario.controls.clave.touched && formulario.controls.clave.invalid">La contraseña es obligatoria.</small>
+          <p class="login-error" *ngIf="error" role="alert">{{ error }}</p>
+          <button type="submit" [disabled]="enviando">{{ enviando ? 'Ingresando…' : 'Iniciar sesión' }}</button>
+        </form>
       </div>
     </div>
   </section>

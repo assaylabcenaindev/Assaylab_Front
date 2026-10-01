@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-dashboard-usuarios',
@@ -8,4 +9,4 @@ import { CommonModule } from '@angular/common';
   templateUrl: './dashboard-usuarios.component.html',
   styleUrls: ['./dashboard-usuarios.component.css']
 })
-export class DashboardUsuariosComponent {}
+export class DashboardUsuariosComponent { readonly auth = inject(AuthService); }

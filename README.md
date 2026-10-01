@@ -4,7 +4,7 @@ SPA Angular 20, TypeScript y PrimeNG para el laboratorio AssayLab.
 
 ## Estado real
 
-La base de interfaz compila; las pantallas de solicitudes y del flujo de laboratorio siguen siendo maquetas sin persistencia. La autenticación se integrará en T-003: esta versión muestra un aviso, no solicita credenciales y no permite entrar a rutas protegidas. Se retiró el acceso de demostración y el registro público. Los datos visibles en el código de las maquetas no representan precios ni resultados oficiales.
+La base de interfaz compila; las pantallas de solicitudes y del flujo de laboratorio siguen siendo maquetas sin persistencia. T-003 incorpora el consumidor Angular del contrato de identidad: acceso con API, token exclusivamente en memoria, renovación mediante cookie HttpOnly por el proxy, guardas por permiso, cambio obligatorio de clave y administración de usuarios. La integración E2E depende de que T-002 esté integrada en el backend; hasta entonces no se considera un recorrido funcional completo. Se retiró el acceso de demostración y el registro público. Los datos visibles en las maquetas no representan precios ni resultados oficiales.
 
 ## Arranque reproducible
 
@@ -17,7 +17,7 @@ npm start
 
 Abrir http://localhost:4200. El proxy de desarrollo reenvía `/api/**` y `/health/**` a http://localhost:5087 (backend local). La API funcional futura usa `/api/v1`; un 404 de identidad es esperado mientras T-002/T-003 no estén integradas. El proxy evita introducir credenciales CORS en el navegador.
 
-`angular.json` selecciona explícitamente el entorno: desarrollo o producción. No incluir claves ni secretos en ninguno de ellos: todos se publican en el navegador.
+`angular.json` selecciona explícitamente el entorno: desarrollo o producción. No incluir claves ni secretos en ninguno de ellos: todos se publican en el navegador. El proxy permite que `/api/v1/auth/refresh` use la cookie protegida en el mismo origen de desarrollo; no cambies el proxy por almacenamiento local de tokens.
 
 ## Verificación
 
@@ -40,4 +40,4 @@ Los controles compartidos usan un valor interno independiente: cambios, touched 
 
 ## Pendientes
 
-T-003 implementará sesión en memoria, refresh por cookie y permisos contra el contrato de identidad. T-012 sustituirá el formulario estático por S09 con persistencia; T-014 implementará cotizaciones. Las revisiones independientes y la integración conjunta registrarán el par exacto de commits FE/BE. No dar por terminadas estas tareas a partir de maquetas o pruebas aisladas.
+T-012 sustituirá el formulario estático por S09 con persistencia; T-014 implementará cotizaciones. T-003 necesita revisión independiente y E2E contra el SHA integrado de T-002; esa evidencia registrará el par exacto FE/BE. No dar por terminadas estas tareas a partir de maquetas o pruebas aisladas.

@@ -1,14 +1,24 @@
-export interface LoginRequest {
+/** Contrato consumidor de identidad T-002. No persiste tokens en el navegador. */
+export interface LoginRequest { email: string; clave: string; }
+
+export interface UsuarioSesion {
+  id: string;
+  nombre: string;
   email: string;
-  password: string;
+  roles: string[];
+  permisos: string[];
+  requiereCambioClave: boolean;
 }
 
-export interface User {
-  id: number;
+export interface LoginResponse { accessToken: string; expiresIn: number; usuario: UsuarioSesion; }
+export interface CambioClaveRequest { claveActual: string; nuevaClave: string; }
+export interface UsuarioAdministrable {
+  id: string;
   nombre: string;
-  apellido: string;
-  correo: string;
-  fechaCreacion: Date;
+  email: string;
+  roles: string[];
   estaActivo: boolean;
-  roles?: string[];
+  requiereCambioClave: boolean;
 }
+export interface CrearUsuarioRequest { nombre: string; email: string; roles: string[]; claveInicial?: string; }
+export interface EditarUsuarioRequest { nombre: string; roles: string[]; activo: boolean; }

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, noAuthGuard } from './core/guards/auth.guard';
+import { authGuard, noAuthGuard, permisoGuard } from './core/guards/auth.guard';
 
 const laboratoryScreen = (screen: string) => ({
   path: screen,
@@ -20,6 +20,10 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'cambiar-clave', canActivate: [authGuard],
+    loadComponent: () => import('./modules/cambiar-clave/cambiar-clave.component').then((m) => m.CambiarClaveComponent),
+  },
+  {
     path: 'solicitud',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
@@ -27,6 +31,11 @@ export const routes: Routes = [
       path: '',
       loadComponent: () => import('./modules/solicitud/solicitud.component').then((m) => m.SolicitudComponent),
     }],
+  },
+  {
+    path: 'administracion/usuarios', canActivate: [authGuard, permisoGuard('USUARIOS_GESTIONAR')],
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{ path: '', loadComponent: () => import('./modules/admin/usuarios/usuarios.component').then((m) => m.UsuariosComponent) }],
   },
   {
     path: 'dashboard',

@@ -28,7 +28,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
             severity = 'warn';
             break;
           case 401:
-            authService.logout();
+            authService.finalizarLogout();
             break;
           case 403:
             summary = 'Acceso denegado';
