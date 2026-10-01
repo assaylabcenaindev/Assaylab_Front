@@ -1,1 +1,49 @@
-<section class="usuarios"><header><div><h1>Administración de usuarios</h1><p>Crear, asignar roles, editar o deshabilitar cuentas. No existe eliminación.</p></div><button type="button" (click)="nuevo()">Nuevo usuario</button></header><p *ngIf="error" role="alert">{{ error }}</p><div class="panel"><form [formGroup]="formulario" (ngSubmit)="guardar()"><h2>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</h2><label>Nombre <input formControlName="nombre"></label><label>Correo <input type="email" formControlName="email" [readonly]="seleccionado"></label><fieldset><legend>Roles</legend><label *ngFor="let rol of roles"><input type="checkbox" [checked]="formulario.controls.roles.value.includes(rol)" (change)="alternarRol(rol, $any($event.target).checked)"> {{ rol }}</label></fieldset><label *ngIf="seleccionado"><input type="checkbox" formControlName="activo"> Cuenta activa</label><button type="submit">Guardar</button></form></div><p *ngIf="cargando">Cargando usuarios…</p><table *ngIf="!cargando"><thead><tr><th>Nombre</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuarios"><td>{{ usuario.nombre }}</td><td>{{ usuario.email }}</td><td>{{ usuario.roles.join(', ') }}</td><td>{{ usuario.estaActivo ? 'Activo' : 'Deshabilitado' }}</td><td><button (click)="editar(usuario)">Editar</button> <button *ngIf="usuario.estaActivo" (click)="deshabilitar(usuario)">Deshabilitar</button></td></tr></tbody></table></section>
+<section class="usuarios">
+  <header>
+    <div>
+      <h1>Administración de usuarios</h1>
+      <p>Crear, asignar roles, editar o deshabilitar cuentas. No existe eliminación.</p>
+    </div>
+    <button type="button" (click)="nuevo()">Nuevo usuario</button>
+  </header>
+
+  <p *ngIf="error" role="alert">{{ error }}</p>
+  <div class="panel">
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <h2>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</h2>
+      <label>Nombre <input formControlName="nombre" autocomplete="name" /></label>
+      <label>Correo <input type="email" formControlName="email" [readonly]="seleccionado" autocomplete="email" /></label>
+      <label *ngIf="!seleccionado">
+        Clave inicial
+        <input type="password" formControlName="claveInicial" autocomplete="new-password" />
+        <small>Al menos 12 caracteres, mayúscula, minúscula, número y símbolo.</small>
+      </label>
+      <fieldset>
+        <legend>Roles</legend>
+        <label *ngFor="let rol of roles">
+          <input type="checkbox" [checked]="formulario.controls.roles.value.includes(rol)" (change)="alternarRol(rol, $any($event.target).checked)" />
+          {{ rol }}
+        </label>
+      </fieldset>
+      <label *ngIf="seleccionado"><input type="checkbox" formControlName="activo" /> Cuenta activa</label>
+      <button type="submit">Guardar</button>
+    </form>
+  </div>
+
+  <p *ngIf="cargando">Cargando usuarios…</p>
+  <table *ngIf="!cargando">
+    <thead><tr><th>Nombre</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead>
+    <tbody>
+      <tr *ngFor="let usuario of usuarios">
+        <td>{{ usuario.nombre }}</td>
+        <td>{{ usuario.email }}</td>
+        <td>{{ usuario.roles.join(', ') }}</td>
+        <td>{{ usuario.activo ? 'Activo' : 'Deshabilitado' }}</td>
+        <td>
+          <button (click)="editar(usuario)">Editar</button>
+          <button *ngIf="usuario.activo" (click)="deshabilitar(usuario)">Deshabilitar</button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section>

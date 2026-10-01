@@ -17,8 +17,13 @@ export interface UsuarioAdministrable {
   nombre: string;
   email: string;
   roles: string[];
-  estaActivo: boolean;
+  activo: boolean;
   requiereCambioClave: boolean;
 }
-export interface CrearUsuarioRequest { nombre: string; email: string; roles: string[]; claveInicial?: string; }
+export interface CrearUsuarioRequest {
+  nombre: string;
+  email: string;
+  roles: string[];
+  claveInicial: string;
+}
 export interface EditarUsuarioRequest { nombre: string; roles: string[]; activo: boolean; }
