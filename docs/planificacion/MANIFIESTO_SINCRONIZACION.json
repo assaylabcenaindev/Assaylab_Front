@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "c44bcdaa7ddcdc3a8fbbd432531e7ac910f98167"
+    "commit": "20f5ef50b08a4e0c5be308cec1c645d070933f63"
   },
-  "sincronizado_utc": "2026-10-01T15:48:30Z",
+  "sincronizado_utc": "2026-10-01T19:19:21Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261001T1600Z-coordinacion"
+    "sesion": "EQUIPO-01-20261001T1700Z-coordinacion"
   },
   "archivos": [
     {
@@ -22,7 +22,7 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "ef3621ac70c3fee8aa3306cee996323ad34d89f0ba51e8b97bb1d711634cdb3d"
+      "sha256": "8c90d181417dc4e34a09b34688b3ce94fd3bd82de6c680707ad35f6a5b06a8f9"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
@@ -74,7 +74,7 @@
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "94c06a4051e7b989a1afd02062d1b5e05f5a924ee082e496278650bad62a0617"
+      "sha256": "dc015c6e969a89550fb596001bf049bc061c7b81a8eaeee92e67e38ec0925c3b"
     },
     {
       "ruta": "TASKS.md",
