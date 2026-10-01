@@ -2,10 +2,12 @@
 
 Estado: **PROPUESTA** basada en S03 (alternativa 2 seleccionada, C4 N2), R-FE y S01. Decisión D-02 en `DECISIONES_Y_BLOQUEOS.md`. Cualquier cambio de estilo arquitectónico requiere una decisión nueva con evidencia, alternativas e impacto.
 
+Actualización 2026-09-30: base .NET 10 integrada en developer; SDK EQUIPO-01 10.0.401 verificado. El frontend se mantiene en Angular 20, conforme a la documentación académica y D-30 vigente. Activación de clientes mediante enlace de un solo uso (D-17), no envío de contraseña. Las tablas siguientes conservan línea base/modelo propuesto: los campos de credenciales se adaptarán a activación en T-002/T-021, sin inventar que estén implementados. PostgreSQL/EF continúan en T-001b. Consulte ESTADO_PROYECTO para implementación actual.
+
 ## 1. Estilo y justificación
 
 - **Monolito modular** (S03 §2, matriz 4,50/5 vs 3,05/5): una sola API ASP.NET Core .NET 10, una sola base PostgreSQL, un solo contexto transaccional. Justificación de S03: el flujo solicitud → cotización → pago → OT → resultados → informe es secuencial y exige consistencia e historial.
-- **Frontend SPA Angular 20** en repositorio separado (R-FE), coincidente con el C4 N2 de la alternativa 2 de S03 ("Aplicación Web [Angular 20 SPA]").
+- **Frontend SPA Angular 20** en repositorio separado, conforme al anteproyecto, la línea base R-FE y la decisión vigente D-30.
 - **Sin** API Gateway, microservicios ni bases separadas por dominio (propuesta comercial S05/S06, fuera del Capstone).
 - Clean Architecture dentro del backend (S03 §2): Dominio ← Aplicación ← Infraestructura/API.
 
@@ -13,12 +15,12 @@ Estado: **PROPUESTA** basada en S03 (alternativa 2 seleccionada, C4 N2), R-FE y 
 
 | Componente | Tecnología | Versión | Fuente | Verificación pendiente |
 |---|---|---|---|---|
-| Frontend | Angular | 20.3.x (`package.json`) | R-FE, S03, S05 | Angular 20 tiene soporte LTS limitado en el tiempo; verificar en `angular.dev/reference/releases` si cubre la fecha de producción (enero 2027). Actualizar de versión mayor requiere decisión. |
-| UI | PrimeNG + PrimeIcons + @primeuix/themes | 20.2 / 7.0 / 1.2 | R-FE | — |
+| Frontend | Angular | 20.3.x | S03 y R-FE; D-30 vigente | Verificar package-lock, build, pruebas y CI del SHA integrado. |
+| UI | PrimeNG + PrimeIcons + @primeuix/themes | 20.x / 7.x / 1.x | R-FE | Mantener versiones compatibles con Angular 20 y registrar evidencia. |
 | Lenguaje FE | TypeScript | 5.9 | R-FE | — |
-| Runtime FE (build) | Node.js | ≥ 20 (README); 22.14 usado en la línea base | R-FE | Fijar con `.nvmrc`/`engines` en T-005. |
+| Runtime FE (build) | Node.js | Rango declarado por `engines`; `.nvmrc` 22.14.0 | R-FE, compatibilidad oficial Angular 20 | Confirmar `npm ci` con la versión fijada en el SHA integrado. |
 | Pruebas FE | Karma + Jasmine | 6.4 / 5.9 | R-FE | E2E: Playwright (propuesta, T-016). |
-| Backend | .NET / ASP.NET Core | 10 | S03, S04, S05 | SDK .NET 10 no instalado en la computadora de planificación (D-24). Fijar con `global.json`. |
+| Backend | .NET / ASP.NET Core | 10.0; SDK 10.0.401 fijado por `global.json` | S03, S04, S05; T-001a | Verificado en EQUIPO-01; comprobar al incorporar EQUIPO-02 y en CI. |
 | ORM | Entity Framework Core + Npgsql | 10.x | S03 ("EF Core") | Confirmar versión de Npgsql compatible en T-001b. |
 | Identidad | ASP.NET Core Identity + JWT Bearer | .NET 10 | S03, S05 | — |
 | Base de datos | PostgreSQL | Propuesta: 17 (a confirmar) | S01, S03 | Confirmar versión soportada por Npgsql 10 y disponible en la imagen oficial; registrar en T-001b. |
@@ -102,7 +104,7 @@ Convenciones: claves `uuid` (v7) internas; número de orden legible separado; `c
 | `usuario` | email único, nombre, activo, rol(es), bloqueo, `requiere_cambio_clave` | No se elimina (ACC-04). |
 | `rol`, `permiso`, `rol_permiso` | códigos de §7 | Semilla en migración. |
 | `cliente` | tipo identificación (RUC/CI), identificación, razón social, dirección, teléfonos, correos (facturación, informe) | Identificación única por tipo. |
-| `cuenta_portal` | usuario (rol CLIENTE), cliente, `credenciales_enviadas_en` | Credenciales se envían una sola vez (POR-02). |
+| `cuenta_portal` | usuario (rol CLIENTE), cliente, `activacion_enviada_en`, `activada_en` | Cuenta inactiva hasta consumir enlace de un solo uso; guardar hash y vencimiento del token, nunca contraseña enviada (D-17, POR-02). |
 | `secuencia_orden` | año, último número | Bloqueo de fila al asignar (D-04). |
 | `solicitud` | número de orden, cliente, datos de facturación e informe (copiados), estado, forma de entrega de informes, recibido por, fechas de recepción/envío, observaciones | Número inmutable; estados §6.1. |
 | `muestra` | solicitud, nombre, marca, lote, cantidad, fechas elaboración/vencimiento, conservación, número de oferta de servicios, bloques condicionales (notificación sanitaria, superficie, desinfectantes) | 1..n por solicitud (D-29). |
