@@ -3,6 +3,20 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-004", "jira": "GS-55", "estado": "ACTIVA",
+      "agente": "implementacion-auditoria", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0610Z-auditoria", "rol": "IMPLEMENTACION",
+      "alcance": "Auditoría append-only, interceptor de entidades auditables, migración y pruebas PostgreSQL",
+      "repos": ["BE"], "recursos": ["SHARED-BE", "MIGRACIONES"], "rama": "feat/T-004-auditoria",
+      "creada_utc": "2026-10-01T06:10:00Z", "ultima_actividad_utc": "2026-10-01T06:10:00Z", "cerrada_utc": null, "nota": "No incluye pantalla de consulta ni identidad completa; no registrar contraseñas, tokens ni secretos."
+    },
+    {
+      "tarea": "T-015", "jira": "GS-9", "estado": "COMPLETADA",
+      "agente": "implementacion-calculo", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0550Z-calculo", "rol": "IMPLEMENTACION",
+      "alcance": "Motor puro de cotización con decimal, descuento, impuesto, redondeo y pruebas de propiedades",
+      "repos": ["BE"], "recursos": ["DOMINIO:COTIZACIONES"], "rama": "feat/T-015-calculo-cotizacion",
+      "creada_utc": "2026-10-01T05:50:00Z", "ultima_actividad_utc": "2026-10-01T06:00:00Z", "cerrada_utc": "2026-10-01T06:00:00Z", "nota": "Integrada en backend developer e606c4b tras revisión independiente aprobada. 17 pruebas unitarias y 9 integraciones correctas; sin persistencia, migraciones ni reglas tributarias reales. Evidencia: docs/evidencias/T-015/revision-independiente-20261001.md."
+    },
+    {
       "tarea": "T-001c", "jira": "GS-54", "estado": "ACTIVA",
       "agente": "implementacion-ci-be", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T0515Z-ci-be", "rol": "IMPLEMENTACION",
       "alcance": "Workflow CI del backend: restauración, compilación, formato y pruebas contra PostgreSQL real",
