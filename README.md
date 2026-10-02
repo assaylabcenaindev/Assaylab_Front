@@ -4,18 +4,18 @@ SPA Angular 20, TypeScript y PrimeNG para el laboratorio AssayLab.
 
 ## Estado real
 
-La base de interfaz compila; las pantallas de solicitudes y del flujo de laboratorio siguen siendo maquetas sin persistencia. T-003 incorpora el consumidor Angular del contrato de identidad: acceso con API, token exclusivamente en memoria, renovación mediante cookie HttpOnly por el proxy, guardas por permiso, cambio obligatorio de clave y administración de usuarios. La integración E2E depende de que T-002 esté integrada en el backend; hasta entonces no se considera un recorrido funcional completo. Se retiró el acceso de demostración y el registro público. Los datos visibles en las maquetas no representan precios ni resultados oficiales.
+La base de interfaz compila y T-003 está integrada contra el backend `developer`: acceso con API, token exclusivamente en memoria, renovación mediante cookie HttpOnly por el proxy, guardas por permiso, cambio de clave y administración de usuarios. La pareja validada es `BE@aead8d6 + FE@0fbd97b`; el login ADMIN y `/api/v1/auth/me` responden correctamente. Las pantallas de solicitudes y flujo de laboratorio siguen siendo maquetas sin persistencia; los datos visibles no representan precios ni resultados oficiales.
 
 ## Arranque reproducible
 
 Requisitos: Node.js 22.14.0 (archivo `.nvmrc`), npm 10.9.2 y Chrome para las pruebas. En Windows puede usarse `npm.cmd` si PowerShell no transmite argumentos.
 
 ```sh
-npm ci --ignore-scripts
+npm ci
 npm start
 ```
 
-Abrir http://localhost:4200. El proxy de desarrollo reenvía `/api/**` y `/health/**` a http://localhost:5087 (backend local). La API funcional futura usa `/api/v1`; un 404 de identidad es esperado mientras T-002/T-003 no estén integradas. El proxy evita introducir credenciales CORS en el navegador.
+Abrir http://localhost:4200. El proxy de desarrollo reenvía `/api/**` y `/health/**` a http://localhost:5087 (backend local). La API usa `/api/v1`; el backend debe estar levantado antes de probar login. El proxy evita introducir credenciales CORS en el navegador.
 
 `angular.json` selecciona explícitamente el entorno: desarrollo o producción. No incluir claves ni secretos en ninguno de ellos: todos se publican en el navegador. El proxy permite que `/api/v1/auth/refresh` use la cookie protegida en el mismo origen de desarrollo; no cambies el proxy por almacenamiento local de tokens.
 
@@ -40,4 +40,4 @@ Los controles compartidos usan un valor interno independiente: cambios, touched 
 
 ## Pendientes
 
-T-012 sustituirá el formulario estático por S09 con persistencia; T-014 implementará cotizaciones. T-003 necesita revisión independiente y E2E contra el SHA integrado de T-002; esa evidencia registrará el par exacto FE/BE. No dar por terminadas estas tareas a partir de maquetas o pruebas aisladas.
+T-010 debe publicar el catálogo sintético; T-011/T-012 deben persistir solicitudes y reemplazar el formulario estático; T-013/T-014 implementarán cotizaciones; T-016 ejecutará el primer E2E login → solicitud → cotización. Después siguen portal, correo local, documentos, OT, resultados, informe y despliegue según `docs/planificacion/TASKS.md` del backend. No dar por terminadas estas tareas a partir de maquetas o pruebas aisladas.

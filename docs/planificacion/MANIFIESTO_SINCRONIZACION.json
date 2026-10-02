@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "13ed8cf724c175ec8a41469411042920605adb87"
+    "commit": "9ec0f88f3867e55065947e9497210677c9fb2342"
   },
-  "sincronizado_utc": "2026-10-01T19:57:45Z",
+  "sincronizado_utc": "2026-10-02T16:40:21Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261001T1800Z-identidad"
+    "sesion": "EQUIPO-01-20261002T-documentacion-3"
   },
   "archivos": [
     {
@@ -22,7 +22,7 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "632f0c9b9f8bbe83be745cf5a7ef3f5b4b84d6b143828d1fd6b6dc196e4e67e4"
+      "sha256": "a925a95eb49a1b50a1dde744ccaaab1919d6450b9840e02d67a04069105c6c48"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
@@ -58,7 +58,7 @@
     },
     {
       "ruta": "README.md",
-      "sha256": "50f27aff9f49cdf4ed53ae6a8fd451b946d9d99374ec7df059db056a65aaebd2"
+      "sha256": "bffcf93fdd3553ab3aa631eafbbc36566a4a3e798ce9e8008ed427dc9590d682"
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
@@ -74,7 +74,7 @@
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "7821190bb53fc086dd20b21e5d38204b9b40dd7278cbb2cd024b086a17d4d15c"
+      "sha256": "a52de73109cc2fa69130183741adee15d52ca155b33bb1290e310cac00657540"
     },
     {
       "ruta": "TASKS.md",
