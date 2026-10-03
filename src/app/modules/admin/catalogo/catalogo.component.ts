@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { AuthService } from '../../../core/services/auth.service';
 
 export type TipoAnalisis = 'Fisicoquimico' | 'Microbiologico';
 export interface AnalisisCatalogo {
@@ -20,6 +21,7 @@ export interface ListaPrecio {
 export class CatalogoComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
   readonly tipos: TipoAnalisis[] = ['Fisicoquimico', 'Microbiologico'];
   readonly analisisForm = this.fb.nonNullable.group({
     codigo: ['', Validators.required], nombre: ['', Validators.required], tipo: ['Fisicoquimico' as TipoAnalisis],
@@ -38,6 +40,7 @@ export class CatalogoComponent implements OnInit {
 
   cargar(): void {
     this.cargando = true; this.error = '';
+    if (!this.puedeGestionarCatalogo) { this.analisis = []; this.cargarListas(); return; }
     this.http.get<AnalisisCatalogo[]>('/api/v1/catalogo/analisis').subscribe({
       next: (datos) => { this.analisis = datos; this.analisis.forEach((a) => this.precios[a.id] = a.precioVigente ?? null); this.cargarListas(); },
       error: () => { this.error = 'No se pudo cargar el catálogo.'; this.cargando = false; },
@@ -81,4 +84,7 @@ export class CatalogoComponent implements OnInit {
   }
 
   private hoy(): string { return new Date().toISOString().slice(0, 10); }
+
+  get puedeGestionarCatalogo(): boolean { return this.auth.tienePermiso('CATALOGO_GESTIONAR'); }
+  get puedeGestionarPrecios(): boolean { return this.auth.tienePermiso('PRECIOS_GESTIONAR'); }
 }

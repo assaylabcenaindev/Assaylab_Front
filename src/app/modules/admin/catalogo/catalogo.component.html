@@ -5,7 +5,7 @@
   <p *ngIf="cargando">Cargando catálogo…</p>
 
   <div class="grid" *ngIf="!cargando">
-    <div class="panel">
+    <div class="panel" *ngIf="puedeGestionarCatalogo">
       <h2>Nuevo análisis</h2>
       <form [formGroup]="analisisForm" (ngSubmit)="guardarAnalisis()">
         <label>Código <input formControlName="codigo" /></label>
@@ -18,7 +18,7 @@
         <button type="submit" [disabled]="guardando">Guardar análisis</button>
       </form>
     </div>
-    <div class="panel">
+    <div class="panel" *ngIf="puedeGestionarPrecios && puedeGestionarCatalogo">
       <h2>Nueva lista de precios</h2>
       <form [formGroup]="listaForm" (ngSubmit)="guardarLista()">
         <label>Nombre de versión <input formControlName="nombre" placeholder="Lista octubre 2026" /></label>
@@ -29,9 +29,13 @@
         <button type="submit" [disabled]="guardando">Crear lista</button>
       </form>
     </div>
+    <div class="panel" *ngIf="puedeGestionarPrecios && !puedeGestionarCatalogo">
+      <h2>Listas de precios</h2>
+      <p>Tu rol puede consultar y activar versiones existentes. La creación de una lista requiere también permiso de gestión de catálogo.</p>
+    </div>
   </div>
 
-  <div class="panel" *ngIf="!cargando"><h2>Versiones registradas</h2>
+  <div class="panel" *ngIf="!cargando && puedeGestionarPrecios"><h2>Versiones registradas</h2>
     <table><thead><tr><th>Nombre</th><th>Vigencia</th><th>Precios</th><th>Estado</th><th></th></tr></thead><tbody>
       <tr *ngFor="let lista of listas"><td>{{ lista.nombre }}</td><td>{{ lista.vigenteDesde }}</td><td>{{ lista.cantidadPrecios }}</td><td>{{ lista.activa ? 'Activa' : 'Histórica' }}</td><td><button type="button" *ngIf="!lista.activa" (click)="activarLista(lista)">Activar</button></td></tr>
       <tr *ngIf="listas.length === 0"><td colspan="5">No hay listas registradas.</td></tr>
