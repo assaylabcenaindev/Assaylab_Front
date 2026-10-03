@@ -21,3 +21,11 @@ export const permisoGuard = (permiso: string): CanActivateFn => () => {
     map((ok) => ok && auth.tienePermiso(permiso) ? true : router.createUrlTree([ok ? '/dashboard' : '/login'])),
     catchError(() => of(router.createUrlTree(['/login']))));
 };
+
+export const cualquieraPermisoGuard = (permisos: string[]): CanActivateFn => () => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.restaurarSesion().pipe(
+    map((ok) => ok && permisos.some((permiso) => auth.tienePermiso(permiso))
+      ? true : router.createUrlTree([ok ? '/dashboard' : '/login'])),
+    catchError(() => of(router.createUrlTree(['/login']))));
+};

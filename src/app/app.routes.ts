@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, noAuthGuard, permisoGuard } from './core/guards/auth.guard';
+import { authGuard, noAuthGuard, permisoGuard, cualquieraPermisoGuard } from './core/guards/auth.guard';
 
 const laboratoryScreen = (screen: string, permiso: string) => ({
   path: screen,
@@ -38,6 +38,13 @@ export const routes: Routes = [
     path: 'administracion/usuarios', canActivate: [authGuard, permisoGuard('USUARIOS_GESTIONAR')],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/usuarios/usuarios.component').then((m) => m.UsuariosComponent) }],
+  },
+  {
+    path: 'administracion/catalogo',
+    canActivate: [authGuard, cualquieraPermisoGuard(['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'])],
+    data: { permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'] },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{ path: '', loadComponent: () => import('./modules/admin/catalogo/catalogo.component').then((m) => m.CatalogoComponent) }],
   },
   {
     path: 'dashboard',
