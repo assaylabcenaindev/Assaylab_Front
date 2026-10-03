@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "25111d53ccb22e6850aaf7079306959381aaf9e7"
+    "commit": "edfe4bfbfcf0974017b54da6cb70e6e2dcf5ee20"
   },
-  "sincronizado_utc": "2026-10-03T16:23:51Z",
+  "sincronizado_utc": "2026-10-03T16:28:37Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-02",
-    "sesion": "EQUIPO-02-20261002T2014Z-codex"
+    "sesion": "EQUIPO-02-20261003T1625Z-codex"
   },
   "archivos": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "7fbf997b3bb62a66c41aec354fde2b854106ddbbdbb9fc8cf1b4751bb3fafb8c"
+      "sha256": "74a3a888c6c80022cdf89941bcf99cc4c2f9ff8f72f0e6924d64142d7be26dab"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -70,7 +70,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "5ad451650d6ee2e452a4b7023873e7225ae7e80ab9212a35f126267153b8dd09"
+      "sha256": "caf12fe699996350e5eadee1f5aa723c77d3573a87dafe0dda44de7b099d4c98"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
