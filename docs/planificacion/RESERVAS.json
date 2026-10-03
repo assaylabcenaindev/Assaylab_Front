@@ -3,6 +3,27 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2023Z-codex", "rol": "IMPLEMENTACION",
+      "alcance": "Corregir hallazgos QA de guardas por permiso y cambio obligatorio de clave; resolver CI crítico de Angular 20 y ampliar regresión frontend",
+      "repos": ["FE"], "recursos": ["SHARED-FE", "CI:FE"], "rama": "fix/T-003-qa-equipo-02",
+      "creada_utc": "2026-10-02T20:23:00Z", "ultima_actividad_utc": "2026-10-02T20:23:00Z", "cerrada_utc": null, "nota": "Continúa la implementación integrada tras QA independiente en EQUIPO-02. No cierra T-003 hasta repetir CI y E2E contra el backend corregido."
+    },
+    {
+      "tarea": "T-001a", "jira": "GS-52", "estado": "COMPLETADA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2020Z-codex", "rol": "QA",
+      "alcance": "Verificación física adicional en EQUIPO-02 del commit 541961f: restore, build, test y health/live; sin reimplementar ni modificar producto",
+      "repos": ["BE"], "recursos": [], "rama": "qa/T-001a-equipo-02",
+      "creada_utc": "2026-10-02T20:20:00Z", "ultima_actividad_utc": "2026-10-02T20:20:00Z", "cerrada_utc": null, "nota": "Solicitada expresamente por el compañero para completar la evidencia física de EQUIPO-02. T-001a ya está integrada; esta reserva verifica el SHA histórico exacto y luego el contenido integrado."
+    },
+    {
+      "tarea": "T-006", "jira": "GS-72", "estado": "ACTIVA",
+      "agente": "codex", "equipo": "EQUIPO-02", "sesion": "EQUIPO-02-20261002T2014Z-codex", "rol": "COORDINACION",
+      "alcance": "Conciliar ramas, documentación, reservas, CI y Jira; corregir sincronización segura contra el workflow real",
+      "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-reconciliacion-equipo-02",
+      "creada_utc": "2026-10-02T20:14:05Z", "ultima_actividad_utc": "2026-10-02T20:14:05Z", "cerrada_utc": null, "nota": "Continuidad solicitada por el usuario en EQUIPO-02. La sesión anterior dejó cambios publicados e integrados; esta reserva toma únicamente la reconciliación pendiente y no atribuye a EQUIPO-02 validaciones no ejecutadas."
+    },
+    {
       "tarea": "T-028", "jira": "GS-60", "estado": "ACTIVA",
       "agente": "documentacion-manual-cliente", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1730Z-manual-cliente", "rol": "DOCUMENTACION",
       "alcance": "Manual guia del cliente v1 con contenido provisional sin capturas reales ni datos reales",
@@ -17,11 +38,11 @@
       "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:00:00Z", "cerrada_utc": null, "nota": "Transferida para corrección tras revisión independiente: formato y revocación de familia refresh deben resolverse con prueba de regresión antes de QA. Las cuentas de demostración solo se habilitan por configuración local fuera de Git; no hay contraseñas fijas en código."
     },
     {
-      "tarea": "T-003", "jira": "GS-4", "estado": "ACTIVA",
+      "tarea": "T-003", "jira": "GS-4", "estado": "TRANSFERIDA",
       "agente": "implementacion-frontend-correccion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20261001T1510Z-frontend-correccion", "rol": "IMPLEMENTACION",
       "alcance": "Login Angular 20, guardas, menú por permiso y administración de usuarios contra el contrato de identidad; E2E queda tras integración BE",
       "repos": ["FE"], "recursos": ["SHARED-FE"], "rama": "feat/T-003-auth-fe",
-      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": null, "nota": "Transferida tras QA-FE-003-01/02: alinear claveInicial y activo con el contrato T-002; debe repetir build y pruebas limpias. No se declarará integrada hasta probar el par BE+FE."
+      "creada_utc": "2026-10-01T14:30:00Z", "ultima_actividad_utc": "2026-10-01T15:10:00Z", "cerrada_utc": "2026-10-02T20:23:00Z", "nota": "Las correcciones se integraron en frontend developer. Transferida a EQUIPO-02-20261002T2023Z-codex tras QA independiente que detectó guardas por permiso incompletas, cambio obligatorio de clave no forzado y CI rojo por dependencia transitiva."
     },
     {
       "tarea": "T-004", "jira": "GS-55", "estado": "COMPLETADA",
@@ -59,11 +80,11 @@
       "creada_utc": "2026-09-30T20:41:08Z", "ultima_actividad_utc": "2026-10-01T05:30:00Z", "cerrada_utc": "2026-10-01T05:30:00Z", "nota": "Integrada en backend developer 54b3ab3 tras revisión independiente aprobada. Verificación combinada: formato, compilación sin advertencias, 3 unitarias y 9 integraciones PostgreSQL correctas. Evidencia: docs/evidencias/T-001b/revision-independiente-20261001.md."
     },
     {
-      "tarea": "T-006", "jira": "GS-72", "estado": "ACTIVA",
+      "tarea": "T-006", "jira": "GS-72", "estado": "TRANSFERIDA",
       "agente": "coordinacion", "equipo": "EQUIPO-01", "sesion": "EQUIPO-01-20260930T2023Z-coordinacion", "rol": "COORDINACION",
       "alcance": "Gobierno, herramientas, contratos de colaboración y documentación; plan autorizado el 2026-09-30",
       "repos": ["BE", "FE"], "recursos": ["GOBIERNO"], "rama": "chore/T-006-gobierno",
-      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:45:00Z", "cerrada_utc": null, "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. No se modificó Word ni producción."
+      "creada_utc": "2026-09-30T20:23:08Z", "ultima_actividad_utc": "2026-10-01T05:45:00Z", "cerrada_utc": "2026-10-02T20:14:05Z", "nota": "Integrada en backend y sincronizada en frontend. La conciliación Jira fue bloqueada de forma segura: GS-72 no tiene la etiqueta plan-T-006. Transferida a EQUIPO-02-20261002T2014Z-codex por solicitud expresa de continuidad; no se modificó Word ni producción."
     },
     {
       "tarea": "T-005", "jira": "GS-56", "estado": "COMPLETADA",

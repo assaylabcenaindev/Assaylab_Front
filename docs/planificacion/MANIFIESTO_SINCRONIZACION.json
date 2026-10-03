@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "9ec0f88f3867e55065947e9497210677c9fb2342"
+    "commit": "25111d53ccb22e6850aaf7079306959381aaf9e7"
   },
-  "sincronizado_utc": "2026-10-02T16:40:21Z",
+  "sincronizado_utc": "2026-10-03T16:23:51Z",
   "sincronizado_por": {
-    "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261002T-documentacion-3"
+    "equipo": "EQUIPO-02",
+    "sesion": "EQUIPO-02-20261002T2014Z-codex"
   },
   "archivos": [
     {
@@ -22,7 +22,7 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "a925a95eb49a1b50a1dde744ccaaab1919d6450b9840e02d67a04069105c6c48"
+      "sha256": "6e848f19c09ac08d46d112f82d3cea22c54bc6ea0690b18c78a9c7d970b063ae"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
@@ -70,7 +70,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "8fc516398165497d0f6f80e81a7353f07cd9dc21e62eeee24db467adde03e21c"
+      "sha256": "5ad451650d6ee2e452a4b7023873e7225ae7e80ab9212a35f126267153b8dd09"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -82,7 +82,7 @@
     },
     {
       "ruta": "herramientas/README.md",
-      "sha256": "d74cbcab82cef5800baab9007376fd6ebadfc113322d572702d3c61d7fd58183"
+      "sha256": "86ffff9ed99bdb61227e0bcf56e1bd4e43e9f84a934bd4991d763a60ed4b4393"
     },
     {
       "ruta": "herramientas/sincronizar_copia.py",
@@ -90,11 +90,11 @@
     },
     {
       "ruta": "herramientas/sincronizar_jira.py",
-      "sha256": "624254157e7bfb46d3368c56d487d7f63863bd3307fb9f6257021fc0fa3f7048"
+      "sha256": "1ae0ceea0f4129b5db09b515b7e01077d62c5a2e907ec62adf377fbef9fb1ab8"
     },
     {
       "ruta": "herramientas/test_sincronizar_jira.py",
-      "sha256": "459d6075785b06b4dfc72ff17365b7813b705f64762e7304f15b055fd7f9c462"
+      "sha256": "0583427d3835cf12f4920af8e31947de319f8204a6330d92f3ee6047bd5f03fa"
     }
   ],
   "hash_excluye": [
