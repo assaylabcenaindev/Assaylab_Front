@@ -1,9 +1,10 @@
 import { Routes } from '@angular/router';
 import { authGuard, noAuthGuard, permisoGuard } from './core/guards/auth.guard';
 
-const laboratoryScreen = (screen: string) => ({
+const laboratoryScreen = (screen: string, permiso: string) => ({
   path: screen,
-  canActivate: [authGuard],
+  canActivate: [authGuard, permisoGuard(permiso)],
+  data: { permiso },
   loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
   children: [{
     path: '',
@@ -25,7 +26,8 @@ export const routes: Routes = [
   },
   {
     path: 'solicitud',
-    canActivate: [authGuard],
+    canActivate: [authGuard, permisoGuard('SOLICITUD_REGISTRAR')],
+    data: { permiso: 'SOLICITUD_REGISTRAR' },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{
       path: '',
@@ -46,11 +48,20 @@ export const routes: Routes = [
       loadComponent: () => import('./modules/dashboardUsuarios/dashboard-usuarios.component').then((m) => m.DashboardUsuariosComponent),
     }],
   },
-  ...[
-    'cotizacion', 'portal-cliente', 'versiones-cotizacion', 'confirmacion-pago',
-    'pago-orden', 'flujo-tecnico', 'ordenes-analista', 'registro-resultados',
-    'autorizacion-informe', 'correcciones-tecnicas', 'informe-final',
-    'entrega-documental', 'auditoria',
-  ].map(laboratoryScreen),
+  ...([
+    ['cotizacion', 'COTIZACION_EMITIR'],
+    ['portal-cliente', 'PORTAL_PROPIO'],
+    ['versiones-cotizacion', 'COTIZACION_EMITIR'],
+    ['confirmacion-pago', 'PAGO_REGISTRAR'],
+    ['pago-orden', 'PAGO_REGISTRAR'],
+    ['flujo-tecnico', 'OT_BANDEJA'],
+    ['ordenes-analista', 'OT_BANDEJA'],
+    ['registro-resultados', 'RESULTADO_REGISTRAR'],
+    ['autorizacion-informe', 'INFORME_FIRMAR'],
+    ['correcciones-tecnicas', 'RESULTADO_REGISTRAR'],
+    ['informe-final', 'INFORME_FIRMAR'],
+    ['entrega-documental', 'INFORME_FIRMAR'],
+    ['auditoria', 'AUDITORIA_CONSULTAR'],
+  ] as [string, string][]).map(([screen, permiso]) => laboratoryScreen(screen, permiso)),
   { path: '**', redirectTo: '/login' },
 ];
