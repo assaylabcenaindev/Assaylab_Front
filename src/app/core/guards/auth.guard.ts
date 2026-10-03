@@ -1,10 +1,17 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { catchError, map, of } from 'rxjs';
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
   const auth = inject(AuthService); const router = inject(Router);
-  return auth.restaurarSesion().pipe(map((ok) => ok || router.createUrlTree(['/login'])));
+  return auth.restaurarSesion().pipe(map((ok) => {
+    if (!ok) return router.createUrlTree(['/login']);
+    const usuario = auth.getCurrentUser();
+    if (usuario?.requiereCambioClave && route.routeConfig?.path !== 'cambiar-clave') {
+      return router.createUrlTree(['/cambiar-clave']);
+    }
+    return true;
+  }));
 };
 export const noAuthGuard: CanActivateFn = () =>
   !inject(AuthService).isAuthenticated() || inject(Router).createUrlTree(['/dashboard']);

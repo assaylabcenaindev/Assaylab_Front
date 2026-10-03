@@ -1,0 +1,75 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { firstValueFrom, Observable, of } from 'rxjs';
+import { authGuard, permisoGuard } from './auth.guard';
+import { AuthService } from '../services/auth.service';
+import { UsuarioSesion } from '../models/auth.model';
+
+describe('guards de autenticación y autorización', () => {
+  let auth: jasmine.SpyObj<AuthService>;
+  let router: jasmine.SpyObj<Router>;
+  const usuario = (requiereCambioClave = false, permisos: string[] = []): UsuarioSesion => ({
+    id: 'u-1', nombre: 'Usuario', email: 'usuario@example.test', roles: ['CLIENTE'], permisos,
+    requiereCambioClave,
+  });
+
+  beforeEach(() => {
+    auth = jasmine.createSpyObj<AuthService>('AuthService', [
+      'restaurarSesion', 'getCurrentUser', 'tienePermiso', 'isAuthenticated',
+    ]);
+    router = jasmine.createSpyObj<Router>('Router', ['createUrlTree']);
+    router.createUrlTree.and.callFake((commands: unknown[]) => commands.join('/') as unknown as UrlTree);
+    TestBed.configureTestingModule({ providers: [
+      { provide: AuthService, useValue: auth },
+      { provide: Router, useValue: router },
+      provideZonelessChangeDetection(),
+    ] });
+  });
+
+  function ejecutar(guard: CanActivateFn, path: string): Promise<unknown> {
+    const resultado = TestBed.runInInjectionContext(() => guard(
+      { routeConfig: { path } } as ActivatedRouteSnapshot,
+      {} as RouterStateSnapshot,
+    ));
+    return firstValueFrom(resultado as Observable<unknown>);
+  }
+
+  it('redirige al login cuando no puede restaurar la sesión', async () => {
+    auth.restaurarSesion.and.returnValue(of(false));
+    auth.getCurrentUser.and.returnValue(null);
+
+    await ejecutar(authGuard, 'dashboard');
+
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('obliga a cambiar la clave antes de acceder a una pantalla protegida', async () => {
+    auth.restaurarSesion.and.returnValue(of(true));
+    auth.getCurrentUser.and.returnValue(usuario(true));
+
+    await ejecutar(authGuard, 'dashboard');
+
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/cambiar-clave']);
+  });
+
+  it('permite la pantalla de cambio de clave cuando está pendiente', async () => {
+    auth.restaurarSesion.and.returnValue(of(true));
+    auth.getCurrentUser.and.returnValue(usuario(true));
+
+    const resultado = await ejecutar(authGuard, 'cambiar-clave');
+
+    expect(resultado).toBeTrue();
+  });
+
+  it('deniega por permiso y redirige al dashboard', async () => {
+    auth.restaurarSesion.and.returnValue(of(true));
+    auth.getCurrentUser.and.returnValue(usuario());
+    auth.tienePermiso.and.returnValue(false);
+
+    const resultado = await ejecutar(permisoGuard('SOLICITUD_REGISTRAR'), 'solicitud');
+
+    expect(resultado).toBe('/dashboard');
+    expect(auth.tienePermiso).toHaveBeenCalledWith('SOLICITUD_REGISTRAR');
+  });
+});
