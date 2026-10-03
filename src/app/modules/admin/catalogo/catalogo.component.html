@@ -1,0 +1,40 @@
+<section class="catalogo">
+  <header><div><h1>Catálogo y listas de precios</h1><p>Administra análisis y crea versiones de precios sin modificar listas anteriores.</p></div></header>
+  <p *ngIf="error" class="alert" role="alert">{{ error }}</p>
+  <p *ngIf="aviso" class="notice" role="status">{{ aviso }}</p>
+  <p *ngIf="cargando">Cargando catálogo…</p>
+
+  <div class="grid" *ngIf="!cargando">
+    <div class="panel">
+      <h2>Nuevo análisis</h2>
+      <form [formGroup]="analisisForm" (ngSubmit)="guardarAnalisis()">
+        <label>Código <input formControlName="codigo" /></label>
+        <label>Nombre <input formControlName="nombre" /></label>
+        <label>Tipo <select formControlName="tipo"><option *ngFor="let tipo of tipos" [value]="tipo">{{ tipo }}</option></select></label>
+        <label>Método / norma <input formControlName="metodoNorma" /></label>
+        <label>Unidad <input formControlName="unidad" /></label>
+        <label>Referencia <input formControlName="referencia" /></label>
+        <label class="check"><input type="checkbox" formControlName="tieneFormula" /> Tiene fórmula</label>
+        <button type="submit" [disabled]="guardando">Guardar análisis</button>
+      </form>
+    </div>
+    <div class="panel">
+      <h2>Nueva lista de precios</h2>
+      <form [formGroup]="listaForm" (ngSubmit)="guardarLista()">
+        <label>Nombre de versión <input formControlName="nombre" placeholder="Lista octubre 2026" /></label>
+        <label>Vigente desde <input type="date" formControlName="vigenteDesde" /></label>
+        <table><thead><tr><th>Análisis</th><th>Precio</th></tr></thead><tbody>
+          <tr *ngFor="let item of analisis"><td>{{ item.codigo }} — {{ item.nombre }}</td><td><input type="number" min="0.01" step="0.01" [value]="precios[item.id] ?? ''" (input)="precios[item.id] = +$any($event.target).value" aria-label="Precio" /></td></tr>
+        </tbody></table>
+        <button type="submit" [disabled]="guardando">Crear lista</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel" *ngIf="!cargando"><h2>Versiones registradas</h2>
+    <table><thead><tr><th>Nombre</th><th>Vigencia</th><th>Precios</th><th>Estado</th><th></th></tr></thead><tbody>
+      <tr *ngFor="let lista of listas"><td>{{ lista.nombre }}</td><td>{{ lista.vigenteDesde }}</td><td>{{ lista.cantidadPrecios }}</td><td>{{ lista.activa ? 'Activa' : 'Histórica' }}</td><td><button type="button" *ngIf="!lista.activa" (click)="activarLista(lista)">Activar</button></td></tr>
+      <tr *ngIf="listas.length === 0"><td colspan="5">No hay listas registradas.</td></tr>
+    </tbody></table>
+  </div>
+</section>

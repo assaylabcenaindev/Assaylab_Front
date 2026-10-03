@@ -32,6 +32,7 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Autorizar informe', icon: 'pi-eye', route: '/autorizacion-informe', permiso: 'INFORME_FIRMAR', active: false },
     { label: 'Auditoría', icon: 'pi-list-check', route: '/auditoria', permiso: 'AUDITORIA_CONSULTAR', active: false },
     { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },
+    { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permiso: 'CATALOGO_GESTIONAR', active: false },
   ];
 
   get filteredMenuItems(): SidebarMenuItem[] {
