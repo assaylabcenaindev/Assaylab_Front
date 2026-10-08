@@ -6,7 +6,7 @@ export interface ClienteEntrada { identificacion: string; razonSocial: string; e
 export interface MuestraEntrada { nombre: string; matriz?: string; cantidad?: string; observaciones?: string; }
 export interface SolicitudPayload { cliente: ClienteEntrada; tipoServicio?: string; muestras: MuestraEntrada[]; analisisIds: string[]; }
 export interface MuestraRespuesta extends MuestraEntrada { id: string; }
-export interface SolicitudRespuesta { id: string; numeroOrden: string; estado: string; clienteId: string; muestras: MuestraRespuesta[]; analisisIds: string[]; version: number; }
+export interface SolicitudRespuesta { id: string; numeroOrden: string; estado: string; clienteId: string; cliente?: ClienteEntrada; tipoServicio?: string; muestras: MuestraRespuesta[]; analisisIds: string[]; version: number; }
 export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; }
 export interface CasoEstudio { id: string; codigo: string; nombre: string; }
 export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; tipo: string; metodoNorma: string; unidad: string; referencia: string; tieneFormula: boolean; nota?: string; precioVigente?: number | null; }
