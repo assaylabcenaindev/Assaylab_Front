@@ -1,5 +1,11 @@
-name: Calidad frontend
+name: Agente QA automático - frontend
 on:
+  workflow_dispatch:
+    inputs:
+      tarea:
+        description: Tarea a validar (por ejemplo T-012)
+        required: false
+        default: regresion
   pull_request:
     branches: [developer]
   push:
@@ -10,7 +16,8 @@ concurrency:
   group: frontend-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verificar:
+  qa_automatico_frontend:
+    name: QA independiente - instalar, compilar y probar
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -27,6 +34,35 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npm run test:ci
+      - name: Emitir dictamen del agente QA
+        if: always()
+        env:
+          RESULTADO: ${{ job.status }}
+          TAREA: ${{ inputs.tarea || 'regresion' }}
+          SHA_PROBADO: ${{ github.sha }}
+          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir -p TestResultsFrontend
+          {
+            echo "# Dictamen del agente QA automático"
+            echo
+            echo "- Repositorio: $GITHUB_REPOSITORY"
+            echo "- Tarea solicitada: $TAREA"
+            echo "- Commit probado: $SHA_PROBADO"
+            echo "- Resultado del job: $RESULTADO"
+            echo "- Ejecución: $EJECUCION"
+            echo
+            echo "Este dictamen cubre instalación reproducible, seguridad preventiva, build y pruebas unitarias frontend."
+            echo "No sustituye criterios E2E, manuales, de accesibilidad o de negocio que la tarea exija."
+          } > TestResultsFrontend/dictamen-qa-frontend.md
+          cat TestResultsFrontend/dictamen-qa-frontend.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dictamen-agente-qa-frontend
+          path: TestResultsFrontend
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: success()
         with:

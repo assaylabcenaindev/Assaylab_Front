@@ -16,3 +16,9 @@ Reglas que no se negocian:
 - Nada de secretos en archivos, commits, logs o Jira.
 - Un cambio local sin publicar no existe para la otra computadora.
 - Registra tu entrega en `docs/planificacion/ENTREGAS.md` **del backend**.
+
+## Operación vigente desde el 2026-10-08
+
+- Justin y Jhoel implementan por rotación semanal; no son QA de su propio cambio.
+- No preasignar tareas a personas ni a EQUIPO-01/EQUIPO-02. Consultar `TURNOS_Y_COLA.md` del backend y reservar justo al empezar.
+- El workflow `Agente QA automático - frontend` prueba el SHA publicado desde checkout limpio y genera un dictamen/artefacto. Un verde general no cubre por sí solo E2E, accesibilidad o aceptación de negocio.
