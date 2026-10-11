@@ -1,24 +1,30 @@
-# Instrucciones para agentes (Codex, Claude y otros)
+# Instrucciones de colaboración de AssayLab Front
 
-Repositorio: `Assaylab_Front` (SPA Angular 20 del sistema AssayLab). Rama de integración: `developer` (`develop` está en desuso; no integres ahí).
+Repositorio: `Assaylab_Front`, SPA Angular 20. La planificación autoritativa está en `Assaylab_Back/docs/planificacion/`; la carpeta `docs/planificacion/` de este repositorio es una copia generada de solo lectura.
 
-La planificación **autoritativa** está en el backend: `Assaylab_Back`, rama `developer`, `docs/planificacion/`. La carpeta `docs/planificacion/` de este repo es una copia de solo lectura; no la edites (ver `MANIFIESTO_SINCRONIZACION.json`).
+## Antes de modificar
 
-Antes de modificar cualquier archivo:
+1. Leer en el backend `ESTADO_PROYECTO.md`, `TURNOS_Y_COLA.md`, `TASKS.md` y la reserva remota vigente.
+2. Confirmar que la rama sea `developer`, ejecutar `git fetch origin` y actualizar solo con `git pull --ff-only origin developer`.
+3. Verificar la copia de planificación con `sincronizar_copia.py verificar`.
+4. Consultar Jira sin cambiar fechas, estimaciones ni sprints.
 
-1. Consulta el backend remoto (`git -C <ruta>/Assaylab_Back fetch origin`) y lee `docs/planificacion/README.md` desde `origin/developer`.
-2. Ejecuta el arranque de `PROTOCOLO_MULTIAGENTE.md` §3 y verifica la reserva de tu tarea en `origin/developer:docs/planificacion/RESERVAS.json` **del backend** (la copia de aquí es solo informativa).
-3. Comprueba que la copia local no esté desactualizada: `python <Assaylab_Back>/docs/planificacion/herramientas/sincronizar_copia.py verificar --back <Assaylab_Back> --front <este repo>`.
+## Reglas obligatorias
 
-Reglas que no se negocian:
-- Integración solo en `developer`. Prohibido modificar `main`, desplegar producción, `push --force` o `reset --hard` sobre trabajo ajeno.
-- **Sin atribución de agentes en Git:** ningún commit ni PR lleva `Co-Authored-By` de Claude, Codex u otra IA, ni "Generated with Claude Code". En GitHub solo figuran las personas del equipo (JustinGomezcoello y JOURT1). Activa el hook una vez por clon: `git config core.hooksPath .githooks`.
-- Nada de secretos en archivos, commits, logs o Jira.
-- Un cambio local sin publicar no existe para la otra computadora.
-- Registra tu entrega en `docs/planificacion/ENTREGAS.md` **del backend**.
+- Solo se trabaja y publica en `developer`; no crear ramas de tarea. `main` queda intocable hasta la promoción final autorizada.
+- Un único escritor modifica este repositorio. QA revisa el SHA exacto desde un checkout temporal o detached y no corrige su propia entrega.
+- Angular permanece en la línea 20. No ejecutar una actualización mayor sin una nueva decisión humana documentada.
+- Antes de cada push, comprobar que `origin/developer` no avanzó, ejecutar seguridad, build y pruebas, y validar los commits. Toda corrección posterior usa un commit nuevo; nunca reescribir historia publicada.
+- Commits Conventional Commits en español, con trailer `Jira: GS-nn`. Conservar la identidad Git humana y no incluir atribuciones de herramientas en commits, PR, Jira o metadatos.
+- No guardar tokens, contraseñas, datos personales ni secretos en código, entornos Angular, logs, capturas o documentación. El token de acceso vive solo en memoria y la renovación usa cookie protegida.
+- No editar manualmente `docs/planificacion/`. Primero se actualiza el backend y después se regenera la copia.
+- Datos y pantallas provisionales deben identificarse como sintéticos o `PROTOTIPO — NO VÁLIDO PARA EMISIÓN`.
 
-## Operación vigente desde el 2026-10-08
+## Calidad y evidencia
 
-- Justin y Jhoel implementan por rotación semanal; no son QA de su propio cambio.
-- No preasignar tareas a personas ni a EQUIPO-01/EQUIPO-02. Consultar `TURNOS_Y_COLA.md` del backend y reservar justo al empezar.
-- El workflow `Agente QA automático - frontend` prueba el SHA publicado desde checkout limpio y genera un dictamen/artefacto. Un verde general no cubre por sí solo E2E, accesibilidad o aceptación de negocio.
+- Ejecutar `npm ci`, `npm run check:security`, `npm audit --omit=dev --audit-level=high`, `npm run build` y `npm run test:ci` según el cambio.
+- Los flujos integrados se prueban contra la API real y registran `BE@sha + FE@sha`.
+- Playwright guarda artefactos crudos en `output/playwright/T-xxx/`; solo capturas sanitizadas y reproducibles se incorporan a la evidencia del backend.
+- Un CI verde cubre solo sus comandos. No sustituye E2E, accesibilidad, revisión de seguridad ni aceptación del laboratorio.
+
+Activa los hooks una vez por clon con `git config core.hooksPath .githooks`.

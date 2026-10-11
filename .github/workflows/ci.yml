@@ -6,14 +6,12 @@ on:
         description: Tarea a validar (por ejemplo T-012)
         required: false
         default: regresion
-  pull_request:
-    branches: [developer]
   push:
-    branches: [developer, 'fix/**', 'feat/**']
+    branches: [developer]
 permissions:
   contents: read
 concurrency:
-  group: frontend-${{ github.ref }}
+  group: calidad-frontend-developer
   cancel-in-progress: true
 jobs:
   qa_automatico_frontend:
