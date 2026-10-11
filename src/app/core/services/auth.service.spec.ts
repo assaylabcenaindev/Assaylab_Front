@@ -20,4 +20,16 @@ describe('AuthService', () => {
     const solicitud = http.expectOne('/api/v1/auth/refresh'); expect(solicitud.request.withCredentials).toBeTrue(); solicitud.flush(respuesta);
     expect(service.tienePermiso('USUARIOS_GESTIONAR')).toBeTrue();
   });
+  it('solicita recuperación sin esperar un token en la respuesta', () => {
+    service.solicitarRecuperacion('usuario@prueba.local').subscribe((r) => expect(r.mensaje).toContain('cuenta'));
+    const solicitud = http.expectOne('/api/v1/auth/recuperar');
+    expect(solicitud.request.body).toEqual({ email: 'usuario@prueba.local' });
+    solicitud.flush({ mensaje: 'Si la cuenta existe, se enviaron las instrucciones.' });
+  });
+  it('envía el token de un solo uso únicamente al restablecer', () => {
+    service.restablecerClave('token-temporal', 'NuevaClaveSegura!2026').subscribe();
+    const solicitud = http.expectOne('/api/v1/auth/restablecer');
+    expect(solicitud.request.body).toEqual({ token: 'token-temporal', nuevaClave: 'NuevaClaveSegura!2026' });
+    solicitud.flush(null);
+  });
 });

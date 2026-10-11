@@ -152,3 +152,4 @@ label { font-weight: 600; margin-top: .4rem; }
 small, .login-error { color: #b42318; margin: 0; }
 button { background: #8da600; border: 0; border-radius: 6px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; margin-top: .8rem; padding: .75rem; }
 button:disabled { cursor: wait; opacity: .6; }
+.recovery-link { color: #617400; font-weight: 600; margin-top: .45rem; text-align: center; }

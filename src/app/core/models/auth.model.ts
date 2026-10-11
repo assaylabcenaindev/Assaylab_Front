@@ -12,6 +12,7 @@ export interface UsuarioSesion {
 
 export interface LoginResponse { accessToken: string; expiresIn: number; usuario: UsuarioSesion; }
 export interface CambioClaveRequest { claveActual: string; nuevaClave: string; }
+export interface RecuperacionAceptada { mensaje: string; }
 export interface UsuarioAdministrable {
   id: string;
   nombre: string;

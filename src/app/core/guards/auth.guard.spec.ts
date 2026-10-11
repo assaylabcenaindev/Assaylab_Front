@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
-import { authGuard, permisoGuard } from './auth.guard';
+import { authGuard, noAuthGuard, permisoGuard } from './auth.guard';
 import { AuthService } from '../services/auth.service';
 import { UsuarioSesion } from '../models/auth.model';
 
@@ -71,5 +71,25 @@ describe('guards de autenticación y autorización', () => {
 
     expect(resultado).toBe('/dashboard');
     expect(auth.tienePermiso).toHaveBeenCalledWith('SOLICITUD_REGISTRAR');
+  });
+
+  it('restaura la cookie antes de mostrar nuevamente el login', async () => {
+    auth.restaurarSesion.and.returnValue(of(true));
+    auth.getCurrentUser.and.returnValue(usuario());
+    const resultado = await ejecutar(noAuthGuard, 'login');
+    expect(resultado).toBe('/dashboard');
+    expect(auth.restaurarSesion).toHaveBeenCalled();
+  });
+
+  it('redirige al cambio obligatorio cuando la cookie restaura esa sesión', async () => {
+    auth.restaurarSesion.and.returnValue(of(true));
+    auth.getCurrentUser.and.returnValue(usuario(true));
+
+    expect(await ejecutar(noAuthGuard, 'login')).toBe('/cambiar-clave');
+  });
+
+  it('permite el login cuando no existe una sesión renovable', async () => {
+    auth.restaurarSesion.and.returnValue(of(false));
+    expect(await ejecutar(noAuthGuard, 'login')).toBeTrue();
   });
 });

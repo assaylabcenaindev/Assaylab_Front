@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, finalize, map, of, tap } from 'rxjs';
-import { CambioClaveRequest, LoginRequest, LoginResponse, UsuarioSesion } from '../models/auth.model';
+import { CambioClaveRequest, LoginRequest, LoginResponse, RecuperacionAceptada, UsuarioSesion } from '../models/auth.model';
 
 /** Token solo en memoria; la cookie HttpOnly de renovación no se lee desde JavaScript. */
 @Injectable({ providedIn: 'root' })
@@ -46,6 +46,12 @@ export class AuthService {
     return this.http.post<void>('/api/v1/auth/cambiar-clave', solicitud, { withCredentials: true }).pipe(tap(() => {
       const usuario = this.user.value; if (usuario) this.user.next({ ...usuario, requiereCambioClave: false });
     }));
+  }
+  solicitarRecuperacion(email: string): Observable<RecuperacionAceptada> {
+    return this.http.post<RecuperacionAceptada>('/api/v1/auth/recuperar', { email });
+  }
+  restablecerClave(token: string, nuevaClave: string): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/restablecer', { token, nuevaClave });
   }
   logout(redirigir = true): void {
     this.http.post('/api/v1/auth/logout', {}, { withCredentials: true }).pipe(catchError(() => of(undefined))).subscribe({ complete: () => this.finalizarLogout(redirigir) });

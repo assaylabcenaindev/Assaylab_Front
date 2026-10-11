@@ -25,9 +25,17 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/cambiar-clave/cambiar-clave.component').then((m) => m.CambiarClaveComponent),
   },
   {
+    path: 'recuperar-clave',
+    loadComponent: () => import('./modules/recuperar-clave/recuperar-clave.component').then((m) => m.RecuperarClaveComponent),
+  },
+  {
+    path: 'restablecer-clave',
+    loadComponent: () => import('./modules/restablecer-clave/restablecer-clave.component').then((m) => m.RestablecerClaveComponent),
+  },
+  {
     path: 'solicitud',
-    canActivate: [authGuard, permisoGuard('SOLICITUD_REGISTRAR')],
-    data: { permiso: 'SOLICITUD_REGISTRAR' },
+    canActivate: [authGuard, cualquieraPermisoGuard(['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'])],
+    data: { permisos: ['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'] },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{
       path: '',

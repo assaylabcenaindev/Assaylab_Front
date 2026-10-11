@@ -1,0 +1,15 @@
+<main class="access-page">
+  <section>
+    <h1>Recuperar acceso</h1>
+    <p>Ingresa el correo asociado a tu cuenta. La respuesta no confirma si el correo está registrado.</p>
+    <form [formGroup]="formulario" (ngSubmit)="enviar()" novalidate>
+      <label for="recovery-email">Correo</label>
+      <input id="recovery-email" type="email" autocomplete="email" formControlName="email">
+      <small *ngIf="formulario.controls.email.touched && formulario.controls.email.invalid">Ingresa un correo válido.</small>
+      <p class="success" *ngIf="mensaje" role="status">{{ mensaje }}</p>
+      <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+      <button type="submit" [disabled]="enviando">{{ enviando ? 'Procesando…' : 'Solicitar recuperación' }}</button>
+      <a routerLink="/login">Volver al acceso</a>
+    </form>
+  </section>
+</main>

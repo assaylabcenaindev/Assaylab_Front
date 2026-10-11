@@ -1,0 +1,16 @@
+<main class="access-page">
+  <section>
+    <h1>Restablecer contraseña</h1>
+    <p *ngIf="!completado">El enlace es de un solo uso y tiene vigencia limitada.</p>
+    <form *ngIf="!completado" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+      <label for="new-password">Nueva contraseña</label>
+      <input id="new-password" type="password" autocomplete="new-password" formControlName="nuevaClave">
+      <label for="confirm-password">Confirmar contraseña</label>
+      <input id="confirm-password" type="password" autocomplete="new-password" formControlName="confirmar">
+      <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+      <button type="submit" [disabled]="guardando || !token">{{ guardando ? 'Guardando…' : 'Restablecer contraseña' }}</button>
+    </form>
+    <p class="success" *ngIf="completado" role="status">La contraseña fue actualizada. Ya puedes iniciar sesión.</p>
+    <a routerLink="/login">Ir al acceso</a>
+  </section>
+</main>

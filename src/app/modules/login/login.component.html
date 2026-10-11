@@ -14,6 +14,7 @@
           <small *ngIf="formulario.controls.clave.touched && formulario.controls.clave.invalid">La contraseña es obligatoria.</small>
           <p class="login-error" *ngIf="error" role="alert">{{ error }}</p>
           <button type="submit" [disabled]="enviando">{{ enviando ? 'Ingresando…' : 'Iniciar sesión' }}</button>
+          <a class="recovery-link" routerLink="/recuperar-clave">¿Olvidaste tu contraseña?</a>
         </form>
       </div>
     </div>

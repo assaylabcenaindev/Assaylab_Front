@@ -13,8 +13,15 @@ export const authGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
     return true;
   }));
 };
-export const noAuthGuard: CanActivateFn = () =>
-  !inject(AuthService).isAuthenticated() || inject(Router).createUrlTree(['/dashboard']);
+export const noAuthGuard: CanActivateFn = () => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.restaurarSesion().pipe(
+    map((ok) => {
+      if (!ok) return true;
+      return router.createUrlTree([auth.getCurrentUser()?.requiereCambioClave ? '/cambiar-clave' : '/dashboard']);
+    }),
+    catchError(() => of(true)));
+};
 export const permisoGuard = (permiso: string): CanActivateFn => () => {
   const auth = inject(AuthService); const router = inject(Router);
   return auth.restaurarSesion().pipe(
