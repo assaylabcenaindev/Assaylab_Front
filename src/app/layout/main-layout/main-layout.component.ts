@@ -22,9 +22,9 @@ export class MainLayoutComponent implements OnInit {
   currentUser: UsuarioSesion | null = null;
   userInfo = { name: 'Usuario', email: 'usuario@assaylab.local' };
 
-  menuItems: (SidebarMenuItem & { permiso?: string })[] = [
+  menuItems: (SidebarMenuItem & { permiso?: string; permisos?: string[] })[] = [
     { label: 'Dashboard', icon: 'pi-home', route: '/dashboard', active: false },
-    { label: 'Solicitud', icon: 'pi-file-edit', route: '/solicitud', permiso: 'SOLICITUD_REGISTRAR', active: false },
+    { label: 'Solicitud', icon: 'pi-file-edit', route: '/solicitud', permisos: ['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'], active: false },
     { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permiso: 'COTIZACION_EMITIR', active: false },
     { label: 'Pago y orden', icon: 'pi-credit-card', route: '/pago-orden', permiso: 'PAGO_REGISTRAR', active: false },
     { label: 'Órdenes analista', icon: 'pi-briefcase', route: '/ordenes-analista', permiso: 'OT_BANDEJA', active: false },
@@ -32,11 +32,13 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Autorizar informe', icon: 'pi-eye', route: '/autorizacion-informe', permiso: 'INFORME_FIRMAR', active: false },
     { label: 'Auditoría', icon: 'pi-list-check', route: '/auditoria', permiso: 'AUDITORIA_CONSULTAR', active: false },
     { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },
-    { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permiso: 'CATALOGO_GESTIONAR', active: false },
+    { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
   ];
 
   get filteredMenuItems(): SidebarMenuItem[] {
-    return this.menuItems.filter((item) => !item.permiso || this.authService.tienePermiso(item.permiso));
+    return this.menuItems.filter((item) =>
+      (!item.permiso || this.authService.tienePermiso(item.permiso))
+      && (!item.permisos || item.permisos.some((permiso) => this.authService.tienePermiso(permiso))));
   }
 
   ngOnInit(): void {

@@ -50,9 +50,6 @@ export class SidebarComponent {
 
   // Métodos originales
   onItemClick(item: SidebarMenuItem) {
-    if (item.route) {
-      this.router.navigate([item.route]);
-    }
     if (item.action) {
       item.action();
     }

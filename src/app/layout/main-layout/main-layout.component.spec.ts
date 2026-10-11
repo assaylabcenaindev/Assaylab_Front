@@ -1,0 +1,34 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { AuthService } from '../../core/services/auth.service';
+import { MainLayoutComponent } from './main-layout.component';
+
+describe('MainLayoutComponent', () => {
+  let permisos: Set<string>;
+
+  beforeEach(() => {
+    permisos = new Set<string>();
+    TestBed.configureTestingModule({
+      imports: [MainLayoutComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        MessageService,
+        { provide: AuthService, useValue: { tienePermiso: (permiso: string) => permisos.has(permiso) } },
+      ],
+    });
+  });
+
+  it('muestra catálogo a un usuario que gestiona únicamente precios', () => {
+    permisos.add('PRECIOS_GESTIONAR');
+    const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/catalogo')).toBeTrue();
+  });
+
+  it('oculta entradas sin permiso y conserva el dashboard', () => {
+    const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(componente.filteredMenuItems.map((item) => item.route)).toEqual(['/dashboard']);
+  });
+});

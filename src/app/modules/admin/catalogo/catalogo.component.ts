@@ -79,11 +79,22 @@ export class CatalogoComponent implements OnInit {
     this.error = '';
     this.http.post(`/api/v1/catalogo/listas-precio/${lista.id}/activar`, {}).subscribe({
       next: () => { this.aviso = 'Lista de precios activada.'; this.cargarListas(); },
-      error: (respuesta) => { this.error = respuesta.status === 422 ? 'La lista debe contener precio para cada análisis activo.' : 'No se pudo activar la lista.'; },
+      error: (respuesta) => {
+        this.error = respuesta.status === 422 ? 'La lista debe contener precio para cada análisis activo.'
+          : respuesta.status === 404 ? 'La lista ya no existe; actualiza el listado.'
+          : respuesta.status === 409 ? 'La lista cambió en otra sesión; actualiza antes de reintentar.'
+          : 'No se pudo activar la lista.';
+      },
     });
   }
 
-  private hoy(): string { return new Date().toISOString().slice(0, 10); }
+  private hoy(): string {
+    const fecha = new Date();
+    const anio = fecha.getFullYear();
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${anio}-${mes}-${dia}`;
+  }
 
   get puedeGestionarCatalogo(): boolean { return this.auth.tienePermiso('CATALOGO_GESTIONAR'); }
   get puedeGestionarPrecios(): boolean { return this.auth.tienePermiso('PRECIOS_GESTIONAR'); }
