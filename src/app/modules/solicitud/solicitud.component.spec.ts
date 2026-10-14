@@ -10,7 +10,8 @@ describe('SolicitudComponent', () => {
   const persistida: SolicitudRespuesta = {
     id: '0199b4aa-1000-7000-8000-000000000002', numeroOrden: '2026-00001', estado: 'BORRADOR',
     clienteId: '0199b4aa-1000-7000-8000-000000000003',
-    cliente: { identificacion: '0991234567001', razonSocial: 'Cliente persistido' },
+    cliente: { id: '0199b4aa-1000-7000-8000-000000000003', identificacion: '0991234567001', razonSocial: 'Cliente persistido' },
+    datosInforme: {}, entrega: {},
     tipoServicio: 'AGUA',
     casoEstudioId: '0199b4aa-1000-7000-8000-000000000004',
     muestras: [{ id: '0199b4aa-1000-7000-8000-000000000001', nombre: 'Muestra persistida' }],
@@ -54,10 +55,55 @@ describe('SolicitudComponent', () => {
   it('pide confirmación antes de descartar análisis por cambio de caso', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.formulario.controls.analisisIds.setValue(['analisis-1']);
-    componente.casoSeleccionado = 'caso-nuevo';
+    componente.formulario.controls.casoEstudioId.setValue('caso-nuevo');
     spyOn(window, 'confirm').and.returnValue(false);
     componente.cambiarCaso();
     expect(componente.seleccionados).toEqual(['analisis-1']);
+    expect(componente.formulario.controls.casoEstudioId.value).toBe('');
     expect(api.analisisPorCaso).not.toHaveBeenCalled();
+  });
+
+  it('conserva la nueva versión devuelta por validar antes de editar', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.editar(persistida);
+    api.validar.and.returnValue(of({ completa: false, faltantes: ['analisis'], version: 7 }));
+    api.actualizar.and.returnValue(of({ ...persistida, version: 8 }));
+
+    componente.validar();
+    componente.guardar();
+
+    expect(componente.faltantesLegibles).toEqual(['Al menos un análisis']);
+    expect(api.actualizar).toHaveBeenCalledWith(persistida.id, 7, jasmine.any(Object));
+  });
+
+  it('copia facturación al informe sin vincular después ambos bloques', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.formulario.controls.cliente.patchValue({
+      identificacion: '0991234567001', razonSocial: 'Facturación', email: 'factura@prueba.local', direccion: 'Dirección 1', telefono: '111', celular: '222',
+    });
+
+    componente.copiarFacturacionAlInforme();
+    componente.formulario.controls.cliente.controls.razonSocial.setValue('Facturación editada');
+
+    expect(componente.formulario.controls.datosInforme.controls.razonSocial.value).toBe('Facturación');
+    expect(componente.formulario.controls.datosInforme.controls.telefono.value).toBe('111');
+  });
+
+  it('envía enums S09 como cadenas y omite fechas vacías', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.formulario.controls.cliente.patchValue({ identificacion: '0991234567001', razonSocial: 'Cliente S09' });
+    const muestra = componente.muestras.at(0);
+    muestra.patchValue({ nombre: 'Producto', conservacion: 'refrigeracion' });
+    muestra.get('superficie')?.patchValue({ aplica: true, tipo: 'inerte', descripcion: 'Mesa' });
+    componente.formulario.controls.entrega.patchValue({ formaInforme: 'fisicoYDigital' });
+    api.crear.and.returnValue(of(persistida));
+
+    componente.guardar();
+
+    const payload = api.crear.calls.mostRecent().args[0];
+    expect(payload.entrega?.formaInforme).toBe('fisicoYDigital');
+    expect(payload.muestras[0].conservacion).toBe('refrigeracion');
+    expect(payload.muestras[0].superficie?.tipo).toBe('inerte');
+    expect(payload.muestras[0].fechaElaboracion).toBeUndefined();
   });
 });

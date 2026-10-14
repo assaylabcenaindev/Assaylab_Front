@@ -1,19 +1,183 @@
 <main class="solicitud-page">
-  <header class="page-header"><div><p class="eyebrow">Laboratorio AssayLab</p><h1>Solicitud de análisis</h1><p>Registra la solicitud según el formato de recepción y guárdala como borrador.</p></div></header>
-  <p class="feedback success" *ngIf="aviso">{{ aviso }}</p><p class="feedback error" *ngIf="error">{{ error }}</p>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Laboratorio AssayLab</p>
+      <h1>Solicitud de análisis</h1>
+      <p>Formulario S09 digital. Los datos de prueba y formatos actuales son prototipos no válidos para emisión.</p>
+    </div>
+    <div class="request-id" *ngIf="editando">
+      <span>Solicitud activa</span>
+      <strong>{{ editando.numeroOrden }}</strong>
+      <small>{{ editando.estado }}</small>
+    </div>
+  </header>
+
+  <p class="feedback success" *ngIf="aviso">{{ aviso }}</p>
+  <p class="feedback error" *ngIf="error">{{ error }}</p>
+
   <form class="request-form" [formGroup]="formulario" (ngSubmit)="guardarBorrador()">
-    <section class="form-section" formGroupName="cliente"><h2>1. Datos para facturación e informe</h2><div class="form-grid">
-      <label>RUC / cédula *<input formControlName="identificacion" inputmode="numeric" aria-describedby="identificacion-ayuda"><small id="identificacion-ayuda">Entre 10 y 13 dígitos.</small></label>
-      <label>Empresa / razón social *<input formControlName="razonSocial"></label><label>Correo de facturación<input type="email" formControlName="email"></label><label>Teléfono / celular<input formControlName="telefono"></label><label class="wide">Dirección<input formControlName="direccion"></label>
-    </div></section>
-    <section class="form-section"><h2>2. Servicio y muestras</h2><label>Tipo de servicio<input [formControl]="formulario.controls.tipoServicio" placeholder="Tipo de ensayo solicitado"></label>
-      <div formArrayName="muestras"><article class="sample" *ngFor="let muestra of muestras.controls; let i = index" [formGroupName]="i"><h3>Muestra {{ i + 1 }}</h3><div class="form-grid"><label>Nombre *<input formControlName="nombre"></label><label>Matriz<input formControlName="matriz"></label><label>Cantidad enviada<input formControlName="cantidad"></label><label class="wide">Observaciones<input formControlName="observaciones"></label></div><button type="button" class="link-btn" *ngIf="muestras.length > 1" (click)="quitarMuestra(i)">Quitar muestra</button></article></div><button type="button" class="secondary-btn" (click)="agregarMuestra()">+ Agregar muestra</button>
+    <section class="form-section" formGroupName="cliente">
+      <h2>1. Datos para facturación</h2>
+      <div class="form-grid">
+        <label>RUC / cédula *
+          <input formControlName="identificacion" inputmode="numeric" [readonly]="!!editando" aria-describedby="identificacion-ayuda">
+          <small id="identificacion-ayuda">Entre 10 y 13 dígitos; no cambia después del primer guardado.</small>
+        </label>
+        <label>Empresa / razón social *<input formControlName="razonSocial"></label>
+        <label>Correo de facturación<input type="email" formControlName="email"></label>
+        <label>Teléfono<input formControlName="telefono"></label>
+        <label>Celular<input formControlName="celular"></label>
+        <label class="wide">Dirección<input formControlName="direccion"></label>
+      </div>
     </section>
-    <section class="form-section"><h2>3. Caso de estudio y análisis</h2><label>Caso de estudio<select [(ngModel)]="casoSeleccionado" [ngModelOptions]="{standalone: true}" (ngModelChange)="cambiarCaso()"><option value="">Seleccionar caso</option><option *ngFor="let caso of casos" [value]="caso.id">{{ caso.codigo }} — {{ caso.nombre }}</option></select></label>
-      <div class="analysis-list" *ngIf="analisis.length; else sinAnalisis"><label class="analysis" *ngFor="let item of analisis"><input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)"><span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.tipo }} · {{ item.metodoNorma }} · {{ item.unidad }}</small></span></label></div><ng-template #sinAnalisis><p class="muted">Selecciona un caso para consultar sus análisis disponibles.</p></ng-template>
-      <p class="missing" *ngIf="faltantes.length">Faltantes: {{ faltantes.join(', ') }}</p>
+
+    <section class="form-section" formGroupName="datosInforme">
+      <div class="section-heading">
+        <h2>2. Datos independientes para el informe</h2>
+        <button type="button" class="link-btn" (click)="copiarFacturacionAlInforme()">Copiar desde facturación</button>
+      </div>
+      <p class="muted">La copia es puntual; después puedes modificar este bloque sin cambiar la facturación.</p>
+      <div class="form-grid">
+        <label>Empresa / razón social<input formControlName="razonSocial"></label>
+        <label>Destinatario<input formControlName="destinatario"></label>
+        <label>RUC / cédula<input formControlName="identificacion" inputmode="numeric"></label>
+        <label>Correo del informe<input type="email" formControlName="email"></label>
+        <label>Teléfono<input formControlName="telefono"></label>
+        <label class="wide">Dirección<input formControlName="direccion"></label>
+      </div>
     </section>
-    <div class="actions"><button type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button><button *ngIf="puedeEditar" type="button" class="secondary-btn" [disabled]="!editando || cargandoSolicitud" (click)="validar()">Validar mínimos</button></div>
+
+    <section class="form-section">
+      <h2>3. Servicio y oferta</h2>
+      <div class="form-grid">
+        <label>Tipo de servicio<input [formControl]="formulario.controls.tipoServicio" placeholder="Tipo de ensayo solicitado"></label>
+        <label>Número de oferta de servicios<input [formControl]="formulario.controls.numeroOfertaServicios" placeholder="Referencia de la oferta"></label>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <div class="section-heading">
+        <h2>4. Muestras</h2>
+        <button type="button" class="secondary-btn compact" (click)="agregarMuestra()">+ Agregar muestra</button>
+      </div>
+      <div formArrayName="muestras" class="samples">
+        <article class="sample" *ngFor="let muestra of muestras.controls; let i = index" [formGroupName]="i">
+          <div class="sample-heading">
+            <h3>Muestra {{ i + 1 }}</h3>
+            <button type="button" class="link-btn danger" *ngIf="muestras.length > 1" (click)="quitarMuestra(i)">Quitar</button>
+          </div>
+          <div class="form-grid">
+            <label>Nombre<input formControlName="nombre"></label>
+            <label>Matriz<input formControlName="matriz"></label>
+            <label>Marca<input formControlName="marca"></label>
+            <label>Lote<input formControlName="lote"></label>
+            <label>Cantidad enviada<input formControlName="cantidad"></label>
+            <label>Conservación
+              <select formControlName="conservacion">
+                <option value="">Sin especificar</option>
+                <option value="ambiente">Ambiente</option>
+                <option value="refrigeracion">Refrigeración</option>
+                <option value="congelacion">Congelación</option>
+              </select>
+            </label>
+            <label>Fecha de elaboración<input type="date" formControlName="fechaElaboracion"></label>
+            <label>Fecha de vencimiento<input type="date" formControlName="fechaVencimiento"></label>
+            <p class="field-error wide" *ngIf="muestra.hasError('fechasIncoherentes')">La elaboración no puede ser posterior al vencimiento.</p>
+            <label class="wide">Observaciones<textarea formControlName="observaciones"></textarea></label>
+          </div>
+
+          <fieldset formGroupName="informacionSanitariaNutricional">
+            <legend><label class="check"><input type="checkbox" formControlName="aplica"> Información sanitaria, estabilidad o nutricional</label></legend>
+            <div class="form-grid conditional" *ngIf="muestra.get('informacionSanitariaNutricional.aplica')?.value">
+              <label>Tipo de empaque<input formControlName="tipoEmpaque"></label>
+              <label>Tamaños de presentación<input formControlName="tamanosPresentacion"></label>
+              <label>Tiempo de vida útil<input formControlName="tiempoVidaUtil"></label>
+              <label>Tamaño de porción<input formControlName="tamanoPorcion"></label>
+            </div>
+          </fieldset>
+
+          <fieldset formGroupName="superficie">
+            <legend><label class="check"><input type="checkbox" formControlName="aplica"> Muestreo de superficie</label></legend>
+            <div class="form-grid conditional" *ngIf="muestra.get('superficie.aplica')?.value">
+              <label>Descripción<input formControlName="descripcion"></label>
+              <label>Tipo de superficie
+                <select formControlName="tipo"><option value="">Seleccionar</option><option value="viva">Viva</option><option value="inerte">Inerte</option></select>
+              </label>
+              <label>Dimensión del área muestreada<input formControlName="dimensionAreaMuestreada"></label>
+              <label>Diluciones<input formControlName="diluciones"></label>
+            </div>
+          </fieldset>
+
+          <fieldset formGroupName="validacionDesinfectante">
+            <legend><label class="check"><input type="checkbox" formControlName="aplica"> Validación de desinfectante</label></legend>
+            <div class="conditional" *ngIf="muestra.get('validacionDesinfectante.aplica')?.value">
+              <label>Tiempos de acción<input formControlName="tiemposAccion"></label>
+            </div>
+          </fieldset>
+        </article>
+      </div>
+    </section>
+
+    <section class="form-section">
+      <h2>5. Caso de estudio y análisis</h2>
+      <label>Caso de estudio
+        <select [formControl]="formulario.controls.casoEstudioId" (change)="cambiarCaso()">
+          <option value="">Seleccionar caso</option>
+          <option *ngFor="let caso of casos" [value]="caso.id">{{ caso.codigo }} — {{ caso.nombre }}</option>
+        </select>
+      </label>
+      <div class="analysis-groups" *ngIf="analisis.length; else sinAnalisis">
+        <div class="analysis-group" *ngIf="analisisFisicoquimicos.length">
+          <h3>Físico-químicos</h3>
+          <label class="analysis" *ngFor="let item of analisisFisicoquimicos">
+            <input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
+            <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
+          </label>
+        </div>
+        <div class="analysis-group" *ngIf="analisisMicrobiologicos.length">
+          <h3>Microbiológicos</h3>
+          <label class="analysis" *ngFor="let item of analisisMicrobiologicos">
+            <input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
+            <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
+          </label>
+        </div>
+      </div>
+      <ng-template #sinAnalisis><p class="muted">Selecciona un caso para consultar sus análisis disponibles.</p></ng-template>
+    </section>
+
+    <section class="form-section" formGroupName="entrega">
+      <h2>6. Entrega del informe</h2>
+      <div class="form-grid">
+        <label>Forma de entrega
+          <select formControlName="formaInforme"><option value="">Sin especificar</option><option value="fisico">Físico</option><option value="digital">Digital</option><option value="fisicoYDigital">Físico y digital</option></select>
+        </label>
+        <label>Entregado por<input formControlName="entregadoPor"></label>
+        <label>Recibido por<input formControlName="recibidoPor"></label>
+        <label>Fecha de envío<input type="date" formControlName="fechaEnvio"></label>
+        <label>Fecha de recepción<input type="date" formControlName="fechaRecepcion"></label>
+      </div>
+    </section>
+
+    <section class="missing-panel" *ngIf="faltantes.length">
+      <h2>Faltantes para completar la solicitud</h2>
+      <ul><li *ngFor="let faltante of faltantesLegibles">{{ faltante }}</li></ul>
+    </section>
+
+    <div class="actions">
+      <button type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button>
+      <button *ngIf="puedeEditar" type="button" class="secondary-btn" [disabled]="!editando || cargandoSolicitud" (click)="validar()">Validar mínimos</button>
+    </div>
   </form>
-  <section class="form-section request-list"><h2>Solicitudes guardadas</h2><input placeholder="Filtrar por número o estado" [(ngModel)]="filtro" [ngModelOptions]="{standalone: true}"><p class="muted" *ngIf="cargando">Cargando solicitudes persistidas…</p><p class="muted" *ngIf="!cargando && !solicitudesFiltradas.length">No hay solicitudes persistidas que coincidan con el filtro.</p><table *ngIf="!cargando && solicitudesFiltradas.length"><thead><tr><th>Número</th><th>Estado</th><th>Cliente</th><th>Muestras</th><th></th></tr></thead><tbody><tr *ngFor="let solicitud of solicitudesFiltradas"><td>{{ solicitud.numeroOrden }}</td><td>{{ solicitud.estado }}</td><td>{{ solicitud.cliente.razonSocial }}</td><td>{{ solicitud.muestras.length }}</td><td><button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">Editar</button></td></tr></tbody></table></section>
+
+  <section class="form-section request-list">
+    <div class="section-heading"><h2>Solicitudes guardadas</h2><button type="button" class="secondary-btn compact" (click)="buscar()">Buscar</button></div>
+    <input placeholder="Buscar en todas las solicitudes por número o cliente" [(ngModel)]="filtro" [ngModelOptions]="{standalone: true}" (keyup.enter)="buscar()">
+    <p class="muted" *ngIf="cargando">Cargando solicitudes persistidas…</p>
+    <p class="muted" *ngIf="!cargando && !solicitudes.length">No hay solicitudes persistidas que coincidan con el filtro.</p>
+    <div class="table-wrap" *ngIf="!cargando && solicitudes.length">
+      <table><thead><tr><th>Número</th><th>Estado</th><th>Cliente</th><th>Muestras</th><th></th></tr></thead><tbody>
+        <tr *ngFor="let solicitud of solicitudes"><td>{{ solicitud.numeroOrden }}</td><td>{{ solicitud.estado }}</td><td>{{ solicitud.cliente.razonSocial }}</td><td>{{ solicitud.muestras.length }}</td><td><button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">Editar</button></td></tr>
+      </tbody></table>
+    </div>
+  </section>
 </main>

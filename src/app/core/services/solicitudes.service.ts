@@ -2,13 +2,92 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-export interface ClienteEntrada { identificacion: string; razonSocial: string; email?: string; telefono?: string; direccion?: string; }
-export interface MuestraEntrada { id?: string; nombre: string; matriz?: string; cantidad?: string; observaciones?: string; }
-export interface SolicitudPayload { cliente: ClienteEntrada; tipoServicio?: string; casoEstudioId?: string; muestras: MuestraEntrada[]; analisisIds: string[]; }
+export type FormaEntregaInforme = 'fisico' | 'digital' | 'fisicoYDigital';
+export type ConservacionMuestra = 'ambiente' | 'refrigeracion' | 'congelacion';
+export type TipoSuperficie = 'viva' | 'inerte';
+
+export interface ClienteEntrada {
+  identificacion: string;
+  razonSocial: string;
+  email?: string;
+  telefono?: string;
+  direccion?: string;
+  celular?: string;
+}
+export interface ClienteRespuesta extends ClienteEntrada { id: string; }
+export interface DatosInformeEntrada {
+  razonSocial?: string;
+  direccion?: string;
+  destinatario?: string;
+  identificacion?: string;
+  telefono?: string;
+  email?: string;
+}
+export interface EntregaSolicitudEntrada {
+  formaInforme?: FormaEntregaInforme;
+  entregadoPor?: string;
+  recibidoPor?: string;
+  fechaEnvio?: string;
+  fechaRecepcion?: string;
+}
+export interface InformacionSanitariaNutricionalEntrada {
+  aplica: boolean;
+  tipoEmpaque?: string;
+  tamanosPresentacion?: string;
+  tiempoVidaUtil?: string;
+  tamanoPorcion?: string;
+}
+export interface SuperficieEntrada {
+  aplica: boolean;
+  descripcion?: string;
+  tipo?: TipoSuperficie;
+  dimensionAreaMuestreada?: string;
+  diluciones?: string;
+}
+export interface ValidacionDesinfectanteEntrada { aplica: boolean; tiemposAccion?: string; }
+export interface MuestraEntrada {
+  id?: string;
+  nombre: string;
+  matriz?: string;
+  cantidad?: string;
+  observaciones?: string;
+  marca?: string;
+  lote?: string;
+  fechaElaboracion?: string;
+  fechaVencimiento?: string;
+  conservacion?: ConservacionMuestra;
+  informacionSanitariaNutricional?: InformacionSanitariaNutricionalEntrada;
+  superficie?: SuperficieEntrada;
+  validacionDesinfectante?: ValidacionDesinfectanteEntrada;
+}
+export interface SolicitudPayload {
+  cliente: ClienteEntrada;
+  datosInforme?: DatosInformeEntrada;
+  entrega?: EntregaSolicitudEntrada;
+  numeroOfertaServicios?: string;
+  tipoServicio?: string;
+  casoEstudioId?: string;
+  muestras: MuestraEntrada[];
+  analisisIds: string[];
+}
 export interface MuestraRespuesta extends MuestraEntrada { id: string; }
-export interface SolicitudRespuesta { id: string; numeroOrden: string; estado: string; clienteId: string; cliente: ClienteEntrada; tipoServicio?: string; casoEstudioId?: string; muestras: MuestraRespuesta[]; analisisIds: string[]; version: number; }
+export interface SolicitudRespuesta {
+  id: string;
+  numeroOrden: string;
+  estado: string;
+  clienteId: string;
+  cliente: ClienteRespuesta;
+  datosInforme: DatosInformeEntrada;
+  entrega: EntregaSolicitudEntrada;
+  numeroOfertaServicios?: string;
+  tipoServicio?: string;
+  casoEstudioId?: string;
+  muestras: MuestraRespuesta[];
+  analisisIds: string[];
+  version: number;
+}
 export interface PaginaSolicitudes { items: SolicitudRespuesta[]; pagina: number; tamano: number; total: number; }
-export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; }
+export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; version: number; }
 export interface CasoEstudio { id: string; codigo: string; nombre: string; }
 export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; tipo: string; metodoNorma: string; unidad: string; referencia: string; tieneFormula: boolean; nota?: string; precioVigente?: number | null; }
 

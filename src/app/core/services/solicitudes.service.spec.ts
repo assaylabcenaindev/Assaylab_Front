@@ -11,7 +11,22 @@ describe('SolicitudesService', () => {
   it('consulta el catálogo por caso de estudio', () => { service.analisisPorCaso('caso-1').subscribe(); const request = http.expectOne('/api/v1/catalogo/casos-estudio/caso-1/analisis'); expect(request.request.method).toBe('GET'); request.flush([]); });
   it('lista solicitudes desde la persistencia paginada', () => { service.listar().subscribe((pagina) => expect(pagina.total).toBe(1)); const request = http.expectOne('/api/v1/solicitudes?pagina=1&tamano=50'); expect(request.request.method).toBe('GET'); request.flush({ items: [{}], pagina: 1, tamano: 50, total: 1 }); });
   it('envía If-Match al editar una solicitud', () => { service.actualizar('sol-1', 4, { analisisIds: [] }).subscribe(); const request = http.expectOne('/api/v1/solicitudes/sol-1'); expect(request.request.headers.get('If-Match')).toBe('"4"'); expect(request.request.method).toBe('PUT'); request.flush({}); });
-  it('valida una solicitud guardada', () => { service.validar('sol-1').subscribe(); const request = http.expectOne('/api/v1/solicitudes/sol-1/validar'); expect(request.request.method).toBe('POST'); request.flush({ completa: false, faltantes: ['analisis'] }); });
+  it('valida una solicitud guardada y recibe la versión actualizada', () => { service.validar('sol-1').subscribe((respuesta) => expect(respuesta.version).toBe(7)); const request = http.expectOne('/api/v1/solicitudes/sol-1/validar'); expect(request.request.method).toBe('POST'); request.flush({ completa: false, faltantes: ['analisis'], version: 7 }); });
+  it('envía el contrato S09 con enums de cadena y fechas ISO', () => {
+    service.crear({
+      cliente: { identificacion: '0991234567001', razonSocial: 'Cliente sintético', celular: '0990000000' },
+      datosInforme: { razonSocial: 'Informe sintético', destinatario: 'Calidad' },
+      entrega: { formaInforme: 'fisicoYDigital', fechaEnvio: '2026-02-01' },
+      numeroOfertaServicios: 'OFERTA-PROTOTIPO-001',
+      muestras: [{ nombre: 'Producto', conservacion: 'refrigeracion', superficie: { aplica: true, tipo: 'inerte' } }],
+      analisisIds: [],
+    }).subscribe();
+    const request = http.expectOne('/api/v1/solicitudes');
+    expect(request.request.body.entrega.formaInforme).toBe('fisicoYDigital');
+    expect(request.request.body.muestras[0].conservacion).toBe('refrigeracion');
+    expect(request.request.body.entrega.fechaEnvio).toBe('2026-02-01');
+    request.flush({});
+  });
   it('conserva el UUID de cada muestra al cargar una solicitud persistida', () => {
     const muestraId = '0199b4aa-1000-7000-8000-000000000001';
     service.obtener('0199b4aa-1000-7000-8000-000000000002').subscribe((respuesta) => expect(respuesta.muestras[0].id).toBe(muestraId));
