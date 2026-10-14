@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
@@ -22,6 +22,7 @@ export class CatalogoComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly tipos: TipoAnalisis[] = ['Fisicoquimico', 'Microbiologico'];
   readonly analisisForm = this.fb.nonNullable.group({
     codigo: ['', Validators.required], nombre: ['', Validators.required], tipo: ['Fisicoquimico' as TipoAnalisis],
@@ -43,14 +44,14 @@ export class CatalogoComponent implements OnInit {
     if (!this.puedeGestionarCatalogo) { this.analisis = []; this.cargarListas(); return; }
     this.http.get<AnalisisCatalogo[]>('/api/v1/catalogo/analisis').subscribe({
       next: (datos) => { this.analisis = datos; this.analisis.forEach((a) => this.precios[a.id] = a.precioVigente ?? null); this.cargarListas(); },
-      error: () => { this.error = 'No se pudo cargar el catálogo.'; this.cargando = false; },
+      error: () => { this.error = 'No se pudo cargar el catálogo.'; this.cargando = false; this.cdr.markForCheck(); },
     });
   }
 
   private cargarListas(): void {
     this.http.get<ListaPrecio[]>('/api/v1/catalogo/listas-precio').subscribe({
-      next: (listas) => { this.listas = listas; this.cargando = false; },
-      error: () => { this.error = 'No se pudieron cargar las listas de precios.'; this.cargando = false; },
+      next: (listas) => { this.listas = listas; this.cargando = false; this.cdr.markForCheck(); },
+      error: () => { this.error = 'No se pudieron cargar las listas de precios.'; this.cargando = false; this.cdr.markForCheck(); },
     });
   }
 
@@ -59,7 +60,7 @@ export class CatalogoComponent implements OnInit {
     this.guardando = true; this.error = '';
     this.http.post('/api/v1/catalogo/analisis', this.analisisForm.getRawValue()).subscribe({
       next: () => { this.aviso = 'Análisis creado correctamente.'; this.analisisForm.reset({ codigo: '', nombre: '', tipo: 'Fisicoquimico', metodoNorma: '', unidad: '', referencia: '', tieneFormula: false }); this.guardando = false; this.cargar(); },
-      error: () => { this.error = 'No se pudo guardar el análisis. Verifica que el código no esté repetido.'; this.guardando = false; },
+      error: () => { this.error = 'No se pudo guardar el análisis. Verifica que el código no esté repetido.'; this.guardando = false; this.cdr.markForCheck(); },
     });
   }
 
@@ -70,7 +71,7 @@ export class CatalogoComponent implements OnInit {
     this.guardando = true; this.error = '';
     this.http.post('/api/v1/catalogo/listas-precio', { ...this.listaForm.getRawValue(), precios }).subscribe({
       next: () => { this.aviso = 'Lista de precios creada.'; this.listaForm.reset({ nombre: '', vigenteDesde: this.hoy() }); this.guardando = false; this.cargarListas(); },
-      error: () => { this.error = 'No se pudo crear la lista de precios.'; this.guardando = false; },
+      error: () => { this.error = 'No se pudo crear la lista de precios.'; this.guardando = false; this.cdr.markForCheck(); },
     });
   }
 
@@ -84,6 +85,7 @@ export class CatalogoComponent implements OnInit {
           : respuesta.status === 404 ? 'La lista ya no existe; actualiza el listado.'
           : respuesta.status === 409 ? 'La lista cambió en otra sesión; actualiza antes de reintentar.'
           : 'No se pudo activar la lista.';
+        this.cdr.markForCheck();
       },
     });
   }

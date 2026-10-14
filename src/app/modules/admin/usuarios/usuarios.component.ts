@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -13,6 +13,7 @@ const ROLES = ['ADMIN', 'SECRETARIA', 'ANALISTA', 'DIRECCION_TECNICA', 'AUDITOR'
 export class UsuariosComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly roles = ROLES;
   usuarios: UsuarioAdministrable[] = [];
@@ -44,10 +45,12 @@ export class UsuariosComponent implements OnInit {
       next: (usuarios) => {
         this.usuarios = usuarios;
         this.cargando = false;
+        this.cdr.markForCheck();
       },
       error: () => {
         this.error = 'No se pudo cargar usuarios.';
         this.cargando = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -102,14 +105,14 @@ export class UsuariosComponent implements OnInit {
         this.nuevo();
         this.cargar();
       },
-      error: () => (this.error = 'No se pudo guardar el usuario.'),
+      error: () => { this.error = 'No se pudo guardar el usuario.'; this.cdr.markForCheck(); },
     });
   }
 
   deshabilitar(usuario: UsuarioAdministrable): void {
     this.http.post(`/api/v1/usuarios/${usuario.id}/deshabilitar`, {}).subscribe({
       next: () => this.cargar(),
-      error: () => (this.error = 'No se pudo deshabilitar el usuario.'),
+      error: () => { this.error = 'No se pudo deshabilitar el usuario.'; this.cdr.markForCheck(); },
     });
   }
 }

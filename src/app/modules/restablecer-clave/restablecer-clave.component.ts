@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -15,6 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
 export class RestablecerClaveComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
   readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('token') ?? '';
   guardando = false;
   completado = false;
@@ -34,10 +35,10 @@ export class RestablecerClaveComponent {
     this.guardando = true;
     this.error = '';
     this.auth.restablecerClave(this.token, valor.nuevaClave)
-      .pipe(finalize(() => this.guardando = false))
+      .pipe(finalize(() => { this.guardando = false; this.cdr.markForCheck(); }))
       .subscribe({
-        next: () => this.completado = true,
-        error: () => this.error = 'El enlace expiró, ya fue utilizado o la contraseña no cumple la política.',
+        next: () => { this.completado = true; this.cdr.markForCheck(); },
+        error: () => { this.error = 'El enlace expiró, ya fue utilizado o la contraseña no cumple la política.'; this.cdr.markForCheck(); },
       });
   }
 }

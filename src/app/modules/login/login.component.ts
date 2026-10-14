@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -15,6 +15,7 @@ export class LoginComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
   enviando = false;
   error = '';
   readonly formulario = this.fb.nonNullable.group({
@@ -25,9 +26,9 @@ export class LoginComponent {
   ingresar(): void {
     if (this.formulario.invalid || this.enviando) { this.formulario.markAllAsTouched(); return; }
     this.enviando = true; this.error = '';
-    this.auth.login(this.formulario.getRawValue()).pipe(finalize(() => this.enviando = false)).subscribe({
+    this.auth.login(this.formulario.getRawValue()).pipe(finalize(() => { this.enviando = false; this.cdr.markForCheck(); })).subscribe({
       next: (usuario) => void this.router.navigate([usuario.requiereCambioClave ? '/cambiar-clave' : '/dashboard']),
-      error: () => this.error = 'No fue posible iniciar sesión. Verifica tus credenciales.',
+      error: () => { this.error = 'No fue posible iniciar sesión. Verifica tus credenciales.'; this.cdr.markForCheck(); },
     });
   }
 }

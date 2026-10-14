@@ -20,6 +20,15 @@ describe('AuthService', () => {
     const solicitud = http.expectOne('/api/v1/auth/refresh'); expect(solicitud.request.withCredentials).toBeTrue(); solicitud.flush(respuesta);
     expect(service.tienePermiso('USUARIOS_GESTIONAR')).toBeTrue();
   });
+  it('comparte una sola rotación de cookie entre renovaciones concurrentes', () => {
+    const resultados: boolean[] = [];
+    service.renovarSesion().subscribe((ok) => resultados.push(ok));
+    service.renovarSesion().subscribe((ok) => resultados.push(ok));
+    const solicitudes = http.match('/api/v1/auth/refresh');
+    expect(solicitudes.length).toBe(1);
+    solicitudes[0].flush(respuesta);
+    expect(resultados).toEqual([true, true]);
+  });
   it('solicita recuperación sin esperar un token en la respuesta', () => {
     service.solicitarRecuperacion('usuario@prueba.local').subscribe((r) => expect(r.mensaje).toContain('cuenta'));
     const solicitud = http.expectOne('/api/v1/auth/recuperar');

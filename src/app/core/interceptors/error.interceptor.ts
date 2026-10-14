@@ -8,6 +8,12 @@ import { AuthService } from '../services/auth.service';
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
   const authService = inject(AuthService);
+  const esOperacionDeAcceso = [
+    '/api/v1/auth/login',
+    '/api/v1/auth/refresh',
+    '/api/v1/auth/recuperar',
+    '/api/v1/auth/restablecer',
+  ].some((ruta) => req.url.split('?')[0].endsWith(ruta));
 
   return next(req).pipe(
     catchError((error: unknown) => {
@@ -28,7 +34,10 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
             severity = 'warn';
             break;
           case 401:
-            authService.finalizarLogout();
+            // Login/refresh/recuperación resuelven el 401 en su servicio o
+            // componente. Navegar desde aquí volvería a ejecutar noAuthGuard
+            // y podría crear un ciclo infinito de renovación sin cookie.
+            if (!esOperacionDeAcceso) authService.finalizarLogout();
             break;
           case 403:
             summary = 'Acceso denegado';

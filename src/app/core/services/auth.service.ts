@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, catchError, finalize, map, of, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { CambioClaveRequest, LoginRequest, LoginResponse, RecuperacionAceptada, UsuarioSesion } from '../models/auth.model';
 
 /** Token solo en memoria; la cookie HttpOnly de renovación no se lee desde JavaScript. */
@@ -31,11 +31,13 @@ export class AuthService {
   restaurarSesion(): Observable<boolean> { return this.isAuthenticated() ? of(true) : this.renovarSesion(); }
   renovarSesion(): Observable<boolean> {
     if (this.refreshEnCurso$) return this.refreshEnCurso$;
-    this.refreshEnCurso$ = this.http.post<LoginResponse>('/api/v1/auth/refresh', {}, { withCredentials: true }).pipe(
+    const renovacion$ = this.http.post<LoginResponse>('/api/v1/auth/refresh', {}, { withCredentials: true }).pipe(
       tap((respuesta) => this.establecerSesion(respuesta)), map(() => true),
       catchError(() => { this.limpiarSesion(); return of(false); }),
-      finalize(() => { this.refreshEnCurso$ = null; }));
-    return this.refreshEnCurso$;
+      finalize(() => { this.refreshEnCurso$ = null; }),
+      shareReplay({ bufferSize: 1, refCount: false }));
+    this.refreshEnCurso$ = renovacion$;
+    return renovacion$;
   }
   getAccessToken(): string | null { return this.accessToken; }
   getCurrentUser(): UsuarioSesion | null { return this.user.value; }

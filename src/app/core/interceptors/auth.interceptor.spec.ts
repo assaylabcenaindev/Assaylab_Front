@@ -57,4 +57,28 @@ describe('Renovación antes del manejo global de 401', () => {
     expect(respuesta).toEqual({ ok: true });
     expect(auth.finalizarLogout).not.toHaveBeenCalled();
   });
+
+  it('no vuelve a navegar al login cuando la cookie de renovación no existe', () => {
+    let errorRecibido = false;
+    TestBed.inject(HttpClient).post('/api/v1/auth/refresh', {}, { withCredentials: true }).subscribe({
+      error: () => errorRecibido = true,
+    });
+
+    http.expectOne('/api/v1/auth/refresh').flush({}, { status: 401, statusText: 'No autorizado' });
+
+    expect(errorRecibido).toBeTrue();
+    expect(auth.finalizarLogout).not.toHaveBeenCalled();
+  });
+
+  it('conserva el cierre global para un 401 protegido no recuperado', () => {
+    let errorRecibido = false;
+    TestBed.inject(HttpClient).get('/api/v1/usuarios', {
+      headers: { 'X-AssayLab-Reintentado': '1' },
+    }).subscribe({ error: () => errorRecibido = true });
+
+    http.expectOne('/api/v1/usuarios').flush({}, { status: 401, statusText: 'No autorizado' });
+
+    expect(errorRecibido).toBeTrue();
+    expect(auth.finalizarLogout).toHaveBeenCalledTimes(1);
+  });
 });

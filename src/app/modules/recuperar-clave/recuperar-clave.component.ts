@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -15,6 +15,7 @@ import { AuthService } from '../../core/services/auth.service';
 export class RecuperarClaveComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
   enviando = false;
   mensaje = '';
   error = '';
@@ -30,10 +31,10 @@ export class RecuperarClaveComponent {
     this.enviando = true;
     this.error = '';
     this.auth.solicitarRecuperacion(this.formulario.getRawValue().email)
-      .pipe(finalize(() => this.enviando = false))
+      .pipe(finalize(() => { this.enviando = false; this.cdr.markForCheck(); }))
       .subscribe({
-        next: (respuesta) => this.mensaje = respuesta.mensaje,
-        error: () => this.error = 'No fue posible procesar la solicitud. Intenta nuevamente.',
+        next: (respuesta) => { this.mensaje = respuesta.mensaje; this.cdr.markForCheck(); },
+        error: () => { this.error = 'No fue posible procesar la solicitud. Intenta nuevamente.'; this.cdr.markForCheck(); },
       });
   }
 }
