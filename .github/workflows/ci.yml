@@ -20,10 +20,26 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
+      - name: Probar reglas de commits
+        run: python -m unittest discover -s herramientas -p 'test_*.py'
+      - name: Validar commits nuevos y metadatos
+        env:
+          BASE: ${{ github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ] || [ -z "$BASE" ]; then
+            BASE="$(git rev-list --max-parents=0 "$HEAD")"
+          fi
+          python herramientas/validar_commits.py --rango "$BASE..$HEAD"
       - run: npm ci --ignore-scripts
       - run: npm run check:security
       # El runtime no tiene vulnerabilidades; el árbol de herramientas Angular/Karma
