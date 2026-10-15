@@ -43,6 +43,16 @@ export const routes: Routes = [
     }],
   },
   {
+    path: 'cotizacion',
+    canActivate: [authGuard, permisoGuard('COTIZACION_EMITIR')],
+    data: { permiso: 'COTIZACION_EMITIR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{
+      path: '',
+      loadComponent: () => import('./modules/cotizacion/cotizacion.component').then((m) => m.CotizacionComponent),
+    }],
+  },
+  {
     path: 'administracion/usuarios', canActivate: [authGuard, permisoGuard('USUARIOS_GESTIONAR')],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/usuarios/usuarios.component').then((m) => m.UsuariosComponent) }],
@@ -64,7 +74,6 @@ export const routes: Routes = [
     }],
   },
   ...([
-    ['cotizacion', 'COTIZACION_EMITIR'],
     ['portal-cliente', 'PORTAL_PROPIO'],
     ['versiones-cotizacion', 'COTIZACION_EMITIR'],
     ['confirmacion-pago', 'PAGO_REGISTRAR'],

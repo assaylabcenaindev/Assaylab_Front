@@ -4,7 +4,6 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 
 type ScreenKey =
-  | 'cotizacion'
   | 'versiones-cotizacion'
   | 'portal-cliente'
   | 'confirmacion-pago'
@@ -27,13 +26,6 @@ interface LabScreen {
   summary: Array<{ label: string; value: string }>;
   primaryAction: string;
   secondaryAction: string;
-}
-
-interface AnalysisLine {
-  name: string;
-  method: string;
-  price: number;
-  selected: boolean;
 }
 
 interface WorkOrder {
@@ -80,20 +72,6 @@ export class FlujoLaboratorioComponent implements OnInit {
   screen!: LabScreen;
 
   screens: Record<ScreenKey, LabScreen> = {
-    'cotizacion': {
-      key: 'cotizacion',
-      eyebrow: 'Etapa comercial',
-      title: 'Generación de cotización',
-      description: 'Selecciona análisis, registra valores comerciales y conserva versiones de recotización asociadas a la solicitud.',
-      status: 'Pendiente de envío',
-      summary: [
-        { label: 'Solicitud', value: 'SOL-2026-482901' },
-        { label: 'Cliente', value: 'Industria Andina S.A.' },
-        { label: 'Versión', value: 'V2' }
-      ],
-      primaryAction: 'Generar documento',
-      secondaryAction: 'Guardar borrador'
-    },
     'portal-cliente': {
       key: 'portal-cliente',
       eyebrow: 'Autoservicio',
@@ -264,13 +242,6 @@ export class FlujoLaboratorioComponent implements OnInit {
     }
   };
 
-  analyses: AnalysisLine[] = [
-    { name: 'Recuento de aerobios mesófilos', method: 'AOAC 990.12', price: 42, selected: true },
-    { name: 'Coliformes totales', method: 'NTE INEN 1529-7', price: 38, selected: true },
-    { name: 'pH y conductividad', method: 'SM 4500-H+', price: 24, selected: false },
-    { name: 'Metales pesados', method: 'ICP-MS interno', price: 96, selected: true }
-  ];
-
   versions = [
     { version: 'V1', date: '2026-06-02', status: 'Rechazada', amount: '$ 248.00' },
     { version: 'V2', date: '2026-06-05', status: 'Vigente', amount: '$ 286.00' },
@@ -317,14 +288,8 @@ export class FlujoLaboratorioComponent implements OnInit {
 
   ngOnInit(): void {
     this.route.data.subscribe(data => {
-      const key = (data['screen'] || 'cotizacion') as ScreenKey;
+      const key = (data['screen'] || 'versiones-cotizacion') as ScreenKey;
       this.screen = this.screens[key];
     });
-  }
-
-  get quoteTotal(): number {
-    return this.analyses
-      .filter(analysis => analysis.selected)
-      .reduce((total, analysis) => total + analysis.price, 0);
   }
 }

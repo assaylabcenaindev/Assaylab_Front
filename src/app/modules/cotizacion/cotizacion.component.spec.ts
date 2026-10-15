@@ -1,0 +1,217 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import {
+  CotizacionRespuesta,
+  CotizacionesService,
+} from '../../core/services/cotizaciones.service';
+import {
+  AnalisisCatalogo,
+  SolicitudRespuesta,
+  SolicitudesService,
+} from '../../core/services/solicitudes.service';
+import { CotizacionComponent } from './cotizacion.component';
+
+describe('CotizacionComponent', () => {
+  let cotizacionesApi: jasmine.SpyObj<CotizacionesService>;
+  let solicitudesApi: jasmine.SpyObj<SolicitudesService>;
+
+  const solicitudCompleta: SolicitudRespuesta = {
+    id: 'sol-1',
+    numeroOrden: '2026-00001',
+    estado: 'COMPLETA',
+    clienteId: 'cli-1',
+    cliente: {
+      id: 'cli-1',
+      identificacion: '0991234567001',
+      razonSocial: 'Cliente sintético',
+    },
+    datosInforme: {},
+    entrega: {},
+    casoEstudioId: 'caso-1',
+    muestras: [],
+    analisisIds: ['analisis-1'],
+    version: 2,
+  };
+
+  const catalogo: AnalisisCatalogo[] = [{
+    id: 'analisis-1',
+    codigo: 'A-001',
+    nombre: 'Análisis sintético',
+    tipo: 'fisicoquimico',
+    metodoNorma: 'MÉTODO PROTOTIPO',
+    unidad: 'mg/L',
+    referencia: 'REFERENCIA PROTOTIPO',
+    tieneFormula: false,
+    precioVigente: 10,
+  }];
+
+  const borrador: CotizacionRespuesta = {
+    id: 'cot-1',
+    solicitudId: 'sol-1',
+    numeroOrden: '2026-00001',
+    numeroVersion: 1,
+    estado: 'borrador',
+    cliente: {
+      identificacion: '0991234567001',
+      razonSocial: 'Cliente sintético',
+    },
+    lineas: [{
+      id: 'linea-1',
+      analisisId: 'analisis-1',
+      codigo: 'A-001',
+      descripcion: 'Análisis sintético',
+      metodoNorma: 'MÉTODO PROTOTIPO',
+      unidad: 'mg/L',
+      cantidad: 2,
+      precioUnitario: 10,
+      subtotal: 20,
+    }],
+    subtotal: 20,
+    descuento: 0,
+    porcentajeImpuesto: 0,
+    impuesto: 0,
+    total: 20,
+    version: 3,
+  };
+
+  beforeEach(() => {
+    cotizacionesApi = jasmine.createSpyObj<CotizacionesService>(
+      'CotizacionesService',
+      ['crearDesdeSolicitud', 'obtener', 'listarPorNumeroOrden', 'actualizar', 'emitir'],
+    );
+    solicitudesApi = jasmine.createSpyObj<SolicitudesService>(
+      'SolicitudesService',
+      ['listar', 'analisisPorCaso'],
+    );
+    solicitudesApi.listar.and.returnValue(of({
+      items: [solicitudCompleta, { ...solicitudCompleta, id: 'sol-2', estado: 'BORRADOR' }],
+      pagina: 1,
+      tamano: 100,
+      total: 2,
+    }));
+    solicitudesApi.analisisPorCaso.and.returnValue(of(catalogo));
+
+    TestBed.configureTestingModule({
+      imports: [CotizacionComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: CotizacionesService, useValue: cotizacionesApi },
+        { provide: SolicitudesService, useValue: solicitudesApi },
+      ],
+    });
+  });
+
+  it('lista únicamente solicitudes completas al iniciar', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+
+    componente.ngOnInit();
+
+    expect(solicitudesApi.listar).toHaveBeenCalledWith(1, 100);
+    expect(componente.solicitudes.map((solicitud) => solicitud.id)).toEqual(['sol-1']);
+  });
+
+  it('carga el catálogo de la solicitud y aplica el borrador autoritativo del servidor', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.ngOnInit();
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.cambiarSolicitud();
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+
+    componente.crearBorrador();
+
+    expect(solicitudesApi.analisisPorCaso).toHaveBeenCalledWith('caso-1');
+    expect(cotizacionesApi.crearDesdeSolicitud).toHaveBeenCalledWith('sol-1');
+    expect(componente.cotizacion).toEqual(borrador);
+    expect(componente.lineas.at(0).get('precioUnitario')?.value).toBe(10);
+    expect(componente.formulario.pristine).toBeTrue();
+  });
+
+  it('guarda solo análisis y cantidad como líneas editables', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.ngOnInit();
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.crearBorrador();
+    componente.lineas.at(0).get('cantidad')?.setValue(3);
+    const actualizado = {
+      ...borrador,
+      lineas: [{ ...borrador.lineas[0], cantidad: 3, subtotal: 30 }],
+      subtotal: 30,
+      total: 30,
+      version: 4,
+    };
+    cotizacionesApi.actualizar.and.returnValue(of(actualizado));
+
+    componente.guardar();
+
+    expect(cotizacionesApi.actualizar).toHaveBeenCalledWith('cot-1', 3, {
+      lineas: [{ analisisId: 'analisis-1', cantidad: 3 }],
+      descuento: 0,
+      porcentajeImpuesto: 0,
+      vigenteHasta: undefined,
+      observaciones: undefined,
+    });
+    expect(componente.cotizacion?.version).toBe(4);
+  });
+
+  it('calcula la vista previa con la misma secuencia decimal de T-015', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.ngOnInit();
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.crearBorrador();
+    componente.formulario.controls.descuento.setValue(2);
+    componente.formulario.controls.porcentajeImpuesto.setValue(10);
+
+    expect(componente.subtotalEstimado).toBe(20);
+    expect(componente.descuentoEstimado).toBe(2);
+    expect(componente.impuestoEstimado).toBe(1.8);
+    expect(componente.totalEstimado).toBe(19.8);
+  });
+
+  it('emite con versión e idempotencia y deja la cotización en solo lectura', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.ngOnInit();
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.crearBorrador();
+    cotizacionesApi.emitir.and.returnValue(of({
+      ...borrador,
+      estado: 'emitida',
+      emitidaEn: '2026-10-14T12:00:00Z',
+      emitidaPor: 'usuario-1',
+      version: 4,
+    }));
+
+    componente.emitir();
+
+    expect(cotizacionesApi.emitir).toHaveBeenCalledWith(
+      'cot-1',
+      3,
+      jasmine.stringMatching(/^[0-9a-f-]{36}$/),
+    );
+    expect(componente.esSoloLectura).toBeTrue();
+  });
+
+  it('recupera una cotización emitida al volver a entrar al módulo', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    const cotizada = { ...solicitudCompleta, estado: 'COTIZADA' };
+    solicitudesApi.listar.and.returnValue(of({ items: [cotizada], pagina: 1, tamano: 100, total: 1 }));
+    cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([{
+      ...borrador,
+      estado: 'emitida',
+      emitidaEn: '2026-10-15T00:00:00Z',
+      version: 4,
+    }]));
+    componente.ngOnInit();
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+
+    componente.crearBorrador();
+
+    expect(cotizacionesApi.listarPorNumeroOrden).toHaveBeenCalledWith('2026-00001');
+    expect(cotizacionesApi.crearDesdeSolicitud).not.toHaveBeenCalled();
+    expect(componente.cotizacion?.estado).toBe('emitida');
+    expect(componente.esSoloLectura).toBeTrue();
+  });
+});

@@ -1,0 +1,143 @@
+<main class="quote-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Etapa comercial</p>
+      <h1>Armado de cotización</h1>
+      <p>Prepara el borrador desde una solicitud completa y confirma los importes con la API.</p>
+    </div>
+    <div class="prototype-badge">PROTOTIPO — NO VÁLIDO PARA EMISIÓN OFICIAL</div>
+  </header>
+
+  <div class="prototype-notice">
+    Los precios disponibles son datos sintéticos. Descuento e impuesto son parámetros técnicos con valor inicial cero;
+    las reglas comerciales y tributarias oficiales continúan pendientes de confirmación.
+  </div>
+  <p class="feedback success" *ngIf="aviso">{{ aviso }}</p>
+  <p class="feedback error" *ngIf="error">{{ error }}</p>
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <section class="panel selection-panel">
+      <div>
+        <h2>1. Solicitud completa</h2>
+        <p class="muted">Se muestran solicitudes completas y procesos que ya tienen una cotización emitida.</p>
+      </div>
+      <label>
+        Solicitud
+        <select formControlName="solicitudId" (change)="cambiarSolicitud()" [attr.disabled]="cotizacion ? true : null">
+          <option value="">Seleccionar solicitud</option>
+          <option *ngFor="let solicitud of solicitudes" [value]="solicitud.id">
+            {{ solicitud.numeroOrden }} — {{ solicitud.cliente.razonSocial }}
+          </option>
+        </select>
+      </label>
+      <button type="button" class="primary-btn" (click)="crearBorrador()" [disabled]="cargando || !!cotizacion || !solicitudSeleccionada">
+        {{ cargando ? 'Consultando…' : 'Abrir o preparar cotización' }}
+      </button>
+      <p class="muted wide" *ngIf="!cargando && !solicitudes.length">No existen solicitudes completas o cotizadas disponibles.</p>
+    </section>
+
+    <ng-container *ngIf="cotizacion as actual">
+      <section class="summary-grid">
+        <article><span>Número de orden</span><strong>{{ actual.numeroOrden }}</strong></article>
+        <article><span>Cliente</span><strong>{{ actual.cliente.razonSocial }}</strong></article>
+        <article><span>Versión comercial</span><strong>V{{ actual.numeroVersion }}</strong></article>
+        <article><span>Estado</span><strong>{{ actual.estado | uppercase }}</strong></article>
+      </section>
+
+      <section class="panel">
+        <div class="section-heading">
+          <div><h2>2. Ítems de análisis</h2><p class="muted">El servidor conserva precios congelados y asigna el precio vigente solo a ítems nuevos.</p></div>
+          <span class="server-badge">Servidor autoritativo</span>
+        </div>
+
+        <div class="add-analysis" *ngIf="esBorrador">
+          <label>
+            Agregar análisis del caso de estudio
+            <select [value]="analisisNuevoId" (change)="analisisNuevoId = $any($event.target).value">
+              <option value="">Seleccionar análisis</option>
+              <option *ngFor="let analisis of catalogoDisponible" [value]="analisis.id" [disabled]="analisis.precioVigente == null">
+                {{ analisis.codigo }} — {{ analisis.nombre }}
+                {{ analisis.precioVigente == null ? '(sin precio vigente)' : '' }}
+              </option>
+            </select>
+          </label>
+          <button type="button" class="secondary-btn" (click)="agregarAnalisis()">Agregar ítem</button>
+        </div>
+
+        <div class="line-list" formArrayName="lineas">
+          <article class="quote-line" *ngFor="let linea of lineas.controls; let i = index" [formGroupName]="i">
+            <div class="line-description">
+              <strong>{{ linea.get('codigo')?.value || 'Ítem pendiente' }} — {{ linea.get('descripcion')?.value || 'Selecciona un análisis' }}</strong>
+              <small *ngIf="linea.get('metodoNorma')?.value">{{ linea.get('metodoNorma')?.value }} · {{ linea.get('unidad')?.value }}</small>
+            </div>
+            <label>
+              Cantidad
+              <input type="number" min="0.000001" step="0.01" formControlName="cantidad" [readonly]="esSoloLectura">
+            </label>
+            <div class="money"><span>Precio unitario</span><strong>{{ linea.get('precioUnitario')?.value | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div class="money"><span>Subtotal confirmado</span><strong>{{ linea.get('subtotal')?.value | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <button type="button" class="remove-btn" *ngIf="esBorrador && linea.get('analisisId')?.value" (click)="quitarLinea(i)" aria-label="Quitar ítem">Quitar</button>
+          </article>
+        </div>
+        <p class="muted" *ngIf="lineas.length === 1 && !lineas.at(0).get('analisisId')?.value">La cotización todavía no contiene ítems.</p>
+      </section>
+
+      <section class="commercial-grid">
+        <article class="panel">
+          <h2>3. Parámetros provisionales</h2>
+          <div class="form-grid">
+            <label>
+              Descuento absoluto
+              <input type="number" min="0" step="0.01" formControlName="descuento" [readonly]="esSoloLectura">
+            </label>
+            <label>
+              Impuesto porcentual
+              <input type="number" min="0" max="100" step="0.01" formControlName="porcentajeImpuesto" [readonly]="esSoloLectura">
+            </label>
+            <label>
+              Vigente hasta
+              <input type="date" formControlName="vigenteHasta" [readonly]="esSoloLectura">
+            </label>
+            <label class="wide">
+              Observaciones comerciales
+              <textarea formControlName="observaciones" [readonly]="esSoloLectura" placeholder="Condiciones pendientes de validación por el laboratorio"></textarea>
+            </label>
+          </div>
+        </article>
+
+        <article class="panel totals-panel">
+          <h2>4. Totales</h2>
+          <div class="totals-block estimate">
+            <h3>Estimación local</h3>
+            <div><span>Subtotal</span><strong>{{ subtotalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div><span>Descuento</span><strong>-{{ descuentoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div><span>Impuesto</span><strong>{{ impuestoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div class="grand-total"><span>Total estimado</span><strong>{{ totalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+          </div>
+          <div class="totals-block confirmed">
+            <h3>Confirmado por servidor</h3>
+            <div><span>Subtotal</span><strong>{{ actual.subtotal | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div><span>Descuento</span><strong>-{{ actual.descuento | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div><span>Impuesto</span><strong>{{ actual.impuesto | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div class="grand-total"><span>Total confirmado</span><strong>{{ actual.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+          </div>
+        </article>
+      </section>
+
+      <footer class="actions">
+        <p *ngIf="esSoloLectura">La versión emitida es de solo lectura y no puede modificarse.</p>
+        <div>
+          <button type="button" class="secondary-btn" (click)="cambiarSeleccion()" [disabled]="guardando || emitiendo">
+            Cambiar solicitud
+          </button>
+          <button type="submit" class="secondary-btn" [disabled]="!esBorrador || guardando || emitiendo">
+            {{ guardando ? 'Guardando…' : 'Guardar borrador' }}
+          </button>
+          <button type="button" class="primary-btn" (click)="emitir()" [disabled]="!esBorrador || guardando || emitiendo || formulario.dirty">
+            {{ emitiendo ? 'Emitiendo…' : 'Emitir versión' }}
+          </button>
+        </div>
+      </footer>
+    </ng-container>
+  </form>
+</main>

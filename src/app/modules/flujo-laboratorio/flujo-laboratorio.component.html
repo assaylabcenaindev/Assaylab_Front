@@ -19,35 +19,6 @@
   </section>
 
   <ng-container [ngSwitch]="screen.key">
-    <section *ngSwitchCase="'cotizacion'" class="panel two-column">
-      <div>
-        <h2>Análisis requeridos</h2>
-        <label *ngFor="let analysis of analyses" class="analysis-line">
-          <input type="checkbox" [(ngModel)]="analysis.selected">
-          <span>
-            <strong>{{ analysis.name }}</strong>
-            <small>{{ analysis.method }}</small>
-          </span>
-          <input type="number" [(ngModel)]="analysis.price" min="0">
-        </label>
-        <div class="total-row">
-          <span>Total cotizado</span>
-          <strong>$ {{ quoteTotal }}.00</strong>
-        </div>
-      </div>
-      <div>
-        <h2>Observaciones comerciales</h2>
-        <textarea placeholder="Condiciones de pago, vigencia de la oferta, notas para el cliente..."></textarea>
-        <h3>Historial de versiones</h3>
-        <div *ngFor="let version of versions" class="version-row">
-          <strong>{{ version.version }}</strong>
-          <span>{{ version.date }}</span>
-          <span>{{ version.status }}</span>
-          <span>{{ version.amount }}</span>
-        </div>
-      </div>
-    </section>
-
     <section *ngSwitchCase="'versiones-cotizacion'" class="panel two-column">
       <div>
         <h2>Cotizacion vigente</h2>
