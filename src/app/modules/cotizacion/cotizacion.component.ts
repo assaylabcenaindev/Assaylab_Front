@@ -45,6 +45,7 @@ export class CotizacionComponent implements OnInit {
   guardando = false;
   emitiendo = false;
   creandoVersion = false;
+  descargandoDocumento = false;
   aviso = '';
   error = '';
   private claveEmision?: string;
@@ -309,6 +310,37 @@ export class CotizacionComponent implements OnInit {
     this.claveNuevaVersion = undefined;
     this.error = '';
     this.aviso = `V${version.numeroVersion} abierta en modo ${version.estado === 'borrador' ? 'edición' : 'solo lectura'}.`;
+  }
+
+  descargarPdf(): void {
+    const cotizacion = this.cotizacion;
+    if (!cotizacion?.documentoId || this.descargandoDocumento) return;
+
+    this.descargandoDocumento = true;
+    this.error = '';
+    this.aviso = '';
+    this.cotizacionesApi.descargarDocumento(cotizacion.id).subscribe({
+      next: (archivo) => {
+        const url = URL.createObjectURL(archivo);
+        const enlace = document.createElement('a');
+        enlace.href = url;
+        enlace.download = `cotizacion-${cotizacion.numeroOrden}-v${cotizacion.numeroVersion}.pdf`;
+        enlace.click();
+        URL.revokeObjectURL(url);
+        this.descargandoDocumento = false;
+        this.aviso = `Documento de la versión V${cotizacion.numeroVersion} descargado.`;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        this.descargandoDocumento = false;
+        this.error = error.status === 409
+          ? 'El documento no se descargó porque falló la verificación de integridad.'
+          : error.status === 404
+            ? 'El documento ya no está disponible.'
+            : 'No se pudo descargar el documento.';
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   private cargarSolicitudes(): void {

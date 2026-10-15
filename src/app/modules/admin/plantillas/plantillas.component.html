@@ -1,0 +1,59 @@
+<main class="plantillas">
+  <header>
+    <div>
+      <h1>Plantillas de documentos</h1>
+      <p>Versiona el formato de las cotizaciones sin alterar documentos ya emitidos.</p>
+    </div>
+    <span class="prototype">PROTOTIPO — NO VÁLIDO PARA EMISIÓN</span>
+  </header>
+
+  <p *ngIf="error" class="alert" role="alert">{{ error }}</p>
+  <p *ngIf="aviso" class="notice" role="status">{{ aviso }}</p>
+
+  <section class="grid">
+    <article class="panel">
+      <h2>Nueva versión</h2>
+      <p>Los campos se convierten a una configuración controlada; no se admite código ni HTML.</p>
+      <form [formGroup]="formulario" (ngSubmit)="crear()">
+        <label>Nombre de versión <input formControlName="nombre" /></label>
+        <label>Organización <input formControlName="organizacion" /></label>
+        <label>Título del documento <input formControlName="titulo" /></label>
+        <label>Aviso obligatorio <input formControlName="aviso" /></label>
+        <label>Color primario <input formControlName="colorPrimario" placeholder="#17365D" /></label>
+        <label>Pie de página <textarea formControlName="piePagina"></textarea></label>
+        <button type="submit" [disabled]="guardando">
+          {{ guardando ? 'Guardando…' : 'Crear versión' }}
+        </button>
+      </form>
+    </article>
+
+    <article class="panel">
+      <h2>Versiones registradas</h2>
+      <p *ngIf="cargando">Cargando plantillas…</p>
+      <div class="table-wrap" *ngIf="!cargando">
+        <table>
+          <thead><tr><th>Versión</th><th>Nombre</th><th>Estado</th><th>Acción</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let plantilla of plantillas">
+              <td>V{{ plantilla.numeroVersion }}</td>
+              <td>{{ plantilla.nombre }}</td>
+              <td><span [class.active]="plantilla.activa">{{ plantilla.activa ? 'Activa' : 'Histórica' }}</span></td>
+              <td>
+                <button
+                  type="button"
+                  class="secondary"
+                  *ngIf="!plantilla.activa"
+                  (click)="activar(plantilla)"
+                  [disabled]="!!activandoId">
+                  {{ activandoId === plantilla.id ? 'Activando…' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+            <tr *ngIf="plantillas.length === 0"><td colspan="4">No hay plantillas registradas.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="integrity-note">Cada PDF conserva la versión usada y su huella SHA-256. Activar otra plantilla no modifica archivos anteriores.</p>
+    </article>
+  </section>
+</main>

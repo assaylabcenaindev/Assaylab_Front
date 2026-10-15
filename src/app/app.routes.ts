@@ -66,6 +66,13 @@ export const routes: Routes = [
     children: [{ path: '', loadComponent: () => import('./modules/admin/catalogo/catalogo.component').then((m) => m.CatalogoComponent) }],
   },
   {
+    path: 'administracion/plantillas',
+    canActivate: [authGuard, permisoGuard('PLANTILLAS_GESTIONAR')],
+    data: { permiso: 'PLANTILLAS_GESTIONAR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{ path: '', loadComponent: () => import('./modules/admin/plantillas/plantillas.component').then((m) => m.PlantillasComponent) }],
+  },
+  {
     path: 'dashboard',
     canActivate: [authGuard],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),

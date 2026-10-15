@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import {
   CotizacionRespuesta,
   CotizacionesService,
@@ -85,6 +85,7 @@ describe('CotizacionComponent', () => {
         'actualizar',
         'emitir',
         'crearNuevaVersion',
+        'descargarDocumento',
       ],
     );
     solicitudesApi = jasmine.createSpyObj<SolicitudesService>(
@@ -339,5 +340,41 @@ describe('CotizacionComponent', () => {
     expect(componente.esSoloLectura).toBeTrue();
     expect(componente.esBorrador).toBeFalse();
     expect(componente.aviso).toContain('solo lectura');
+  });
+
+  it('descarga el PDF de una versión emitida', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.seleccionarVersion({
+      ...borrador,
+      estado: 'emitida',
+      documentoId: 'documento-1',
+    });
+    cotizacionesApi.descargarDocumento.and.returnValue(of(
+      new Blob(['%PDF-1.7'], { type: 'application/pdf' }),
+    ));
+    spyOn(URL, 'createObjectURL').and.returnValue('blob:cotizacion');
+    spyOn(URL, 'revokeObjectURL');
+    spyOn(HTMLAnchorElement.prototype, 'click');
+
+    componente.descargarPdf();
+
+    expect(cotizacionesApi.descargarDocumento).toHaveBeenCalledWith('cot-1');
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:cotizacion');
+    expect(componente.aviso).toContain('descargado');
+  });
+
+  it('explica el bloqueo cuando falla la integridad del PDF', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.seleccionarVersion({
+      ...borrador,
+      estado: 'emitida',
+      documentoId: 'documento-1',
+    });
+    cotizacionesApi.descargarDocumento.and.returnValue(throwError(() => ({ status: 409 })));
+
+    componente.descargarPdf();
+
+    expect(componente.error).toContain('integridad');
+    expect(componente.descargandoDocumento).toBeFalse();
   });
 });

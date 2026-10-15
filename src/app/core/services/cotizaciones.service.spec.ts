@@ -83,4 +83,13 @@ describe('CotizacionesService', () => {
     expect(request.request.body).toEqual({ motivo: 'Agregar un análisis solicitado' });
     request.flush({});
   });
+
+  it('descarga el documento como archivo binario', () => {
+    servicio.descargarDocumento('cotizacion-1').subscribe();
+
+    const request = http.expectOne('/api/v1/cotizaciones/cotizacion-1/documento');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['%PDF-1.7'], { type: 'application/pdf' }));
+  });
 });

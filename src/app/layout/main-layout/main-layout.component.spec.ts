@@ -31,4 +31,13 @@ describe('MainLayoutComponent', () => {
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
     expect(componente.filteredMenuItems.map((item) => item.route)).toEqual(['/dashboard']);
   });
+
+  it('muestra la administración de plantillas solo con su permiso', () => {
+    permisos.add('PLANTILLAS_GESTIONAR');
+    const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeTrue();
+
+    permisos.delete('PLANTILLAS_GESTIONAR');
+    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeFalse();
+  });
 });

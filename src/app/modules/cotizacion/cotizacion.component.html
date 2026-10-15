@@ -181,6 +181,15 @@
         <p *ngIf="actual.estado === 'emitida'">La versión emitida es de solo lectura; crea una nueva versión para recotizar.</p>
         <p *ngIf="actual.estado === 'reemplazada'">Esta versión fue reemplazada y se conserva en modo de solo lectura.</p>
         <div>
+          <button
+            *ngIf="actual.documentoId"
+            type="button"
+            class="secondary-btn"
+            data-testid="descargar-cotizacion-pdf"
+            (click)="descargarPdf()"
+            [disabled]="descargandoDocumento">
+            {{ descargandoDocumento ? 'Descargando…' : 'Descargar PDF' }}
+          </button>
           <button type="button" class="secondary-btn" (click)="cambiarSeleccion()" [disabled]="guardando || emitiendo">
             Cambiar solicitud
           </button>

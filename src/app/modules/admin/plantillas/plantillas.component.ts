@@ -1,0 +1,105 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  PlantillaDocumentoRespuesta,
+  PlantillasDocumentoService,
+} from '../../../core/services/plantillas-documento.service';
+
+@Component({
+  selector: 'app-plantillas',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule],
+  templateUrl: './plantillas.component.html',
+  styleUrl: './plantillas.component.css',
+})
+export class PlantillasComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly api = inject(PlantillasDocumentoService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  readonly formulario = this.fb.nonNullable.group({
+    nombre: ['Cotización prototipo', Validators.required],
+    organizacion: ['AssayLab', Validators.required],
+    titulo: ['COTIZACIÓN', Validators.required],
+    aviso: ['PROTOTIPO — NO VÁLIDO PARA EMISIÓN', Validators.required],
+    colorPrimario: ['#17365D', [Validators.required, Validators.pattern(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/)]],
+    piePagina: ['Formato sujeto a validación del laboratorio.', Validators.required],
+  });
+
+  plantillas: PlantillaDocumentoRespuesta[] = [];
+  cargando = true;
+  guardando = false;
+  activandoId?: string;
+  error = '';
+  aviso = '';
+
+  ngOnInit(): void { this.cargar(); }
+
+  cargar(): void {
+    this.cargando = true;
+    this.error = '';
+    this.api.listar().subscribe({
+      next: (plantillas) => {
+        this.plantillas = [...plantillas].sort((a, b) => b.numeroVersion - a.numeroVersion);
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.cargando = false;
+        this.error = 'No se pudieron cargar las plantillas.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  crear(): void {
+    this.formulario.markAllAsTouched();
+    if (this.formulario.invalid || this.guardando) return;
+    const { nombre, ...configuracion } = this.formulario.getRawValue();
+    this.guardando = true;
+    this.error = '';
+    this.aviso = '';
+    this.api.crear(nombre.trim(), configuracion).subscribe({
+      next: (plantilla) => {
+        this.guardando = false;
+        this.aviso = `Plantilla V${plantilla.numeroVersion} creada como histórica. Actívala cuando esté revisada.`;
+        this.cargar();
+      },
+      error: (respuesta) => {
+        this.guardando = false;
+        this.error = respuesta.status === 422
+          ? 'La configuración no es válida. Revisa todos los campos y el color hexadecimal.'
+          : respuesta.status === 409
+            ? 'Otra sesión creó primero esta versión. Actualiza el listado e inténtalo de nuevo.'
+            : 'No se pudo crear la plantilla.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  activar(plantilla: PlantillaDocumentoRespuesta): void {
+    if (plantilla.activa || this.activandoId || !confirm(`¿Activar la plantilla V${plantilla.numeroVersion} "${plantilla.nombre}"?`)) return;
+    this.activandoId = plantilla.id;
+    this.error = '';
+    this.aviso = '';
+    this.api.activar(plantilla.id).subscribe({
+      next: () => {
+        this.activandoId = undefined;
+        this.aviso = `Plantilla V${plantilla.numeroVersion} activada. Solo afectará documentos nuevos.`;
+        this.cargar();
+      },
+      error: (respuesta) => {
+        this.activandoId = undefined;
+        this.error = respuesta.status === 422
+          ? 'La versión no puede activarse porque su configuración dejó de ser válida.'
+          : respuesta.status === 409
+            ? 'La plantilla cambió en otra sesión. Actualiza antes de reintentar.'
+            : respuesta.status === 404
+              ? 'La plantilla ya no existe.'
+              : 'No se pudo activar la plantilla.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+}

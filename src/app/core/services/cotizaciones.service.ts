@@ -55,6 +55,7 @@ export interface CotizacionRespuesta {
   emitidaPor?: string;
   cotizacionOrigenId?: string;
   motivoVersion?: string;
+  documentoId?: string;
   version: number;
 }
 
@@ -118,5 +119,11 @@ export class CotizacionesService {
         }),
       },
     );
+  }
+
+  descargarDocumento(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/cotizaciones/${id}/documento`, {
+      responseType: 'blob',
+    });
   }
 }
