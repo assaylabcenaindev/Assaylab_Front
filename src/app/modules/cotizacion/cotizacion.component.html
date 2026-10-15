@@ -2,8 +2,8 @@
   <header class="page-header">
     <div>
       <p class="eyebrow">Etapa comercial</p>
-      <h1>Armado de cotización</h1>
-      <p>Prepara el borrador desde una solicitud completa y confirma los importes con la API.</p>
+      <h1>Cotizaciones y versiones</h1>
+      <p>Prepara, emite y consulta cada versión comercial persistida por la API.</p>
     </div>
     <div class="prototype-badge">PROTOTIPO — NO VÁLIDO PARA EMISIÓN OFICIAL</div>
   </header>
@@ -42,6 +42,59 @@
         <article><span>Cliente</span><strong>{{ actual.cliente.razonSocial }}</strong></article>
         <article><span>Versión comercial</span><strong>V{{ actual.numeroVersion }}</strong></article>
         <article><span>Estado</span><strong>{{ actual.estado | uppercase }}</strong></article>
+      </section>
+
+      <section class="panel history-panel" data-testid="historial-cotizaciones">
+        <div class="section-heading">
+          <div>
+            <h2>Historial de versiones</h2>
+            <p class="muted">Cada versión emitida o reemplazada permanece inmutable y disponible para consulta.</p>
+          </div>
+          <span class="server-badge">{{ historial.length }} versión{{ historial.length === 1 ? '' : 'es' }}</span>
+        </div>
+
+        <div class="version-list">
+          <button
+            *ngFor="let version of historial"
+            type="button"
+            class="version-card"
+            [class.active]="version.id === actual.id"
+            [attr.aria-current]="version.id === actual.id ? 'true' : null"
+            (click)="seleccionarVersion(version)"
+          >
+            <span class="version-number">V{{ version.numeroVersion }}</span>
+            <span class="version-state" [attr.data-state]="version.estado">{{ version.estado | uppercase }}</span>
+            <strong>{{ version.total | currency:'USD':'symbol':'1.2-2' }}</strong>
+            <small *ngIf="version.motivoVersion">{{ version.motivoVersion }}</small>
+            <small *ngIf="!version.motivoVersion">Versión inicial</small>
+          </button>
+        </div>
+
+        <div class="new-version" *ngIf="puedeCrearNuevaVersion">
+          <div>
+            <h3>Crear V{{ actual.numeroVersion + 1 }}</h3>
+            <p class="muted">Se copiarán los valores congelados de V{{ actual.numeroVersion }} a un nuevo borrador editable.</p>
+          </div>
+          <label>
+            Motivo obligatorio de recotización
+            <textarea
+              [value]="motivoNuevaVersion"
+              (input)="motivoNuevaVersion = $any($event.target).value"
+              maxlength="1000"
+              placeholder="Ej.: el cliente solicita agregar un análisis"
+              data-testid="motivo-nueva-version"
+            ></textarea>
+          </label>
+          <button
+            type="button"
+            class="primary-btn"
+            (click)="crearNuevaVersion()"
+            [disabled]="creandoVersion || guardando || emitiendo || !motivoNuevaVersion.trim()"
+            data-testid="crear-nueva-version"
+          >
+            {{ creandoVersion ? 'Creando…' : 'Crear nueva versión' }}
+          </button>
+        </div>
       </section>
 
       <section class="panel">
@@ -125,7 +178,8 @@
       </section>
 
       <footer class="actions">
-        <p *ngIf="esSoloLectura">La versión emitida es de solo lectura y no puede modificarse.</p>
+        <p *ngIf="actual.estado === 'emitida'">La versión emitida es de solo lectura; crea una nueva versión para recotizar.</p>
+        <p *ngIf="actual.estado === 'reemplazada'">Esta versión fue reemplazada y se conserva en modo de solo lectura.</p>
         <div>
           <button type="button" class="secondary-btn" (click)="cambiarSeleccion()" [disabled]="guardando || emitiendo">
             Cambiar solicitud

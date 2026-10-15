@@ -52,6 +52,7 @@ export const routes: Routes = [
       loadComponent: () => import('./modules/cotizacion/cotizacion.component').then((m) => m.CotizacionComponent),
     }],
   },
+  { path: 'versiones-cotizacion', redirectTo: '/cotizacion', pathMatch: 'full' },
   {
     path: 'administracion/usuarios', canActivate: [authGuard, permisoGuard('USUARIOS_GESTIONAR')],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
@@ -75,7 +76,6 @@ export const routes: Routes = [
   },
   ...([
     ['portal-cliente', 'PORTAL_PROPIO'],
-    ['versiones-cotizacion', 'COTIZACION_EMITIR'],
     ['confirmacion-pago', 'PAGO_REGISTRAR'],
     ['pago-orden', 'PAGO_REGISTRAR'],
     ['flujo-tecnico', 'OT_BANDEJA'],

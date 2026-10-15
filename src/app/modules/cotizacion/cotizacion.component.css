@@ -162,6 +162,51 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 
 .summary-grid span { color: var(--muted); font-size: 12px; }
 
+.history-panel { display: grid; gap: 16px; }
+.history-panel .section-heading { margin-bottom: 0; }
+.version-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.version-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 10px;
+  padding: 14px;
+  border: 1px solid #d7dfbd;
+  border-radius: 9px;
+  color: #273516;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.version-card:hover { border-color: var(--primary); background: #fbfdef; }
+.version-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgb(113 135 0 / 14%); }
+.version-card strong { grid-column: 1 / -1; font-size: 18px; }
+.version-card small { grid-column: 1 / -1; color: var(--muted); line-height: 1.35; }
+.version-number { font-weight: 900; }
+.version-state { justify-self: end; font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.version-state[data-state='borrador'] { color: #785800; }
+.version-state[data-state='emitida'] { color: #315300; }
+.version-state[data-state='reemplazada'] { color: #6d5b5b; }
+
+.new-version {
+  display: grid;
+  grid-template-columns: minmax(190px, .7fr) minmax(280px, 1.5fr) auto;
+  align-items: end;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid #c9d797;
+  border-radius: 9px;
+  background: var(--soft);
+}
+
+.new-version h3 { margin-bottom: 5px; }
+.new-version textarea { min-height: 76px; }
+
 .add-analysis {
   align-items: end;
   gap: 12px;
@@ -227,7 +272,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 780px) {
   .quote-page { padding: 14px; }
   .page-header { align-items: flex-start; flex-direction: column; }
-  .selection-panel, .commercial-grid, .form-grid, .quote-line { grid-template-columns: 1fr; }
+  .selection-panel, .commercial-grid, .form-grid, .quote-line, .new-version { grid-template-columns: 1fr; }
   .summary-grid { grid-template-columns: 1fr; }
   .add-analysis { align-items: stretch; flex-direction: column; }
   .actions { align-items: stretch; flex-direction: column; }

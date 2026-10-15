@@ -78,7 +78,14 @@ describe('CotizacionComponent', () => {
   beforeEach(() => {
     cotizacionesApi = jasmine.createSpyObj<CotizacionesService>(
       'CotizacionesService',
-      ['crearDesdeSolicitud', 'obtener', 'listarPorNumeroOrden', 'actualizar', 'emitir'],
+      [
+        'crearDesdeSolicitud',
+        'obtener',
+        'listarPorNumeroOrden',
+        'actualizar',
+        'emitir',
+        'crearNuevaVersion',
+      ],
     );
     solicitudesApi = jasmine.createSpyObj<SolicitudesService>(
       'SolicitudesService',
@@ -194,16 +201,54 @@ describe('CotizacionComponent', () => {
     expect(componente.esSoloLectura).toBeTrue();
   });
 
+  it('marca la versión de origen como reemplazada solamente cuando se emite Vn+1', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    const origen = {
+      ...borrador,
+      estado: 'emitida',
+      emitidaEn: '2026-10-14T12:00:00Z',
+      version: 4,
+    } as CotizacionRespuesta;
+    const nueva = {
+      ...borrador,
+      id: 'cot-2',
+      numeroVersion: 2,
+      cotizacionOrigenId: 'cot-1',
+      motivoVersion: 'Cambio solicitado',
+      version: 1,
+    } as CotizacionRespuesta;
+    componente.historial = [nueva, origen];
+    componente.seleccionarVersion(nueva);
+    cotizacionesApi.emitir.and.returnValue(of({
+      ...nueva,
+      estado: 'emitida',
+      emitidaEn: '2026-10-15T12:00:00Z',
+      version: 2,
+    }));
+
+    componente.emitir();
+
+    expect(componente.historial.find((version) => version.id === 'cot-1')?.estado)
+      .toBe('reemplazada');
+    expect(componente.historial.find((version) => version.id === 'cot-2')?.estado)
+      .toBe('emitida');
+  });
+
   it('recupera una cotización emitida al volver a entrar al módulo', () => {
     const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
     const cotizada = { ...solicitudCompleta, estado: 'COTIZADA' };
     solicitudesApi.listar.and.returnValue(of({ items: [cotizada], pagina: 1, tamano: 100, total: 1 }));
-    cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([{
+    const emitida = {
       ...borrador,
       estado: 'emitida',
+      numeroVersion: 2,
       emitidaEn: '2026-10-15T00:00:00Z',
       version: 4,
-    }]));
+    } as CotizacionRespuesta;
+    cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([
+      emitida,
+      { ...borrador, estado: 'reemplazada', motivoVersion: 'Versión inicial sustituida' },
+    ]));
     componente.ngOnInit();
     componente.formulario.controls.solicitudId.setValue('sol-1');
 
@@ -212,6 +257,87 @@ describe('CotizacionComponent', () => {
     expect(cotizacionesApi.listarPorNumeroOrden).toHaveBeenCalledWith('2026-00001');
     expect(cotizacionesApi.crearDesdeSolicitud).not.toHaveBeenCalled();
     expect(componente.cotizacion?.estado).toBe('emitida');
+    expect(componente.cotizacion?.numeroVersion).toBe(2);
+    expect(componente.historial.map((version) => version.numeroVersion)).toEqual([2, 1]);
     expect(componente.esSoloLectura).toBeTrue();
+  });
+
+  it('crea Vn+1 desde una emitida y conserva la anterior vigente hasta emitir Vn+1', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    const emitida = {
+      ...borrador,
+      estado: 'emitida',
+      emitidaEn: '2026-10-15T00:00:00Z',
+      version: 4,
+    } as CotizacionRespuesta;
+    const nueva = {
+      ...borrador,
+      id: 'cot-2',
+      numeroVersion: 2,
+      cotizacionOrigenId: 'cot-1',
+      motivoVersion: 'Agregar un análisis solicitado',
+      version: 1,
+    } as CotizacionRespuesta;
+    solicitudesApi.listar.and.returnValue(of({
+      items: [{ ...solicitudCompleta, estado: 'COTIZADA' }],
+      pagina: 1,
+      tamano: 100,
+      total: 1,
+    }));
+    cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([emitida]));
+    cotizacionesApi.crearNuevaVersion.and.returnValue(of(nueva));
+    componente.ngOnInit();
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.crearBorrador();
+    componente.motivoNuevaVersion = '  Agregar un análisis solicitado  ';
+
+    componente.crearNuevaVersion();
+
+    expect(cotizacionesApi.crearNuevaVersion).toHaveBeenCalledWith(
+      'cot-1',
+      4,
+      'Agregar un análisis solicitado',
+      jasmine.stringMatching(/^[0-9a-f-]{36}$/),
+    );
+    expect(componente.cotizacion?.id).toBe('cot-2');
+    expect(componente.esBorrador).toBeTrue();
+    expect(componente.historial.map((version) => version.numeroVersion)).toEqual([2, 1]);
+    expect(componente.historial.find((version) => version.id === 'cot-1')?.estado)
+      .toBe('emitida');
+    expect(componente.motivoNuevaVersion).toBe('');
+  });
+
+  it('no crea una nueva versión sin motivo', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    const emitida = { ...borrador, estado: 'emitida', version: 4 } as CotizacionRespuesta;
+    solicitudesApi.listar.and.returnValue(of({
+      items: [{ ...solicitudCompleta, estado: 'COTIZADA' }],
+      pagina: 1,
+      tamano: 100,
+      total: 1,
+    }));
+    cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([emitida]));
+    componente.ngOnInit();
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.crearBorrador();
+    componente.motivoNuevaVersion = '   ';
+
+    componente.crearNuevaVersion();
+
+    expect(cotizacionesApi.crearNuevaVersion).not.toHaveBeenCalled();
+    expect(componente.error).toContain('motivo');
+  });
+
+  it('abre una versión reemplazada solo para consulta', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.seleccionarVersion({
+      ...borrador,
+      estado: 'reemplazada',
+      motivoVersion: 'Cambio solicitado',
+    });
+
+    expect(componente.esSoloLectura).toBeTrue();
+    expect(componente.esBorrador).toBeFalse();
+    expect(componente.aviso).toContain('solo lectura');
   });
 });

@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type EstadoCotizacion = 'borrador' | 'emitida';
+export type EstadoCotizacion = 'borrador' | 'emitida' | 'reemplazada';
 
 export interface ClienteCotizacionSnapshot {
   identificacion: string;
@@ -53,6 +53,8 @@ export interface CotizacionRespuesta {
   observaciones?: string;
   emitidaEn?: string;
   emitidaPor?: string;
+  cotizacionOrigenId?: string;
+  motivoVersion?: string;
   version: number;
 }
 
@@ -98,5 +100,23 @@ export class CotizacionesService {
         'Idempotency-Key': idempotencyKey,
       }),
     });
+  }
+
+  crearNuevaVersion(
+    id: string,
+    version: number,
+    motivo: string,
+    idempotencyKey: string,
+  ): Observable<CotizacionRespuesta> {
+    return this.http.post<CotizacionRespuesta>(
+      `/api/v1/cotizaciones/${id}/nueva-version`,
+      { motivo },
+      {
+        headers: new HttpHeaders({
+          'If-Match': `"${version}"`,
+          'Idempotency-Key': idempotencyKey,
+        }),
+      },
+    );
   }
 }

@@ -37,14 +37,18 @@ export class CotizacionComponent implements OnInit {
 
   solicitudes: SolicitudRespuesta[] = [];
   catalogo: AnalisisCatalogo[] = [];
+  historial: CotizacionRespuesta[] = [];
   cotizacion?: CotizacionRespuesta;
   analisisNuevoId = '';
+  motivoNuevaVersion = '';
   cargando = false;
   guardando = false;
   emitiendo = false;
+  creandoVersion = false;
   aviso = '';
   error = '';
   private claveEmision?: string;
+  private claveNuevaVersion?: string;
 
   get lineas(): FormArray { return this.formulario.controls.lineas; }
   get solicitudSeleccionada(): SolicitudRespuesta | undefined {
@@ -55,6 +59,10 @@ export class CotizacionComponent implements OnInit {
     return this.catalogo.filter((analisis) => !usados.has(analisis.id));
   }
   get esBorrador(): boolean { return this.cotizacion?.estado === 'borrador'; }
+  get esEmitida(): boolean { return this.cotizacion?.estado === 'emitida'; }
+  get puedeCrearNuevaVersion(): boolean {
+    return this.esEmitida && !this.historial.some((version) => version.estado === 'borrador');
+  }
   get esSoloLectura(): boolean { return !!this.cotizacion && !this.esBorrador; }
   get subtotalEstimado(): number {
     return this.redondear(this.lineas.controls.reduce((total, control) => {
@@ -111,6 +119,7 @@ export class CotizacionComponent implements OnInit {
     this.aviso = '';
     this.cotizacionesApi.crearDesdeSolicitud(solicitudId).subscribe({
       next: (cotizacion) => {
+        this.historial = [cotizacion];
         this.aplicarCotizacion(cotizacion);
         this.cargando = false;
         this.aviso = `Borrador ${cotizacion.numeroOrden} V${cotizacion.numeroVersion} preparado por el servidor.`;
@@ -132,9 +141,12 @@ export class CotizacionComponent implements OnInit {
 
   cambiarSeleccion(): void {
     this.cotizacion = undefined;
+    this.historial = [];
     this.catalogo = [];
     this.analisisNuevoId = '';
+    this.motivoNuevaVersion = '';
     this.claveEmision = undefined;
+    this.claveNuevaVersion = undefined;
     this.aviso = '';
     this.error = '';
     this.formulario.reset({
@@ -201,6 +213,7 @@ export class CotizacionComponent implements OnInit {
     this.aviso = '';
     this.cotizacionesApi.actualizar(this.cotizacion.id, this.cotizacion.version, payload).subscribe({
       next: (cotizacion) => {
+        this.actualizarHistorial(cotizacion);
         this.aplicarCotizacion(cotizacion);
         this.guardando = false;
         this.aviso = 'Borrador guardado; los importes mostrados fueron confirmados por el servidor.';
@@ -230,6 +243,13 @@ export class CotizacionComponent implements OnInit {
     this.aviso = '';
     this.cotizacionesApi.emitir(this.cotizacion.id, this.cotizacion.version, this.claveEmision).subscribe({
       next: (cotizacion) => {
+        if (cotizacion.cotizacionOrigenId) {
+          this.historial = this.historial.map((version) =>
+            version.id === cotizacion.cotizacionOrigenId
+              ? { ...version, estado: 'reemplazada' }
+              : version);
+        }
+        this.actualizarHistorial(cotizacion);
         this.aplicarCotizacion(cotizacion);
         this.emitiendo = false;
         this.aviso = `Cotización ${cotizacion.numeroOrden} V${cotizacion.numeroVersion} emitida e inmutable.`;
@@ -241,6 +261,54 @@ export class CotizacionComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  crearNuevaVersion(): void {
+    if (!this.cotizacion || !this.puedeCrearNuevaVersion) return;
+    const motivo = this.motivoNuevaVersion.trim();
+    if (!motivo) {
+      this.error = 'Indica el motivo de la nueva versión.';
+      return;
+    }
+
+    const origen = this.cotizacion;
+    this.claveNuevaVersion ??= crypto.randomUUID();
+    this.creandoVersion = true;
+    this.error = '';
+    this.aviso = '';
+    this.cotizacionesApi.crearNuevaVersion(
+      origen.id,
+      origen.version,
+      motivo,
+      this.claveNuevaVersion,
+    ).subscribe({
+      next: (cotizacion) => {
+        this.historial = this.ordenarHistorial([
+          ...this.historial.filter((version) => version.id !== cotizacion.id),
+          cotizacion,
+        ]);
+        this.aplicarCotizacion(cotizacion);
+        this.motivoNuevaVersion = '';
+        this.claveNuevaVersion = undefined;
+        this.creandoVersion = false;
+        this.aviso = `Versión V${cotizacion.numeroVersion} creada como borrador; V${origen.numeroVersion} seguirá vigente hasta emitir la nueva versión.`;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        this.creandoVersion = false;
+        this.error = this.mensajeError(error.status, 'No se pudo crear la nueva versión.');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  seleccionarVersion(version: CotizacionRespuesta): void {
+    if (this.guardando || this.emitiendo || this.creandoVersion) return;
+    this.aplicarCotizacion(version);
+    this.motivoNuevaVersion = '';
+    this.claveNuevaVersion = undefined;
+    this.error = '';
+    this.aviso = `V${version.numeroVersion} abierta en modo ${version.estado === 'borrador' ? 'edición' : 'solo lectura'}.`;
   }
 
   private cargarSolicitudes(): void {
@@ -265,7 +333,8 @@ export class CotizacionComponent implements OnInit {
     this.cotizacionesApi.listarPorNumeroOrden(solicitud.numeroOrden).subscribe({
       next: (historial) => {
         this.cargando = false;
-        const vigente = [...historial].sort((a, b) => b.numeroVersion - a.numeroVersion)[0];
+        this.historial = this.ordenarHistorial(historial);
+        const vigente = this.historial[0];
         if (!vigente) {
           this.error = 'No se encontró una cotización persistida para el proceso.';
         } else {
@@ -310,6 +379,17 @@ export class CotizacionComponent implements OnInit {
     if (!cotizacion.lineas.length) this.lineas.push(this.nuevaLinea());
     this.formulario.markAsPristine();
     this.claveEmision = undefined;
+  }
+
+  private actualizarHistorial(cotizacion: CotizacionRespuesta): void {
+    this.historial = this.ordenarHistorial([
+      ...this.historial.filter((version) => version.id !== cotizacion.id),
+      cotizacion,
+    ]);
+  }
+
+  private ordenarHistorial(historial: CotizacionRespuesta[]): CotizacionRespuesta[] {
+    return [...historial].sort((a, b) => b.numeroVersion - a.numeroVersion);
   }
 
   private construirPayload(): ActualizarCotizacionRequest {

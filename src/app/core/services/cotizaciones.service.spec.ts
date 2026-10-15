@@ -71,4 +71,16 @@ describe('CotizacionesService', () => {
     expect(request.request.headers.get('Idempotency-Key')).toBe('emision-estable-1');
     request.flush({});
   });
+
+  it('crea una nueva versión con motivo, concurrencia e idempotencia', () => {
+    servicio.crearNuevaVersion('cotizacion-1', 9, 'Agregar un análisis solicitado', 'recotizacion-1')
+      .subscribe();
+
+    const request = http.expectOne('/api/v1/cotizaciones/cotizacion-1/nueva-version');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('If-Match')).toBe('"9"');
+    expect(request.request.headers.get('Idempotency-Key')).toBe('recotizacion-1');
+    expect(request.request.body).toEqual({ motivo: 'Agregar un análisis solicitado' });
+    request.flush({});
+  });
 });
