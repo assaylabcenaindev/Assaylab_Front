@@ -15,9 +15,9 @@
       "recursos": ["MIGRACIONES", "SHARED-BE", "CONTRATO:correo", "CI:BE"],
       "rama": "developer",
       "creada_utc": "2026-10-15T14:10:00Z",
-      "ultima_actividad_utc": "2026-10-15T14:10:00Z",
-      "cerrada_utc": null,
-      "nota": "Inicia después de cerrar T-020 y liberar MIGRACIONES. Proveedor local restringido; SES continúa fuera de alcance hasta T-051."
+      "ultima_actividad_utc": "2026-10-15T16:15:49Z",
+      "cerrada_utc": "2026-10-15T16:15:49Z",
+      "nota": "Implementación publicada en 0f78805. CI 38765809034 aprobó formato, build, 33 unitarias y 61 integraciones PostgreSQL; gobierno 38765809267 aprobado. Outbox, plantillas prototipo, proveedor .eml restringido, allowlist, lease, reintentos, recuperación atómica y endpoint autorizado verificados. SES continúa fuera de alcance hasta T-051."
     },
     {
       "tarea": "T-020",

@@ -2,6 +2,16 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-15 — T-022 — CORREO LOCAL CERRADO TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T1410Z-correo-local` / EQUIPO-01 / implementación y coordinación.
+- Resultado: outbox PostgreSQL, plantillas versionadas, contenido protegido, recuperación atómica, worker concurrente, proveedor `.eml` restringido y reintento manual autorizado.
+- Código publicado: `BE@0f7880547b1871327e295b516de0a9582f4bb499`.
+- Pruebas: formato, build Release sin advertencias, modelo EF alineado, 33/33 unitarias, 61/61 integraciones PostgreSQL y gobierno aprobados en CI del SHA exacto.
+- Evidencia: `docs/evidencias/T-022/entrega-en-qa-20261015.md`.
+- Límites: SES, adjuntos reales, rebotes y quejas permanecen en T-051.
+- Siguiente paso: T-023 tiene migraciones y plantillas liberadas; T-028 puede continuar en paralelo documental.
+
 ## 2026-10-15 — T-020 — VERSIONAMIENTO CERRADO TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T0616Z-versionamiento` / EQUIPO-01 / implementación, QA independiente y coordinación.
