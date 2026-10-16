@@ -7,4 +7,18 @@ describe('Rutas del producto', () => {
     const componente = await ruta!.children![0].loadComponent!();
     expect((componente as { name: string }).name).toContain('ModuloNoDisponibleComponent');
   });
+
+  it('publica el portal con un layout separado y detalle profundo', async () => {
+    const portal = routes.find((item) => item.path === 'portal');
+    expect(portal).toBeDefined();
+    expect(portal!.children?.some((item) => item.path === 'procesos/:numeroOrden')).toBeTrue();
+    const layout = await portal!.loadComponent!();
+    expect((layout as { name: string }).name).toContain('PortalLayoutComponent');
+  });
+
+  it('mantiene la ruta histórica únicamente como redirección', () => {
+    const ruta = routes.find((item) => item.path === 'portal-cliente');
+    expect(ruta?.redirectTo).toBe('/portal/procesos');
+    expect(ruta?.loadComponent).toBeUndefined();
+  });
 });

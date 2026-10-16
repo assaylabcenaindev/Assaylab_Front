@@ -1,0 +1,15 @@
+<section class="page-heading"><p class="eyebrow">Portal del cliente</p><h1>Mis procesos</h1><p>Consulta el avance de tus solicitudes y revisa las cotizaciones disponibles.</p></section>
+<p class="notice" *ngIf="cargando" role="status">Cargando procesos…</p>
+<section class="notice error" *ngIf="error" role="alert"><p>{{ error }}</p><button type="button" (click)="cargar()">Reintentar</button></section>
+<section class="notice" *ngIf="!cargando && !error && procesos.length === 0" role="status"><h2>Aún no tienes procesos</h2><p>Los procesos aparecerán aquí cuando el laboratorio registre una solicitud asociada a tu cuenta.</p></section>
+<div class="process-grid" *ngIf="!cargando && !error && procesos.length">
+  <article class="process-card" *ngFor="let proceso of procesos">
+    <div><span class="order">{{ proceso.numeroOrden }}</span><span class="status">{{ estado(proceso.estado) }}</span></div>
+    <p>Actualizado {{ proceso.actualizadoEn | date:'medium' }}</p>
+    <div class="quote" *ngIf="proceso.cotizacionVigente as cotizacion">
+      <span>Cotización V{{ cotizacion.numeroVersion }}</span><strong>{{ cotizacion.total | currency:'USD':'symbol':'1.2-2' }}</strong>
+    </div>
+    <p *ngIf="!proceso.cotizacionVigente">La cotización todavía está en preparación.</p>
+    <a [routerLink]="['/portal/procesos', proceso.numeroOrden]">Ver detalle</a>
+  </article>
+</div>

@@ -16,9 +16,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const token = auth.getAccessToken();
   const esRenovacion = target.pathname.endsWith('/auth/refresh') || target.pathname.endsWith('/auth/login');
-  const conToken = esApi && token ? req.clone({ setHeaders: { Authorization: 'Bearer ' + token } }) : req;
+  const esActivacion = target.pathname.endsWith('/portal/activar');
+  const conToken = esApi && token && !esActivacion ? req.clone({ setHeaders: { Authorization: 'Bearer ' + token } }) : req;
   return next(conToken).pipe(catchError((error: unknown) => {
-    if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !esApi || esRenovacion || req.headers.has('X-AssayLab-Reintentado')) {
+    if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !esApi || esRenovacion || esActivacion || req.headers.has('X-AssayLab-Reintentado')) {
       return throwError(() => error);
     }
     return auth.renovarSesion().pipe(switchMap((renovado) => {

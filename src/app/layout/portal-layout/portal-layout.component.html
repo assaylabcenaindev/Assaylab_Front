@@ -1,0 +1,14 @@
+<header class="portal-header">
+  <a class="brand" routerLink="/portal/procesos" aria-label="Ir a mis procesos">
+    <img src="/img/assaylab-logo.png" alt="Laboratorio AssayLab">
+  </a>
+  <nav aria-label="Navegación del portal">
+    <a routerLink="/portal/procesos" routerLinkActive="active">Mis procesos</a>
+  </nav>
+  <div class="session">
+    <span>{{ auth.getCurrentUser()?.nombre || 'Cliente' }}</span>
+    <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+  </div>
+</header>
+<main class="portal-main"><router-outlet></router-outlet></main>
+<p-toast position="top-right"></p-toast>

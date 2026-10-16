@@ -16,7 +16,7 @@ describe('Destino de credenciales', () => {
   ] }));
   afterEach(() => TestBed.inject(HttpTestingController).verify());
   for (const [url, autorizado] of [
-    ['/api/v1/solicitudes', true], ['/api/v10/solicitudes', false],
+    ['/api/v1/solicitudes', true], ['/api/v1/portal/activar', false], ['/api/v10/solicitudes', false],
     ['https://externo.example.invalid/api/v1/solicitudes', false], ['/img/logo.png', false]
   ] as const) {
     it('limita el encabezado para ' + url, () => {

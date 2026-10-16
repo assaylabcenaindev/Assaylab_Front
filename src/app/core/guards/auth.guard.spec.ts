@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, CanActivateFn, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
-import { authGuard, noAuthGuard, permisoGuard } from './auth.guard';
+import { authGuard, clientePortalGuard, noAuthGuard, permisoGuard, usuarioInternoGuard } from './auth.guard';
 import { AuthService } from '../services/auth.service';
 import { UsuarioSesion } from '../models/auth.model';
 
@@ -16,10 +16,11 @@ describe('guards de autenticación y autorización', () => {
 
   beforeEach(() => {
     auth = jasmine.createSpyObj<AuthService>('AuthService', [
-      'restaurarSesion', 'getCurrentUser', 'tienePermiso', 'isAuthenticated',
+      'restaurarSesion', 'getCurrentUser', 'tienePermiso', 'isAuthenticated', 'rutaInicial', 'esClientePortal',
     ]);
     router = jasmine.createSpyObj<Router>('Router', ['createUrlTree']);
     router.createUrlTree.and.callFake((commands: unknown[]) => commands.join('/') as unknown as UrlTree);
+    auth.rutaInicial.and.returnValue('/dashboard');
     TestBed.configureTestingModule({ providers: [
       { provide: AuthService, useValue: auth },
       { provide: Router, useValue: router },
@@ -84,6 +85,7 @@ describe('guards de autenticación y autorización', () => {
   it('redirige al cambio obligatorio cuando la cookie restaura esa sesión', async () => {
     auth.restaurarSesion.and.returnValue(of(true));
     auth.getCurrentUser.and.returnValue(usuario(true));
+    auth.rutaInicial.and.returnValue('/cambiar-clave');
 
     expect(await ejecutar(noAuthGuard, 'login')).toBe('/cambiar-clave');
   });
@@ -91,5 +93,15 @@ describe('guards de autenticación y autorización', () => {
   it('permite el login cuando no existe una sesión renovable', async () => {
     auth.restaurarSesion.and.returnValue(of(false));
     expect(await ejecutar(noAuthGuard, 'login')).toBeTrue();
+  });
+
+  it('permite el portal solamente a una cuenta cliente', async () => {
+    auth.restaurarSesion.and.returnValue(of(true)); auth.esClientePortal.and.returnValue(true);
+    expect(await ejecutar(clientePortalGuard, 'portal')).toBeTrue();
+  });
+
+  it('impide que un cliente abra el layout interno', async () => {
+    auth.restaurarSesion.and.returnValue(of(true)); auth.esClientePortal.and.returnValue(true);
+    expect(await ejecutar(usuarioInternoGuard, 'dashboard')).toBe('/portal/procesos');
   });
 });

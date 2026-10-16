@@ -27,7 +27,7 @@ export class LoginComponent {
     if (this.formulario.invalid || this.enviando) { this.formulario.markAllAsTouched(); return; }
     this.enviando = true; this.error = '';
     this.auth.login(this.formulario.getRawValue()).pipe(finalize(() => { this.enviando = false; this.cdr.markForCheck(); })).subscribe({
-      next: (usuario) => void this.router.navigate([usuario.requiereCambioClave ? '/cambiar-clave' : '/dashboard']),
+      next: () => void this.router.navigate([this.auth.rutaInicial()]),
       error: () => { this.error = 'No fue posible iniciar sesión. Verifica tus credenciales.'; this.cdr.markForCheck(); },
     });
   }

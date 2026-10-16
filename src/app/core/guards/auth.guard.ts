@@ -18,7 +18,7 @@ export const noAuthGuard: CanActivateFn = () => {
   return auth.restaurarSesion().pipe(
     map((ok) => {
       if (!ok) return true;
-      return router.createUrlTree([auth.getCurrentUser()?.requiereCambioClave ? '/cambiar-clave' : '/dashboard']);
+      return router.createUrlTree([auth.rutaInicial()]);
     }),
     catchError(() => of(true)));
 };
@@ -34,5 +34,21 @@ export const cualquieraPermisoGuard = (permisos: string[]): CanActivateFn => () 
   return auth.restaurarSesion().pipe(
     map((ok) => ok && permisos.some((permiso) => auth.tienePermiso(permiso))
       ? true : router.createUrlTree([ok ? '/dashboard' : '/login'])),
+    catchError(() => of(router.createUrlTree(['/login']))));
+};
+
+export const clientePortalGuard: CanActivateFn = () => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.restaurarSesion().pipe(
+    map((ok) => ok && auth.esClientePortal()
+      ? true : router.createUrlTree([ok ? auth.rutaInicial() : '/login'])),
+    catchError(() => of(router.createUrlTree(['/login']))));
+};
+
+export const usuarioInternoGuard: CanActivateFn = () => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.restaurarSesion().pipe(
+    map((ok) => ok && !auth.esClientePortal()
+      ? true : router.createUrlTree([ok ? '/portal/procesos' : '/login'])),
     catchError(() => of(router.createUrlTree(['/login']))));
 };

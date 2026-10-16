@@ -1,0 +1,19 @@
+<main class="activation-page">
+  <section class="activation-card">
+    <img src="/img/assaylab-logo.png" alt="Laboratorio AssayLab">
+    <h1>Activar cuenta</h1>
+    <p *ngIf="!completado">Define tu contraseña para ingresar al portal. Este enlace es de un solo uso.</p>
+    <form *ngIf="!completado" [formGroup]="formulario" (ngSubmit)="activar()" novalidate>
+      <label for="portal-password">Nueva contraseña</label>
+      <input id="portal-password" type="password" autocomplete="new-password" formControlName="nuevaClave">
+      <label for="portal-confirm">Confirmar contraseña</label>
+      <input id="portal-confirm" type="password" autocomplete="new-password" formControlName="confirmar">
+      <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+      <button type="submit" [disabled]="guardando || !token">{{ guardando ? 'Activando…' : 'Activar cuenta' }}</button>
+    </form>
+    <div *ngIf="completado" role="status">
+      <p class="success">Tu cuenta fue activada. Ya puedes iniciar sesión.</p>
+      <button type="button" (click)="irAlAcceso()">Ir al acceso</button>
+    </div>
+  </section>
+</main>

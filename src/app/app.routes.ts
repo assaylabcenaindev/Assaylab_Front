@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
-import { authGuard, noAuthGuard, permisoGuard, cualquieraPermisoGuard } from './core/guards/auth.guard';
+import {
+  authGuard, clientePortalGuard, cualquieraPermisoGuard, noAuthGuard, permisoGuard,
+  usuarioInternoGuard,
+} from './core/guards/auth.guard';
 
 const unavailableScreen = (screen: string, permiso: string) => ({
   path: screen,
-  canActivate: [authGuard, permisoGuard(permiso)],
+  canActivate: [authGuard, usuarioInternoGuard, permisoGuard(permiso)],
   data: { permiso },
   loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
   children: [{
@@ -33,8 +36,29 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/restablecer-clave/restablecer-clave.component').then((m) => m.RestablecerClaveComponent),
   },
   {
+    path: 'activar-cuenta',
+    loadComponent: () => import('./modules/portal/activar-cuenta/activar-cuenta.component').then((m) => m.ActivarCuentaComponent),
+  },
+  {
+    path: 'portal',
+    canActivate: [authGuard, clientePortalGuard],
+    loadComponent: () => import('./layout/portal-layout/portal-layout.component').then((m) => m.PortalLayoutComponent),
+    children: [
+      { path: '', redirectTo: 'procesos', pathMatch: 'full' },
+      {
+        path: 'procesos',
+        loadComponent: () => import('./modules/portal/procesos/procesos-portal.component').then((m) => m.ProcesosPortalComponent),
+      },
+      {
+        path: 'procesos/:numeroOrden',
+        loadComponent: () => import('./modules/portal/proceso-detalle/proceso-portal-detalle.component').then((m) => m.ProcesoPortalDetalleComponent),
+      },
+    ],
+  },
+  { path: 'portal-cliente', redirectTo: '/portal/procesos', pathMatch: 'full' },
+  {
     path: 'solicitud',
-    canActivate: [authGuard, cualquieraPermisoGuard(['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'])],
+    canActivate: [authGuard, usuarioInternoGuard, cualquieraPermisoGuard(['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'])],
     data: { permisos: ['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'] },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{
@@ -44,7 +68,7 @@ export const routes: Routes = [
   },
   {
     path: 'cotizacion',
-    canActivate: [authGuard, permisoGuard('COTIZACION_EMITIR')],
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('COTIZACION_EMITIR')],
     data: { permiso: 'COTIZACION_EMITIR' },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{
@@ -54,27 +78,27 @@ export const routes: Routes = [
   },
   { path: 'versiones-cotizacion', redirectTo: '/cotizacion', pathMatch: 'full' },
   {
-    path: 'administracion/usuarios', canActivate: [authGuard, permisoGuard('USUARIOS_GESTIONAR')],
+    path: 'administracion/usuarios', canActivate: [authGuard, usuarioInternoGuard, permisoGuard('USUARIOS_GESTIONAR')],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/usuarios/usuarios.component').then((m) => m.UsuariosComponent) }],
   },
   {
     path: 'administracion/catalogo',
-    canActivate: [authGuard, cualquieraPermisoGuard(['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'])],
+    canActivate: [authGuard, usuarioInternoGuard, cualquieraPermisoGuard(['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'])],
     data: { permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'] },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/catalogo/catalogo.component').then((m) => m.CatalogoComponent) }],
   },
   {
     path: 'administracion/plantillas',
-    canActivate: [authGuard, permisoGuard('PLANTILLAS_GESTIONAR')],
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('PLANTILLAS_GESTIONAR')],
     data: { permiso: 'PLANTILLAS_GESTIONAR' },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/plantillas/plantillas.component').then((m) => m.PlantillasComponent) }],
   },
   {
     path: 'dashboard',
-    canActivate: [authGuard],
+    canActivate: [authGuard, usuarioInternoGuard],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{
       path: '',
@@ -82,7 +106,6 @@ export const routes: Routes = [
     }],
   },
   ...([
-    ['portal-cliente', 'PORTAL_PROPIO'],
     ['confirmacion-pago', 'PAGO_REGISTRAR'],
     ['pago-orden', 'PAGO_REGISTRAR'],
     ['flujo-tecnico', 'OT_BANDEJA'],

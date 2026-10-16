@@ -1,0 +1,20 @@
+<a class="back" routerLink="/portal/procesos">← Volver a mis procesos</a>
+<p class="notice" *ngIf="cargando" role="status">Cargando proceso…</p>
+<section class="notice error" *ngIf="error && !proceso" role="alert"><p>{{ error }}</p><button type="button" (click)="cargar()">Reintentar</button></section>
+<ng-container *ngIf="proceso as detalle">
+  <header class="page-heading"><p class="eyebrow">Proceso</p><h1>{{ detalle.numeroOrden }}</h1><p>{{ estado(detalle.estado) }}<span *ngIf="detalle.tipoServicio"> · {{ detalle.tipoServicio }}</span></p></header>
+  <p class="notice success" *ngIf="aviso" role="status">{{ aviso }}</p><p class="notice error" *ngIf="error" role="alert">{{ error }}</p>
+  <div class="content-grid">
+    <section class="panel"><h2>Avance</h2><ol class="timeline"><li *ngFor="let hito of detalle.lineaTiempo"><strong>{{ hito.titulo }}</strong><time>{{ hito.fecha | date:'medium' }}</time><p *ngIf="hito.descripcion">{{ hito.descripcion }}</p></li></ol></section>
+    <section class="panel quotes"><h2>Cotizaciones</h2>
+      <div class="version-tabs"><button type="button" *ngFor="let version of detalle.cotizaciones" [class.selected]="cotizacion?.id === version.id" (click)="seleccionar(version)">V{{ version.numeroVersion }} · {{ estado(version.estado) }}</button></div>
+      <ng-container *ngIf="cotizacion as version">
+        <div class="amount"><span>Total</span><strong>{{ version.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+        <dl><ng-container *ngFor="let linea of version.lineas"><dt>{{ linea.codigo }} · {{ linea.descripcion }}</dt><dd>{{ linea.cantidad }} × {{ linea.precioUnitario | currency:'USD' }} = {{ linea.subtotal | currency:'USD' }}</dd></ng-container></dl>
+        <button type="button" class="secondary" *ngIf="version.documentoDisponible" [disabled]="descargando" (click)="descargar()">{{ descargando ? 'Descargando…' : 'Descargar PDF' }}</button>
+        <div class="answered" *ngIf="version.decision"><strong>{{ estado(version.decision) }}</strong><p *ngIf="version.comentarioRespuesta">{{ version.comentarioRespuesta }}</p></div>
+        <section class="decision" *ngIf="version.puedeResponder"><h3>Responder cotización</h3><label for="portal-comment">Comentario <span>(obligatorio para recotizar)</span></label><textarea id="portal-comment" [(ngModel)]="comentario" rows="4" maxlength="2000"></textarea><div class="actions"><button type="button" [disabled]="respondiendo" (click)="responder('APROBAR')">Aprobar</button><button type="button" class="danger" [disabled]="respondiendo" (click)="responder('RECHAZAR')">Rechazar definitivamente</button><button type="button" class="secondary" [disabled]="respondiendo || !comentario.trim()" (click)="responder('RECOTIZAR')">Solicitar recotización</button></div></section>
+      </ng-container>
+    </section>
+  </div>
+</ng-container>

@@ -1,0 +1,35 @@
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import {
+  DecisionCotizacionPortal, PortalProcesoDetalle, PortalProcesoResumen,
+  RespuestaCotizacionPortal,
+} from '../models/portal.model';
+
+@Injectable({ providedIn: 'root' })
+export class PortalService {
+  private readonly http = inject(HttpClient);
+
+  activarCuenta(token: string, nuevaClave: string): Observable<void> {
+    return this.http.post<void>('/api/v1/portal/activar', { token, nuevaClave });
+  }
+  listarProcesos(): Observable<PortalProcesoResumen[]> {
+    return this.http.get<PortalProcesoResumen[]>('/api/v1/portal/procesos');
+  }
+  obtenerProceso(numeroOrden: string): Observable<PortalProcesoDetalle> {
+    return this.http.get<PortalProcesoDetalle>(`/api/v1/portal/procesos/${encodeURIComponent(numeroOrden)}`);
+  }
+  descargarCotizacion(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/portal/cotizaciones/${id}/documento`, { responseType: 'blob' });
+  }
+  responderCotizacion(
+    id: string, decision: DecisionCotizacionPortal, comentario: string | undefined,
+    idempotencyKey: string,
+  ): Observable<RespuestaCotizacionPortal> {
+    return this.http.post<RespuestaCotizacionPortal>(
+      `/api/v1/portal/cotizaciones/${id}/respuesta`,
+      { decision, comentario },
+      { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
+    );
+  }
+}

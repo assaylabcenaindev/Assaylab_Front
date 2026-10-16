@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
 import { CambioClaveRequest, LoginRequest, LoginResponse, RecuperacionAceptada, UsuarioSesion } from '../models/auth.model';
+import { esClientePortal, rutaInicialUsuario } from '../routing/ruta-inicial-usuario';
 
 /** Token solo en memoria; la cookie HttpOnly de renovación no se lee desde JavaScript. */
 @Injectable({ providedIn: 'root' })
@@ -43,6 +44,8 @@ export class AuthService {
   getCurrentUser(): UsuarioSesion | null { return this.user.value; }
   isAuthenticated(): boolean { return this.accessToken !== null && this.user.value !== null; }
   tienePermiso(permiso: string): boolean { return this.user.value?.permisos.includes(permiso) ?? false; }
+  esClientePortal(): boolean { return esClientePortal(this.user.value); }
+  rutaInicial(): string { return rutaInicialUsuario(this.user.value); }
   cargarUsuario(): Observable<UsuarioSesion> { return this.http.get<UsuarioSesion>('/api/v1/auth/me', { withCredentials: true }).pipe(tap((usuario) => this.user.next(usuario))); }
   cambiarClave(solicitud: CambioClaveRequest): Observable<void> {
     return this.http.post<void>('/api/v1/auth/cambiar-clave', solicitud, { withCredentials: true }).pipe(tap(() => {

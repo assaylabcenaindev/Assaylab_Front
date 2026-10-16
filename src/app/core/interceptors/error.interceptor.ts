@@ -13,6 +13,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
     '/api/v1/auth/refresh',
     '/api/v1/auth/recuperar',
     '/api/v1/auth/restablecer',
+    '/api/v1/portal/activar',
   ].some((ruta) => req.url.split('?')[0].endsWith(ruta));
 
   return next(req).pipe(
