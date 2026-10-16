@@ -185,11 +185,11 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-COT-02 | T-010, T-013 | GS-9 | — | PR-COT-02 | — |
 | REQ-COT-03 | T-015 | GS-9 | — | PR-COT-03 | — |
 | REQ-COT-04 | T-020 | GS-12, GS-13 | — | PR-COT-04 | — |
-| REQ-COT-05 | T-023 | GS-15 (subtarea) | — | PR-DOC-01 | — |
+| REQ-COT-05 | T-023 | GS-15 (subtarea) | PDF prototipo inmutable, versionado y asociado a la cotización | Integración de emisión, versión de plantilla, SHA-256, alteración y descarga | `docs/evidencias/T-023/cierre-tecnico-20261015.md`; PR-DOC-01 oficial pendiente |
 | REQ-COT-06 | T-013, T-020 | GS-8, GS-13 | — | PR-COT-05 | — |
 | REQ-COT-07 | T-020, T-024 | GS-12 | — | PR-COT-06 | — |
 | REQ-POR-01 | T-021 | GS-14, GS-15 | — | PR-POR-01 | — |
-| REQ-POR-02 | T-021, T-022, T-028 | GS-14 | — | PR-POR-02, PR-MAIL-01 | — |
+| REQ-POR-02 | T-021, T-022, T-028 | GS-14 | Manual v1 de prototipo generado y revisado; correo/portal aún pendientes | Revisión de contenido, render, hash y ausencia de datos sensibles; adjunto se prueba en T-021 | `docs/evidencias/T-028/README.md` |
 | REQ-POR-03 | T-021 | GS-14, GS-15 | — | PR-POR-03 | — |
 | REQ-POR-04 | T-021, T-025 | GS-14 | — | PR-POR-04 | — |
 | REQ-POR-05 | T-021, T-052 | GS-15, GS-45 | — | PR-POR-05 | — |
@@ -220,7 +220,7 @@ App móvil nativa; facturación electrónica/SRI; pasarela de pagos; captura des
 | REQ-INF-05 | T-050 | GS-39 | — | PR-INF-05 | — |
 | REQ-INF-06 | T-020, T-050 | GS-13, GS-39 | — | PR-INF-06, PR-COT-04 | — |
 | REQ-ADM-01 | T-002 | GS-2 | — | PR-ACC-02 | — |
-| REQ-ADM-02 | T-010, T-023 | GS-9, GS-15 | — | PR-COT-02, PR-DOC-03 | — |
+| REQ-ADM-02 | T-010, T-023 | GS-9, GS-15 | Catálogo/precios y plantillas documentales administrables por permiso | PR-COT-02; creación/activación/versionado de plantilla y rechazo sin permiso | `docs/evidencias/T-010`; `docs/evidencias/T-023/cierre-tecnico-20261015.md` |
 | REQ-ADM-03 | T-010, T-033 | GS-9, GS-27 | — | PR-RES-07 | — |
 | REQ-ADM-04 | T-050 | GS-41 | — | PR-INF-03 | — |
 | REQ-AUD-01, REQ-AUD-03, REQ-AUD-04 | T-004 | GS-3 (subtarea) | — | PR-AUD-01, PR-AUD-02 | — |

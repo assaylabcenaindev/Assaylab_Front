@@ -178,6 +178,8 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | T-033 | GS-64 | Subtarea | GS-27 | Sprint 3 |
 | T-056 | GS-65 | Subtarea | GS-43 | Sprint 5 (heredado) |
 | T-055a…T-055f | GS-66…GS-71 | Subtarea | GS-50 | Sprint 5 |
+| T-007 | GS-75 | Subtarea | GS-3 | Sprint 1 heredado |
+| T-008 | GS-76 | Subtarea | GS-4 | Sprint 1 heredado |
 
 ## 7. Enlaces de dependencia ("is blocked by", aplicados)
 
@@ -227,3 +229,8 @@ Nota: en un proyecto de equipo las subtareas heredan el sprint de su padre. Por 
 | 2026-10-15 | Conciliación técnica Sprint 1 | GS-2, GS-4, GS-57, GS-6, GS-7 | En curso con etiquetas de QA | Transición a Finalizada y comentarios idempotentes después de CI, E2E S09 y matriz real de cinco roles. Los insumos oficiales permanecen trazados en T-000; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
 | 2026-10-15 | Cierre de gobierno T-006 | GS-72 | En curso con evidencia técnica pendiente de conciliación | Transición a Finalizada y comentario idempotente después de 8/8 pruebas de gobierno, 20/20 del sincronizador y CI verde en ambos repositorios. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
 | 2026-10-15 | Cierre técnico T-022 | GS-58 | Tarea por hacer | Transición a Finalizada y comentario idempotente después de CI verde con 33/33 unitarias y 61/61 integraciones PostgreSQL sobre `0f78805`. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
+| 2026-10-15 | Cierre técnico T-023 | GS-59 | Tarea por hacer | Transición a Finalizada y comentario idempotente después de CI verde sobre `BE@c45f4f8` + `FE@8f700b2`, 33/33 unitarias, 62/62 integraciones PostgreSQL y 66/66 pruebas Angular 20. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
+| 2026-10-15 | Cierre documental T-028 | GS-60 | En curso con etiquetas de cola | Transición a Finalizada, retiro exclusivo de etiquetas gestionadas y comentario idempotente después de revisión independiente, PDF reproducible y CI verde sobre `fd64428`. La verificación posterior devolvió cero operaciones; fechas, estimaciones y sprint sin cambios. | EQUIPO-01 / coordinación |
+| 2026-10-16 | Crear T-007/T-008 | GS-75, GS-76 | No existían duplicados por texto ni etiquetas | Dos subtareas sin estimación creadas bajo GS-3/GS-4 y puestas En curso. Fechas y sprints no se modificaron; el sprint se hereda del padre. | EQUIPO-01 / coordinación |
+| 2026-10-16 | Conciliar pendientes de Sprint 2 | GS-14, GS-15, GS-17, GS-18, GS-19, GS-20 | GS-14/15 Finalizada; GS-17/18/19/20 En curso, aunque T-021/T-026/T-027 no estaban implementadas | Se restauraron las seis incidencias a Tareas por hacer y se agregó comentario idempotente de conciliación. Lectura posterior confirmó categoría `new`; fechas, estimaciones, sprints, asignación y descripción se conservaron. | EQUIPO-01 / coordinación y auditoría Jira independiente |
+| 2026-10-16 | Entrega T-007 y cierre T-008 | GS-75, GS-76 | Ambas En curso | GS-75 conserva En curso con etiqueta `en-qa` y limitación Supabase documentada. GS-76 pasó a Finalizada después de QA independiente `38910643835`; segunda simulación sin operaciones. Fechas, estimaciones y sprints intactos. | EQUIPO-01 / coordinación + agentes QA automáticos |

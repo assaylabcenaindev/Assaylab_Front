@@ -1,24 +1,26 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-15.** R1 está cerrado técnicamente y conserva Angular 20. T-020 y T-022 quedaron verificadas; Sprint 2 continúa con T-023 y T-028. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-16.** R1 está cerrado técnicamente y conserva Angular 20. Antes de retomar el portal comercial se ejecutan T-007/T-008 para asegurar persistencia compartida, portabilidad a la VPS y lenguaje de producto. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 cerrado técnicamente; T-020 y T-022 completadas técnicamente; Sprint 2 continúa con documentos prototipo y manual. |
+| Fase | R1 cerrado técnicamente; T-008 completada y T-007 en QA por Supabase; Sprint 2 continúa con el portal comercial. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 sobre `0f78805`: T-022 aprobada con formato, build, migración, 33/33 unitarias, 61/61 integraciones PostgreSQL y gobierno verde. |
-| Frontend | Angular 20 sobre `fbaa720`: seguridad, auditoría de dependencias, build, 57/57 pruebas y CI verde. |
-| Jira | GS-58 quedó Finalizada con evidencia T-022 y verificación idempotente; fechas, estimaciones y sprints permanecen intactos. |
-| Reservas activas | T-006, T-020 y T-022 cerradas; migraciones y plantillas quedan disponibles para T-023. |
+| Backend | .NET 10 sobre `3e66aed`: PostgreSQL portable, identidad persistente, 33/33 unitarias y 65/65 integraciones aprobadas. |
+| Frontend | Angular 20 sobre `d8acfac`: UX saneada, build, seguridad, 70/70 pruebas y recorrido integrado aprobados. |
+| Jira | GS-75/T-007 permanece En curso; GS-76/T-008 finalizada después de QA independiente. GS-14/15/17/18/19/20 fueron conciliadas a Tareas por hacer; fechas, estimaciones y sprints no se cambiaron. |
+| Reservas activas | Solo T-007 en BE bajo la sesión `EQUIPO-01-20261016T0605Z-fundacion-portable`; T-008 fue cerrada. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS |
+| Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
 
 ## 2. Trabajo inmediato
 
 | Prioridad | Tarea | Repo | Toma | Condición |
 |---|---|---|---|---|
+| 0 | T-007 (GS-75) Persistencia compartida portable | BE | En QA | Publicada en `3e66aed`; QA independiente verde; falta validar contra Supabase con credencial rotada |
+| 0 | T-008 (GS-76) Saneamiento UX | FE | Completada | Publicada en `d8acfac`; Angular 20, 70 pruebas, navegador y QA independiente aprobados |
 | 1 | T-002 (GS-2) Identidad | BE/FE | Completada técnicamente | API, recuperación, permisos y cinco roles comprobados |
 | 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
 | 1 | T-006 (GS-72) Gobierno y automatización | BE/FE | Completada | CI backend y frontend verde; Jira verificado sin operaciones pendientes |
@@ -27,8 +29,8 @@
 | 1 | T-012 (GS-7) Interfaz de solicitudes | FE | Completada técnicamente | Recorrido UI persistente y capturas aprobados |
 | 1 | T-020 (GS-12/GS-13) Versionamiento | BE/FE | Completada técnicamente | Vn+1, reemplazo, historial, concurrencia, OpenAPI y UI Angular 20 aprobados |
 | 2 | T-022 (GS-58) Correo local | BE | Completada | Outbox, plantillas, proveedor local, reintentos y recuperación aprobados |
-| 2 | T-023/T-028 | BE/FE/docs | Bloque actual | PDF prototipo versionado y manual del cliente |
-| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Sin preasignación | Capturas, URL oficial y PDF final |
+| 2 | T-023 (GS-59) Motor documental | BE/FE | Completada técnicamente | PDF prototipo, plantillas, SHA-256 y descarga aprobados; X02 oficial pendiente |
+| 2 | T-028 (GS-60) Manual del cliente v1 | BE docs | Completada como prototipo | Fuente, generador, PDF v1 y revisión visual; capturas/URL/soporte se actualizan con T-021 |
 | 2 | T-000 (GS-51) Insumos de negocio | — | Persona del equipo | Contactar a la empresa |
 
 ## 3. Estado por tarea
@@ -46,6 +48,8 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
 | T-006 | GS-72 (tarea de GS-1) | COMPLETADA | Flujo directo en `developer`; 8/8 pruebas de gobierno, 20/20 de planificación, CI `38748788205`/`38748788212`/`38748041632` y conciliación Jira idempotente aprobados. |
+| T-007 | GS-75 (sub. de GS-3) | EN_QA | `BE@3e66aed`; identidad persistente, Data Protection, roles, migración, Docker, restauración y QA independiente `38910649081` aprobados. Supabase real espera rotación de credencial. |
+| T-008 | GS-76 (sub. de GS-4) | COMPLETADA | `FE@d8acfac`; Angular 20, saneamiento UX, contenedor, 70/70 pruebas, recorrido Playwright y QA independiente `38910643835` aprobados. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
 | T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
 | T-011 | GS-6 | COMPLETADA_TECNICAMENTE | Contrato S09, PostgreSQL, concurrencia y recorrido persistente aprobados; datos oficiales quedan en T-000. |
@@ -56,9 +60,9 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-016 | GS-10, GS-11 | COMPLETADA | R1 verificado sobre el par exacto, reporte y capturas publicadas, cero defectos críticos o altos. |
 | T-020 | GS-12, GS-13 | COMPLETADA_TECNICAMENTE | `BE@c678e21` + `FE@fbaa720`; OpenAPI `BE@78eef26`; CI, QA y E2E aprobados. |
 | T-022 | GS-58 (sub. de GS-14) | COMPLETADA | Código `0f78805`; CI `38765809034`/`38765809267`, 33/33 unitarias y 61/61 integraciones PostgreSQL aprobadas. SES queda en T-051. |
-| T-023 | GS-59 (sub. de GS-15) | PENDIENTE | T-013; formato X02 |
-| T-028 | GS-60 (sub. de GS-14) | EN_REVISION | Manual provisional integrado en backend `b74d243`; faltan capturas, URL oficial y PDF final. |
-| T-021 | GS-14, GS-15 | PENDIENTE | T-013, T-022, T-023, T-028; D-17 |
+| T-023 | GS-59 (sub. de GS-15) | COMPLETADA_TECNICAMENTE | `BE@c45f4f8` + `FE@8f700b2`; CI, PostgreSQL, Angular 20, PDF renderizado, hash e inmutabilidad aprobados. GS-59 Finalizada; X02 oficial sigue en T-000. |
+| T-028 | GS-60 (sub. de GS-14) | COMPLETADA_COMO_PROTOTIPO | `BE@fd64428`; manual v1, generador, PDF de 4 páginas, hash, revisión independiente y CI aprobados. GS-60 Finalizada; actualización final ligada a T-021. |
+| T-021 | GS-14, GS-15 | LISTA | T-013, T-022, T-023 y prototipo T-028 completados; D-17 confirmada. |
 | T-024 | GS-61 (sub. de GS-12) | PENDIENTE | T-020, T-021 |
 | T-025 | GS-62 (sub. de GS-14) | PENDIENTE | T-021 |
 | T-026 | GS-17, GS-18 | PENDIENTE | T-021 |

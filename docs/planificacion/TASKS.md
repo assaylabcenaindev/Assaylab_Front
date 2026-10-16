@@ -35,7 +35,7 @@
 
 | Hito | Sprint Jira (fechas) | Tareas | Entregable verificable |
 |---|---|---|---|
-| H0 Fundación | S1 (21 sep–9 oct 2026) | T-000, T-001a, T-001b, T-001c, T-004, T-005 | Backend compila y prueba en CI con PostgreSQL; FE saneado con CI |
+| H0 Fundación | S1 (21 sep–9 oct 2026) | T-000, T-001a, T-001b, T-001c, T-004, T-005, T-007, T-008 | Backend compila y prueba en CI con PostgreSQL portable; FE saneado con CI y lenguaje de producto |
 | H1 = R1 | S1 | T-002, T-003, T-010, T-011, T-012, T-015, T-013, T-014, T-016 | Login por rol, solicitud y cotización base (MVP 1) |
 | H2 = R2 | S2 (12–30 oct) | T-020, T-022, T-023, T-028, T-021, T-024, T-025, T-026, T-027 | Flujo comercial-administrativo integrado (MVP 2) |
 | H3 = R3 | S3 (2–20 nov) | T-030, T-044, T-031, T-033, T-032, T-034 | Ejecución técnica registrada (MVP 3) |
@@ -49,6 +49,8 @@ Grafo de dependencias (sin ciclos; `A → B` = B depende de A):
 T-001a → T-001b → T-004 → T-002 → T-003
 T-001a → T-001c
 T-005 → T-003
+T-001b, T-002, T-004 → T-007
+T-003, T-005 → T-008
 T-001b → T-010 ; T-000 ⇢ T-010 (datos reales)
 T-002, T-004, T-010 → T-011 → T-012
 T-015 → T-013 ; T-011, T-010 → T-013 → T-014
@@ -134,6 +136,27 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Aceptación:** reglas coherentes en ambos repos, ejemplos válidos, hook y CI rechazan atribución/mensajes inválidos; sincronizador simula por defecto, limita GS, preserva campos protegidos, evita duplicados y exige evidencia para cerrar. Pruebas de errores/timeouts/cierre inválido y revisión independiente; verificar ejecución real del workflow y actualización Jira antes de cerrar.
 - **Dependencias:** ninguna para gobierno; ambas ramas developer para cierre conjunto. Sincronizar copia frontend solo desde commit backend publicado.
 - **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
+
+### T-007 — PostgreSQL compartido, identidad persistente y migración portable
+- **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
+- **Resultado:** Supabase utilizado exclusivamente como PostgreSQL temporal de integración; esquema e historial EF portables; roles de propietario, migración y aplicación; Data Protection compartido por entorno; aprovisionamiento único de ADMIN; respaldo y restauración comprobados en PostgreSQL 17 limpio.
+- **Alcance:** backend, persistencia, secretos, herramientas operativas y documentación. **Exclusiones:** Supabase Auth/Storage/Realtime/Data API; VPS productiva; datos reales sin autorización.
+- **Dependencias:** T-001b, T-002, T-004. La rotación de la contraseña de propietario expuesta es una precondición humana para la conexión compartida, no para implementar y probar localmente.
+- **Pasos:** 1) retirar semillas débiles y JWT versionado; 2) fijar esquema `assaylab` también para `__EFMigrationsHistory`; 3) añadir roles y privilegios idempotentes; 4) persistir Data Protection sin secretos; 5) crear herramienta de aprovisionamiento; 6) migración de una sola ejecución; 7) respaldo/restauración y manifiesto de documentos; 8) guía para dos computadoras.
+- **Criterios:** cero secretos en Git; administrador no se sobrescribe; hashes Identity sobreviven restauración; dos instancias comparten Data Protection; usuario operativo no altera auditoría; migraciones desde cero y sobre base existente; restauración conserva conteos y restricciones.
+- **Pruebas:** unitarias de aprovisionamiento, integraciones PostgreSQL, migración desde historial en `public`, privilegios, Data Protection entre proveedores y restauración en PostgreSQL 17.
+- **Evidencias:** `docs/evidencias/T-007/`; comandos sanitizados, SHAs, resultados, limitaciones y simulación Supabase→VPS.
+- **Reversión:** commits nuevos y migraciones hacia delante; nunca downgrade destructivo automático.
+
+### T-008 — Saneamiento UX y lenguaje de producto
+- **Jira:** GS-76 (subtarea de GS-4, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: M · Riesgo: medio · Recursos: `SHARED-FE`, `CI:FE`.
+- **Resultado:** paneles por rol con contenido operativo; sin permisos, conteos de roles, comentarios técnicos, textos de prototipo ni notificaciones ficticias; Angular 20 se mantiene.
+- **Alcance:** layout, dashboard, navegación, estados de carga/vacío/error y textos. **Exclusiones:** implementar módulos de Sprint 2 todavía pendientes y rediseño total de identidad visual.
+- **Dependencias:** T-003 y T-005.
+- **Pasos:** inventariar contenido técnico/fijo; sustituir métricas por pendientes reales o vacíos honestos; eliminar contadores falsos; separar progresivamente el portal del layout interno; conservar guardas y rutas; probar cada rol.
+- **Criterios:** ninguna pantalla expone permisos o jerga interna; sin botones engañosos; rutas existentes siguen funcionando; pruebas y build Angular 20 verdes; capturas por rol sanitizadas.
+- **Pruebas:** unitarias de navegación y contenido por rol, build, seguridad de dependencias y recorrido Playwright de login/dashboard.
+- **Evidencias:** `docs/evidencias/T-008/` y capturas seleccionadas; los crudos permanecen en `output/playwright/T-008/`.
 
 ### T-005b — Actualización mayor del frontend (cancelada)
 - **Jira:** GS-73 (Subtarea de GS-4, sin estimación). Recursos liberados: SHARED-FE, CI:FE.
@@ -414,7 +437,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-023 — Motor documental: plantillas versionadas, PDF y archivos (cotización)
-- **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** PENDIENTE (T-013; formato real de T-000) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
+- **Jira:** GS-59 (subtarea de GS-15, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_TECNICAMENTE (formato real de T-000 pendiente) · Complejidad: XL · Riesgo: alto · Recursos: `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`
 - **Resultado:** ADR del motor PDF (D-23) con prueba de concepto; `plantilla_documento` versionada; `archivo` con almacenamiento en volumen y SHA-256; renderizado del PDF de cotización al emitir (asociado a `cotizacion.documento_id`); descarga autenticada; UI de administración para cargar y activar versiones de plantilla (`PLANTILLAS_GESTIONAR`).
 - **Requisitos:** REQ-COT-05, REQ-ADM-02, REQ-INF-06; D-13, D-23.
 - **Alcance:** motor + plantilla de cotización. **Exclusiones:** plantillas de OT (T-044) e informes (T-042, T-050).
@@ -427,12 +450,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** I, A, M.
 - **Evidencias:** ADR, reporte, PDF de ejemplo con datos ficticios.
 - **Riesgos:** motor pesado en contenedor → evaluar en el ADR el impacto en T-055a.
-- **Documentación:** `docs/adr/0001-motor-pdf.md`; ARQUITECTURA §8.
+- **Documentación:** `docs/adr/0001-motor-pdf-cotizaciones.md`; `docs/evidencias/T-023/cierre-tecnico-20261015.md`; ARQUITECTURA §8.
 - **Conflictos:** `PLANTILLAS`, `SHARED-BE`, `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-028 — Manual guía del cliente v1
-- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** LISTA · Complejidad: S · Riesgo: bajo
+- **Jira:** GS-60 (subtarea de GS-14, sin estimación) · Sprint 2 · **Estado:** COMPLETADA_COMO_PROTOTIPO · Complejidad: S · Riesgo: bajo
 - **Resultado:** PDF breve para el cliente: cómo ingresar al portal, cambiar la clave, revisar, aprobar, rechazar o pedir recotización, consultar estado e informes; se adjunta en los correos de cotización (C-12).
 - **Requisitos:** REQ-POR-02.
 - **Alcance:** contenido v1. **Exclusiones:** manuales internos (T-054).
@@ -440,12 +463,12 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Dependencias:** ninguna (las capturas se actualizan cuando exista el portal).
 - **Responsable / revisor:** `DOCUMENTACION`; revisa una persona del equipo.
 - **Criterios de aceptación:** revisado por el equipo; versión identificada; sin datos reales.
-- **Pruebas / evidencias:** revisión registrada en la entrega.
+- **Pruebas / evidencias:** `docs/evidencias/T-028/README.md`; PDF reproducible de 4 páginas, SHA-256, extracción de texto, revisión visual y control de datos sensibles.
 - **Conflictos:** ninguno.
-- **Traspaso:** borrador en rama `docs/T-028-manual-cliente`.
+- **Traspaso:** fuente, generador y PDF integrados directamente en `developer`; capturas definitivas se actualizan con T-021.
 
 ### T-021 — Portal del cliente: cuenta, correo inicial, revisión y decisión
-- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** PENDIENTE (T-013, T-022, T-023, T-028) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
+- **Jira:** GS-14 (US 2.2) + GS-15 (Tarea 2.2.1) · Sprint 2 · **Estado:** LISTA (T-013, T-022, T-023 y prototipo T-028 completados) · Complejidad: XL · Riesgo: alto · Recursos: `CONTRATO:portal`, `MIGRACIONES`
 - **Resultado:** al emitir la primera cotización de un correo nuevo se crea `usuario` CLIENTE inactivo + `cuenta_portal` y se encola un enlace de activación de un solo uso con vencimiento, manual y cotización. El cliente define su contraseña al activar; nunca se genera ni envía una contraseña. Emisiones posteriores encolan cotización + manual sin enlace de activación, salvo reenvío explícito y auditado de una activación aún válida. Portal con procesos propios, línea de tiempo, cotización vigente y decisión aprobar / rechazo definitivo / recotizar con comentario obligatorio.
 - **Requisitos:** REQ-POR-01…05, REQ-ACC-05, REQ-ACC-07, REQ-COT-06; D-16, D-17.
 - **Alcance:** API + FE del portal. **Exclusiones:** informes en el portal (T-052).

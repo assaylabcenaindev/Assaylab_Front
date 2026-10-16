@@ -2,6 +2,40 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-16 — T-007/T-008 — PUBLICADAS Y EN QA
+
+- Sesión / equipo / rol: `EQUIPO-01-20261016T0605Z-fundacion-portable` / EQUIPO-01 / implementación y coordinación.
+- Resultado backend: PostgreSQL 17 portable, historia EF en esquema `assaylab`, roles mínimos, Data Protection compartido, migrador, aprovisionamiento único, respaldo/restauración y Docker local reproducible.
+- Resultado frontend: Angular 20 conservado; navegación, dashboard y textos saneados; módulos futuros retirados del menú; estado neutral y contenedor Nginx con proxy a la API.
+- Código publicado: `BE@3e66aed6dba2ba8b47da198a90d6aa3b796b8b02 + FE@d8acfac46247ee186e2383e0d9aee857386e78e0`.
+- Pruebas: backend 33/33 unitarias y 65/65 integraciones PostgreSQL; frontend 70/70, build, control preventivo y cero vulnerabilidades de producción; Docker desde volumen vacío, login y recorrido Playwright aprobados.
+- Evidencia: `docs/evidencias/T-007/`, `docs/evidencias/T-008/` y `docs/operaciones/POSTGRESQL_PORTABLE.md`.
+- QA independiente: runs `38910649081` (backend), `38910649145` (gobierno) y `38910643835` (frontend) aprobados sobre los SHAs exactos.
+- Límites: Supabase real no se conecta hasta rotar la credencial expuesta; por ello T-007 permanece En QA. T-008 queda completada.
+- Jira: GS-76 Finalizada; GS-75 En curso/en-qa. GS-14/15/17/18/19/20 se reconciliaron a Tareas por hacer porque T-021/T-026/T-027 aún no están implementadas; fechas, estimaciones y sprints intactos.
+- Siguiente paso: validar T-007 en Supabase con secreto rotado y comenzar T-021.
+
+## 2026-10-15 — T-028 — MANUAL V1 COMPLETADO COMO PROTOTIPO
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T1730Z-manual-v1` / EQUIPO-01 / documentación y revisión independiente.
+- Resultado: fuente Markdown corregida, generador reproducible y PDF de cuatro páginas marcado como prototipo; incluye activación, acceso, cambio de clave, cotización, decisiones y seguridad.
+- Código y CI: `BE@fd6442822c9088ce8df6a83ac02b9c7b0e861d84`; QA backend 38778726690 y gobierno 38778726642 aprobadas.
+- Pruebas: mismo SHA-256 en dos generaciones; 4/4 páginas renderizadas e inspeccionadas; texto extraíble; sin cifrado, datos reales, URL, IP, correo, secretos ni tokens. GS-60 Finalizada y verificada sin operaciones pendientes.
+- Evidencia: `docs/evidencias/T-028/README.md`, capturas sanitizadas y `docs/manuales/manual-cliente-v1-prototipo.pdf`.
+- Límites: URL, soporte, capturas reales, aprobación del laboratorio y carga/adjunto quedan vinculados a T-021 y decisiones externas.
+- Siguiente paso: reservar e implementar T-021 sobre T-013/T-022/T-023/T-028 ya disponibles.
+
+## 2026-10-15 — T-023 — MOTOR DOCUMENTAL CERRADO TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261015T1619Z-documentos-pdf` / EQUIPO-01 / implementación, revisión y coordinación.
+- Resultado: QuestPDF integrado; plantillas JSON versionadas; PDF de cotización generado al emitir; archivo inmutable fuera del repositorio; metadatos y SHA-256 en PostgreSQL; descarga autorizada; UI Angular 20 para plantillas y descarga.
+- Código probado: `BE@c45f4f8f374640dce14aff6c29d036f61e865fe8 + FE@8f700b2c364544f33df739f4d9ff2c74aaaaf15a`.
+- Pruebas: CI backend 38775701846 con 33/33 unitarias y 62/62 integraciones PostgreSQL; CI frontend 38775219641 con 66/66; build, formato, seguridad, migraciones, readiness y revisión visual del PDF aprobados.
+- Evidencia: `docs/evidencias/T-023/cierre-tecnico-20261015.md`, PDF ficticio, captura renderizada y `docs/adr/0001-motor-pdf-cotizaciones.md`.
+- Defectos corregidos: validación hexadecimal, activación atómica, configuración de prueba, contrato de auditoría, recuperación de emisiones previas y rutas físicas únicas.
+- Límites: X02 oficial y aceptación de la empresa, portal del cliente, respaldo/restauración del volumen y revisión de licencia comercial siguen trazados en T-000/T-021/T-055.
+- Siguiente paso: cerrar T-028 y comenzar T-021 sobre el motor documental ya publicado.
+
 ## 2026-10-15 — T-022 — CORREO LOCAL CERRADO TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261015T1410Z-correo-local` / EQUIPO-01 / implementación y coordinación.
