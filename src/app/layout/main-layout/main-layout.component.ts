@@ -20,17 +20,12 @@ export class MainLayoutComponent implements OnInit {
   private readonly router = inject(Router);
   sidebarVisible = true;
   currentUser: UsuarioSesion | null = null;
-  userInfo = { name: 'Usuario', email: 'usuario@assaylab.local' };
+  userInfo = { name: 'Usuario', email: '' };
 
   menuItems: (SidebarMenuItem & { permiso?: string; permisos?: string[] })[] = [
     { label: 'Dashboard', icon: 'pi-home', route: '/dashboard', active: false },
     { label: 'Solicitud', icon: 'pi-file-edit', route: '/solicitud', permisos: ['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'], active: false },
     { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permiso: 'COTIZACION_EMITIR', active: false },
-    { label: 'Pago y orden', icon: 'pi-credit-card', route: '/pago-orden', permiso: 'PAGO_REGISTRAR', active: false },
-    { label: 'Órdenes analista', icon: 'pi-briefcase', route: '/ordenes-analista', permiso: 'OT_BANDEJA', active: false },
-    { label: 'Resultados', icon: 'pi-chart-line', route: '/registro-resultados', permiso: 'RESULTADO_REGISTRAR', active: false },
-    { label: 'Autorizar informe', icon: 'pi-eye', route: '/autorizacion-informe', permiso: 'INFORME_FIRMAR', active: false },
-    { label: 'Auditoría', icon: 'pi-list-check', route: '/auditoria', permiso: 'AUDITORIA_CONSULTAR', active: false },
     { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },
     { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
     { label: 'Plantillas de documentos', icon: 'pi-file-pdf', route: '/administracion/plantillas', permiso: 'PLANTILLAS_GESTIONAR', active: false },
@@ -59,8 +54,8 @@ export class MainLayoutComponent implements OnInit {
   private updateUserInfo(): void {
     const user = this.currentUser;
     this.userInfo = user
-      ? { name: user.nombre || 'Usuario', email: user.email || 'sin-email@assaylab.local' }
-      : { name: 'Usuario', email: 'usuario@assaylab.local' };
+      ? { name: user.nombre || 'Usuario', email: user.email || '' }
+      : { name: 'Usuario', email: '' };
   }
 
   handleSidebarToggle(): void { this.sidebarVisible = !this.sidebarVisible; }

@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard, noAuthGuard, permisoGuard, cualquieraPermisoGuard } from './core/guards/auth.guard';
 
-const laboratoryScreen = (screen: string, permiso: string) => ({
+const unavailableScreen = (screen: string, permiso: string) => ({
   path: screen,
   canActivate: [authGuard, permisoGuard(permiso)],
   data: { permiso },
@@ -9,7 +9,7 @@ const laboratoryScreen = (screen: string, permiso: string) => ({
   children: [{
     path: '',
     data: { screen },
-    loadComponent: () => import('./modules/flujo-laboratorio/flujo-laboratorio.component').then((m) => m.FlujoLaboratorioComponent),
+    loadComponent: () => import('./modules/modulo-no-disponible/modulo-no-disponible.component').then((m) => m.ModuloNoDisponibleComponent),
   }],
 });
 
@@ -93,6 +93,6 @@ export const routes: Routes = [
     ['informe-final', 'INFORME_FIRMAR'],
     ['entrega-documental', 'INFORME_FIRMAR'],
     ['auditoria', 'AUDITORIA_CONSULTAR'],
-  ] as [string, string][]).map(([screen, permiso]) => laboratoryScreen(screen, permiso)),
+  ] as [string, string][]).map(([screen, permiso]) => unavailableScreen(screen, permiso)),
   { path: '**', redirectTo: '/login' },
 ];

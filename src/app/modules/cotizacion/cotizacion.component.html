@@ -3,14 +3,12 @@
     <div>
       <p class="eyebrow">Etapa comercial</p>
       <h1>Cotizaciones y versiones</h1>
-      <p>Prepara, emite y consulta cada versión comercial persistida por la API.</p>
+      <p>Prepara, emite y consulta cada versión comercial registrada.</p>
     </div>
-    <div class="prototype-badge">PROTOTIPO — NO VÁLIDO PARA EMISIÓN OFICIAL</div>
   </header>
 
   <div class="prototype-notice">
-    Los precios disponibles son datos sintéticos. Descuento e impuesto son parámetros técnicos con valor inicial cero;
-    las reglas comerciales y tributarias oficiales continúan pendientes de confirmación.
+    Verifica los precios, descuentos, impuestos y condiciones vigentes antes de emitir la cotización.
   </div>
   <p class="feedback success" *ngIf="aviso">{{ aviso }}</p>
   <p class="feedback error" *ngIf="error">{{ error }}</p>
@@ -99,8 +97,7 @@
 
       <section class="panel">
         <div class="section-heading">
-          <div><h2>2. Ítems de análisis</h2><p class="muted">El servidor conserva precios congelados y asigna el precio vigente solo a ítems nuevos.</p></div>
-          <span class="server-badge">Servidor autoritativo</span>
+          <div><h2>2. Ítems de análisis</h2><p class="muted">Las versiones anteriores conservan sus precios; los ítems nuevos toman el precio vigente.</p></div>
         </div>
 
         <div class="add-analysis" *ngIf="esBorrador">
@@ -161,14 +158,14 @@
         <article class="panel totals-panel">
           <h2>4. Totales</h2>
           <div class="totals-block estimate">
-            <h3>Estimación local</h3>
+            <h3>Vista previa</h3>
             <div><span>Subtotal</span><strong>{{ subtotalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Descuento</span><strong>-{{ descuentoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Impuesto</span><strong>{{ impuestoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div class="grand-total"><span>Total estimado</span><strong>{{ totalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
           </div>
           <div class="totals-block confirmed">
-            <h3>Confirmado por servidor</h3>
+            <h3>Valores guardados</h3>
             <div><span>Subtotal</span><strong>{{ actual.subtotal | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Descuento</span><strong>-{{ actual.descuento | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Impuesto</span><strong>{{ actual.impuesto | currency:'USD':'symbol':'1.2-2' }}</strong></div>

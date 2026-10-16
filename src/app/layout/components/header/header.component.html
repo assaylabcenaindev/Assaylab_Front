@@ -1,5 +1,4 @@
 <header class="global-header">
-  <!-- Botón de menú móvil -->
   <button class="menu-toggle-btn" 
           (click)="onMenuClick()" 
           *ngIf="showMenuButton"
@@ -12,24 +11,13 @@
     </div>
   </button>
 
-  <!-- Logo y título -->
   <div class="header-brand">
     <div class="brand-logo">
       <img src="/img/assaylab-logo.png" alt="Laboratorio AssayLab" class="logo-image">
     </div>
   </div>
 
-  <!-- Acciones del header -->
   <div class="header-actions">
-    <!-- Notificaciones -->
-    <button class="action-btn notifications" 
-            type="button"
-            [attr.aria-label]="'Ver notificaciones'">
-      <i class="pi pi-bell"></i>
-      <span class="notification-badge">3</span>
-    </button>
-
-    <!-- Perfil del usuario -->
     <div class="user-menu">
       <button class="user-profile-btn" 
               type="button"

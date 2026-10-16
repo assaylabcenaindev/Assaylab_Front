@@ -24,7 +24,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
     this.subscription.add(
       this.authService.currentUser$.subscribe(user => {
         this.currentUser = user;
-        this.cdr.detectChanges(); // Force change detection
+        this.cdr.detectChanges();
       })
     );
   }

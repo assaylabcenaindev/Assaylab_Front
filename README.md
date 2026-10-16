@@ -4,7 +4,7 @@ SPA Angular 20, TypeScript y PrimeNG para el laboratorio AssayLab.
 
 ## Estado real
 
-La SPA permanece en Angular 20 e integra identidad, recuperación de clave de un solo uso, guardas y menús por rol, catálogo/precios y solicitudes persistidas. Las solicitudes reconstruyen cliente, tipo de servicio, caso de estudio, muestras y análisis desde la API; no dependen del estado de la sesión para volver a editarse. Los datos de catálogo actuales son sintéticos y no representan precios ni reglas oficiales del laboratorio. Las pantallas de cotización y del flujo técnico continúan como prototipos hasta las tareas siguientes.
+La SPA permanece en Angular 20 e integra identidad, recuperación de clave de un solo uso, guardas y menús por rol, usuarios, catálogo/precios, solicitudes y cotizaciones versionadas. El dashboard muestra acciones reales habilitadas; no expone permisos internos, contadores ficticios ni notificaciones simuladas. Los módulos futuros no aparecen en el menú y sus rutas protegidas muestran un estado neutral hasta que exista funcionalidad validada.
 
 ## Arranque reproducible
 
@@ -17,6 +17,15 @@ npm start
 
 Abrir http://127.0.0.1:4600. El puerto 4600 evita rangos que Windows/Hyper-V puede reservar alrededor de 4200. El proxy de desarrollo reenvía `/api/**` y `/health/**` a http://localhost:5087 (backend local). La API usa `/api/v1`; el backend debe estar levantado antes de probar login. El proxy evita introducir credenciales CORS en el navegador.
 
+Para levantar PostgreSQL, migraciones, API y esta SPA en un solo conjunto, usar desde `Assaylab_Back`:
+
+```powershell
+Copy-Item deploy/.env.example deploy/.env
+docker compose --env-file deploy/.env -f deploy/compose.local.yml up -d --build
+```
+
+La aplicación queda en `http://127.0.0.1:8088`. La creación segura del primer ADMIN está explicada en `Assaylab_Back/docs/GUIA_EJECUCION_Y_ESTADO.md`; no existen claves predeterminadas.
+
 `angular.json` selecciona explícitamente el entorno: desarrollo o producción. No incluir claves ni secretos en ninguno de ellos: todos se publican en el navegador. El proxy permite que `/api/v1/auth/refresh` use la cookie protegida en el mismo origen de desarrollo; no cambies el proxy por almacenamiento local de tokens.
 
 ## Verificación
@@ -28,7 +37,7 @@ npm run build
 npm run test:ci
 ```
 
-Las pruebas conservan Karma/Jasmine y ejecutan ChromeHeadless. Comprueban el contenedor, el cierre de sesión heredada, las guardas, la restricción de credenciales al origen API y el contrato de formularios compartidos. CI ejecuta los mismos controles; el chequeo preventivo de patrones no sustituye una revisión de seguridad.
+Las pruebas conservan Karma/Jasmine y ejecutan ChromeHeadless. Comprueban contenedor, sesión, guardas, navegación, contenido del dashboard y contratos de formularios. CI ejecuta los mismos controles; el chequeo preventivo de patrones no sustituye una revisión de seguridad. `npm audit --omit=dev` debe quedar en cero. El audit completo conserva avisos transitivos exclusivos de Karma/Chokidar/Braces sin corrección compatible vigente; no ejecutar `npm audit fix --force` ni bajar Angular/Karma para ocultarlos.
 
 El build de producción genera archivos estáticos en `dist/assaylab-front/browser`. No se requiere servidor Node/Express ni SSR. En el alojamiento final el servidor deberá devolver `index.html` para rutas del SPA y enviar `/api` al backend; el despliegue es una tarea posterior.
 
@@ -40,4 +49,4 @@ Los controles compartidos usan un valor interno independiente: cambios, touched 
 
 ## Pendientes
 
-El siguiente recorrido funcional es T-013/T-014/T-016: cotización persistida/versionada, interfaz de cotización y E2E `login → catálogo → solicitud → cotización`. Después siguen portal, correo local, documentos, OT, resultados, informe y despliegue según `docs/planificacion/TASKS.md` del backend. Los formatos, precios y fórmulas oficiales pendientes no bloquean prototipos técnicos claramente identificados, pero sí impiden declarar aceptación de negocio.
+R1 está cerrado técnicamente. Sprint 2 continúa con T-021 (portal y activación), T-024 (procesos), T-025 (notificaciones), T-026 (pago administrativo y OT mínima) y T-027 (E2E). Después siguen OT técnica, fórmulas, resultados, informes, SES y despliegue según `Assaylab_Back/docs/planificacion/TASKS.md`. Los formatos, precios y fórmulas oficiales no bloquean el desarrollo con datos sintéticos, pero sí la aceptación de negocio.

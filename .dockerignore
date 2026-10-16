@@ -1,0 +1,9 @@
+.git
+.github
+.angular
+.playwright-cli
+node_modules
+dist
+coverage
+output
+herramientas/__pycache__

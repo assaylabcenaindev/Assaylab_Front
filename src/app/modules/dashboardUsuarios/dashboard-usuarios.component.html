@@ -2,40 +2,33 @@
   <section class="hero-section">
     <div class="hero-content">
       <p class="eyebrow">Laboratorio AssayLab</p>
-      <h1 class="hero-title">Dashboard de laboratorio</h1>
-      <p class="hero-subtitle">Sesión de {{ auth.getCurrentUser()?.nombre }}. Las funciones disponibles dependen de tus permisos.</p>
+      <h1 class="hero-title">Hola, {{ auth.getCurrentUser()?.nombre || 'bienvenido' }}</h1>
+      <p class="hero-subtitle">Selecciona una opción para continuar con el trabajo del laboratorio.</p>
     </div>
   </section>
 
-  <section class="metrics-grid"><article class="metric-card"><span class="metric-icon"><i class="pi pi-shield"></i></span><div><strong>{{ auth.getCurrentUser()?.roles?.join(', ') }}</strong><p>Roles activos</p></div></article><article class="metric-card"><span class="metric-icon"><i class="pi pi-key"></i></span><div><strong>{{ auth.getCurrentUser()?.permisos?.length || 0 }}</strong><p>Permisos otorgados</p></div></article></section>
-
   <section class="dashboard-panel">
     <div class="section-header">
-      <h2>Flujo de trabajo</h2>
-      <p>Seguimiento general del proceso de recepción y análisis.</p>
+      <h2>Accesos disponibles</h2>
+      <p>Las opciones corresponden a las funciones habilitadas para tu cuenta.</p>
     </div>
 
     <div class="workflow-grid">
-      <article class="workflow-step">
-        <span>1</span>
-        <h3>Ingreso de solicitud</h3>
-        <p>Registrar datos del cliente, muestra y análisis requerido.</p>
-      </article>
-      <article class="workflow-step">
-        <span>2</span>
-        <h3>Recepción de muestra</h3>
-        <p>Validar estado, condición, envase y responsable de recepción.</p>
-      </article>
-      <article class="workflow-step">
-        <span>3</span>
-        <h3>Análisis técnico</h3>
-        <p>Asignar metodología, analista responsable y prioridad.</p>
-      </article>
-      <article class="workflow-step">
-        <span>4</span>
-        <h3>Resultado e informe</h3>
-        <p>Registrar conclusiones, firma y emisión del informe final.</p>
-      </article>
+      <a class="workflow-step" routerLink="/solicitud" *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR') || auth.tienePermiso('SOLICITUD_EDITAR')">
+        <i class="pi pi-file-edit"></i><h3>Solicitudes</h3><p>Registrar y consultar solicitudes de análisis.</p>
+      </a>
+      <a class="workflow-step" routerLink="/cotizacion" *ngIf="auth.tienePermiso('COTIZACION_EMITIR')">
+        <i class="pi pi-dollar"></i><h3>Cotizaciones</h3><p>Preparar, revisar y emitir versiones comerciales.</p>
+      </a>
+      <a class="workflow-step" routerLink="/administracion/catalogo" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR')">
+        <i class="pi pi-book"></i><h3>Catálogo y precios</h3><p>Administrar análisis y listas de precios.</p>
+      </a>
+      <a class="workflow-step" routerLink="/administracion/usuarios" *ngIf="auth.tienePermiso('USUARIOS_GESTIONAR')">
+        <i class="pi pi-users"></i><h3>Usuarios</h3><p>Crear cuentas y administrar su acceso.</p>
+      </a>
+      <a class="workflow-step" routerLink="/administracion/plantillas" *ngIf="auth.tienePermiso('PLANTILLAS_GESTIONAR')">
+        <i class="pi pi-file-pdf"></i><h3>Plantillas</h3><p>Administrar las versiones de documentos.</p>
+      </a>
     </div>
   </section>
 </main>

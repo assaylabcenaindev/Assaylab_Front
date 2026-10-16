@@ -32,6 +32,18 @@ describe('MainLayoutComponent', () => {
     expect(componente.filteredMenuItems.map((item) => item.route)).toEqual(['/dashboard']);
   });
 
+  it('no muestra módulos futuros como si estuvieran disponibles', () => {
+    ['PAGO_REGISTRAR', 'OT_BANDEJA', 'RESULTADO_REGISTRAR', 'INFORME_FIRMAR', 'AUDITORIA_CONSULTAR']
+      .forEach((permiso) => permisos.add(permiso));
+    const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    const rutas = componente.filteredMenuItems.map((item) => item.route);
+    expect(rutas).not.toContain('/pago-orden');
+    expect(rutas).not.toContain('/ordenes-analista');
+    expect(rutas).not.toContain('/registro-resultados');
+    expect(rutas).not.toContain('/autorizacion-informe');
+    expect(rutas).not.toContain('/auditoria');
+  });
+
   it('muestra la administración de plantillas solo con su permiso', () => {
     permisos.add('PLANTILLAS_GESTIONAR');
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
