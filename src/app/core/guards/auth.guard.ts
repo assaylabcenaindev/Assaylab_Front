@@ -40,7 +40,7 @@ export const cualquieraPermisoGuard = (permisos: string[]): CanActivateFn => () 
 export const clientePortalGuard: CanActivateFn = () => {
   const auth = inject(AuthService); const router = inject(Router);
   return auth.restaurarSesion().pipe(
-    map((ok) => ok && auth.esClientePortal()
+    map((ok) => ok && auth.tieneAccesoPortal()
       ? true : router.createUrlTree([ok ? auth.rutaInicial() : '/login'])),
     catchError(() => of(router.createUrlTree(['/login']))));
 };

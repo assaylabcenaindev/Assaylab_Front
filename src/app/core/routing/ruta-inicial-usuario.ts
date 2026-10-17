@@ -1,6 +1,10 @@
 import { UsuarioSesion } from '../models/auth.model';
 
 export function esClientePortal(usuario: UsuarioSesion | null): boolean {
+  return tieneAccesoPortal(usuario) && usuario!.roles.every((rol) => rol === 'CLIENTE');
+}
+
+export function tieneAccesoPortal(usuario: UsuarioSesion | null): boolean {
   return !!usuario?.roles.includes('CLIENTE') && usuario.permisos.includes('PORTAL_PROPIO');
 }
 

@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { PortalService } from '../../../core/services/portal.service';
+import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-activar-cuenta', standalone: true,
@@ -13,6 +14,7 @@ import { PortalService } from '../../../core/services/portal.service';
 export class ActivarCuentaComponent {
   private readonly fb = inject(FormBuilder);
   private readonly portal = inject(PortalService);
+  private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('token') ?? '';
@@ -23,7 +25,10 @@ export class ActivarCuentaComponent {
     confirmar: ['', Validators.required],
   });
 
-  constructor() { inject(Location).replaceState('/activar-cuenta'); }
+  constructor() {
+    this.auth.logout(false);
+    inject(Location).replaceState('/activar-cuenta');
+  }
 
   activar(): void {
     const valor = this.formulario.getRawValue();

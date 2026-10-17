@@ -17,6 +17,7 @@ describe('guards de autenticación y autorización', () => {
   beforeEach(() => {
     auth = jasmine.createSpyObj<AuthService>('AuthService', [
       'restaurarSesion', 'getCurrentUser', 'tienePermiso', 'isAuthenticated', 'rutaInicial', 'esClientePortal',
+      'tieneAccesoPortal',
     ]);
     router = jasmine.createSpyObj<Router>('Router', ['createUrlTree']);
     router.createUrlTree.and.callFake((commands: unknown[]) => commands.join('/') as unknown as UrlTree);
@@ -96,8 +97,16 @@ describe('guards de autenticación y autorización', () => {
   });
 
   it('permite el portal solamente a una cuenta cliente', async () => {
-    auth.restaurarSesion.and.returnValue(of(true)); auth.esClientePortal.and.returnValue(true);
+    auth.restaurarSesion.and.returnValue(of(true)); auth.tieneAccesoPortal.and.returnValue(true);
     expect(await ejecutar(clientePortalGuard, 'portal')).toBeTrue();
+  });
+
+  it('permite a una cuenta multirrol abrir directamente el portal sin perder el panel interno', async () => {
+    auth.restaurarSesion.and.returnValue(of(true));
+    auth.tieneAccesoPortal.and.returnValue(true); auth.esClientePortal.and.returnValue(false);
+
+    expect(await ejecutar(clientePortalGuard, 'portal')).toBeTrue();
+    expect(await ejecutar(usuarioInternoGuard, 'dashboard')).toBeTrue();
   });
 
   it('impide que un cliente abra el layout interno', async () => {
