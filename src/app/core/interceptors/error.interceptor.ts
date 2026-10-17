@@ -1,13 +1,16 @@
-import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
+import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
+export const ERROR_SILENCIOSO = new HttpContextToken<boolean>(() => false);
+
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
   const authService = inject(AuthService);
+  const esSilencioso = req.context.get(ERROR_SILENCIOSO);
   const esOperacionDeAcceso = [
     '/api/v1/auth/login',
     '/api/v1/auth/refresh',
@@ -75,7 +78,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         }
       }
 
-      if (summary) {
+      if (summary && !esSilencioso) {
         messageService.add({ severity, summary, detail, life: 6000 });
       }
       return throwError(() => error);

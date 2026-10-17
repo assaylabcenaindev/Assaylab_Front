@@ -3,7 +3,9 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificacionesService } from '../../core/services/notificaciones.service';
 import { MainLayoutComponent } from './main-layout.component';
+import { of } from 'rxjs';
 
 describe('MainLayoutComponent', () => {
   let permisos: Set<string>;
@@ -17,6 +19,7 @@ describe('MainLayoutComponent', () => {
         provideRouter([]),
         MessageService,
         { provide: AuthService, useValue: { tienePermiso: (permiso: string) => permisos.has(permiso) } },
+        { provide: NotificacionesService, useValue: { observar: () => of({ bandeja: null, error: false }) } },
       ],
     });
   });

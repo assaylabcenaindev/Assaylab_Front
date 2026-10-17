@@ -113,6 +113,97 @@
   gap: 16px;
 }
 
+.notifications {
+  position: relative;
+}
+
+.notifications-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(380px, calc(100vw - 24px));
+  max-height: 430px;
+  overflow: auto;
+  background: #ffffff;
+  border: 1px solid #d8e0e8;
+  border-radius: 14px;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.2);
+  z-index: 1000;
+}
+
+.notifications-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+
+.notifications-heading span,
+.notifications-state {
+  color: #475569;
+  font-size: 13px;
+}
+
+.notifications-state {
+  margin: 0;
+  padding: 20px 16px;
+}
+
+.notifications-error {
+  color: #9f1239;
+}
+
+.notifications-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.notifications-list li {
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.notifications-list li:last-child {
+  border-bottom: 0;
+}
+
+.notifications-list li.unread {
+  background: #f4f8dc;
+  box-shadow: inset 4px 0 0 #718600;
+}
+
+.notifications-list button {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+  padding: 14px 16px;
+  text-align: left;
+  color: #1e293b;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.notifications-list button:hover,
+.notifications-list button:focus-visible {
+  background: #eef3c8;
+  outline: 2px solid #556500;
+  outline-offset: -2px;
+}
+
+.notifications-list span {
+  color: #334155;
+  line-height: 1.4;
+}
+
+.notifications-list time {
+  color: #64748b;
+  font-size: 12px;
+}
+
 .action-btn {
   position: relative;
   width: 44px;

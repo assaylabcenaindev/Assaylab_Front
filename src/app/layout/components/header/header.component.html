@@ -18,6 +18,41 @@
   </div>
 
   <div class="header-actions">
+    <div class="notifications" *ngIf="currentUser?.permisos?.includes('NOTIFICACIONES_VER')">
+      <button class="action-btn"
+              type="button"
+              (click)="alternarNotificaciones()"
+              aria-label="Abrir notificaciones"
+              [attr.aria-expanded]="notificacionesAbiertas">
+        <i class="pi pi-bell" aria-hidden="true"></i>
+        <span class="notification-badge" *ngIf="(bandeja?.totalNoLeidas ?? 0) > 0">
+          {{ (bandeja?.totalNoLeidas ?? 0) > 99 ? '99+' : bandeja?.totalNoLeidas }}
+        </span>
+      </button>
+
+      <section class="notifications-panel" *ngIf="notificacionesAbiertas" aria-label="Notificaciones recientes">
+        <div class="notifications-heading">
+          <strong>Notificaciones</strong>
+          <span>{{ bandeja?.totalNoLeidas ?? 0 }} sin leer</span>
+        </div>
+        <p class="notifications-state" *ngIf="cargandoNotificaciones">Cargando notificaciones…</p>
+        <p class="notifications-state notifications-error" role="status" *ngIf="errorNotificaciones">
+          No fue posible actualizar la bandeja.
+        </p>
+        <p class="notifications-state" *ngIf="!cargandoNotificaciones && !errorNotificaciones && bandeja?.items?.length === 0">
+          No tienes notificaciones recientes.
+        </p>
+        <ul class="notifications-list" *ngIf="bandeja?.items?.length">
+          <li *ngFor="let notificacion of bandeja?.items" [class.unread]="!notificacion.leidaEn">
+            <button type="button" (click)="marcarLeida(notificacion)">
+              <strong>{{ notificacion.titulo }}</strong>
+              <span>{{ notificacion.mensaje }}</span>
+              <time [attr.datetime]="notificacion.creadaEn">{{ notificacion.creadaEn | date:'short' }}</time>
+            </button>
+          </li>
+        </ul>
+      </section>
+    </div>
     <div class="user-menu">
       <button class="user-profile-btn" 
               type="button"
