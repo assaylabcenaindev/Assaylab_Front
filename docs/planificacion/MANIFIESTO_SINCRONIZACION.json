@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "bbec6519455a59de45b77afadb1764af6287d44a"
+    "commit": "54aefb7eb219bbbe0afea967683da0dc3383f7d0"
   },
-  "sincronizado_utc": "2026-10-16T14:11:50Z",
+  "sincronizado_utc": "2026-10-17T14:45:33Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261016T0605Z-fundacion-portable"
+    "sesion": "EQUIPO-01-20261016T1415Z-portal-cliente"
   },
   "archivos": [
     {
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "a5a15bbcefe0f0e2ccdea24e5247eb8792ff22668544dd045e2e703cc890414e"
+      "sha256": "4a87ce6498389b8c66c326479c67cf7f6cdbbcd4eaea537b06fdf6c87a0d021e"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "1994e882388ec16ab3428b249e50e6f3c5c4066de5b1b149e7c27f3f594d172e"
+      "sha256": "407220edebd7645ae9e9bb3746dece8b46cf463920757116f071cffcdb59c2b4"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -70,7 +70,7 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "6abaccea07b1fa999ca87b344ed891f4d15c5cebce1c597b755d0e40c03a3bb6"
+      "sha256": "7d11f0c93646a3c6f9c4650d69b7f9e2b3571016563fc0c368780a30a68cab28"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
@@ -78,15 +78,15 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "cf3a235324906142bd0a189624c84a6d61639c4f45f8d714a403acb357dabc3e"
+      "sha256": "d6be5b62eac2cdfd0a147d3bc3e347d1491eb7503d31941060e72b0c0fc561eb"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "4e44ecd17f597e5426e143c4ef8bf398fe09919a6c482c573ac83427dbd77c0c"
+      "sha256": "550401f07e39fabd9ecc010d1fb34be1f4127dd54c3467972cb332ef9e51dad9"
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "c9f9bd7eafcd842154714cdad87459a55d354a4e17e538cdbfb04f98b300fb5d"
+      "sha256": "36021acb8d56f63e8cd37f402175dc13e760c5114a9feaa56898fd1ab20d7a29"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
