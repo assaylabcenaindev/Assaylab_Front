@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import {
   ActualizarCotizacionRequest,
   CotizacionRespuesta,
@@ -25,6 +26,7 @@ export class CotizacionComponent implements OnInit {
   private readonly cotizacionesApi = inject(CotizacionesService);
   private readonly solicitudesApi = inject(SolicitudesService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly route = inject(ActivatedRoute, { optional: true });
 
   readonly formulario = this.fb.nonNullable.group({
     solicitudId: ['', Validators.required],
@@ -349,6 +351,13 @@ export class CotizacionComponent implements OnInit {
       next: (pagina) => {
         this.solicitudes = pagina.items.filter((solicitud) => ['COMPLETA', 'COTIZADA'].includes(solicitud.estado.toUpperCase()));
         this.cargando = false;
+        const numeroOrden = this.route?.snapshot.queryParamMap.get('numeroOrden');
+        const solicitud = this.solicitudes.find((item) => item.numeroOrden === numeroOrden);
+        if (solicitud) {
+          this.formulario.controls.solicitudId.setValue(solicitud.id);
+          this.cambiarSolicitud();
+          if (solicitud.estado.toUpperCase() === 'COTIZADA') this.abrirCotizacionPersistida(solicitud);
+        }
         this.cdr.markForCheck();
       },
       error: () => {

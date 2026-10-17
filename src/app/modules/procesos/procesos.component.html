@@ -1,0 +1,58 @@
+<section class="procesos">
+  <header>
+    <div>
+      <p class="eyebrow">Seguimiento comercial</p>
+      <h1>Procesos</h1>
+      <p>Consulta el estado de cada solicitud y continúa sus acciones comerciales.</p>
+    </div>
+  </header>
+
+  <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar(1)">
+    <label>Cliente<input formControlName="nombre" placeholder="Nombre o razón social" /></label>
+    <label>Cédula o RUC<input formControlName="identificacion" placeholder="Identificación exacta" /></label>
+    <label>Número de orden<input formControlName="numeroOrden" placeholder="Ej. 2026-00001" /></label>
+    <div class="botones"><button type="submit">Buscar</button><button type="button" class="secundario" (click)="limpiar()">Limpiar</button></div>
+  </form>
+
+  @if (aviso) { <p class="mensaje exito" role="status">{{ aviso }}</p> }
+  @if (error) { <p class="mensaje error" role="alert">{{ error }}</p> }
+
+  <div class="tabla-contenedor" [attr.aria-busy]="cargando">
+    <table>
+      <thead><tr><th>Orden</th><th>Cliente</th><th>Proceso</th><th>Cotización</th><th>Total</th><th>Acciones</th></tr></thead>
+      <tbody>
+        @for (proceso of items; track proceso.solicitudId) {
+          <tr>
+            <td><strong>{{ proceso.numeroOrden }}</strong><small>{{ proceso.tipoServicio || 'Sin tipo registrado' }}</small></td>
+            <td>{{ proceso.clienteNombre }}<small>{{ proceso.clienteIdentificacion }}</small></td>
+            <td><span class="estado">{{ proceso.estadoProceso }}</span></td>
+            <td>V{{ proceso.cotizacionVersion }} · {{ proceso.estadoCotizacion }}</td>
+            <td>{{ proceso.total | currency:'USD':'symbol':'1.2-2' }}</td>
+            <td class="acciones">
+              <button type="button" class="enlace" (click)="abrirCotizacion(proceso)">Abrir</button>
+              @if (proceso.estadoCotizacion?.toLowerCase() === 'emitida') {
+                <button type="button" class="enlace" (click)="prepararVersion(proceso)">Nueva versión</button>
+                <button type="button" class="enlace" [disabled]="accionandoId === proceso.cotizacionId" (click)="reenviar(proceso)">Reenviar</button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="vacio">{{ cargando ? 'Consultando procesos…' : 'No se encontraron procesos con esos filtros.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <footer class="paginacion"><span>{{ total }} procesos</span><div><button class="secundario" [disabled]="!hayAnterior" (click)="buscar(page - 1)">Anterior</button><span>Página {{ page }}</span><button class="secundario" [disabled]="!haySiguiente" (click)="buscar(page + 1)">Siguiente</button></div></footer>
+
+  @if (seleccionado) {
+    <div class="dialogo-fondo" role="dialog" aria-modal="true" aria-labelledby="titulo-version">
+      <div class="dialogo">
+        <h2 id="titulo-version">Nueva versión de {{ seleccionado.numeroOrden }}</h2>
+        <p>La versión emitida se conservará intacta hasta que se emita el nuevo borrador.</p>
+        <label>Motivo<textarea [(ngModel)]="motivo" [ngModelOptions]="{standalone: true}" rows="4" maxlength="1000"></textarea></label>
+        <div class="botones"><button type="button" (click)="crearVersion()" [disabled]="!!accionandoId">Crear borrador</button><button type="button" class="secundario" (click)="seleccionado = undefined">Cancelar</button></div>
+      </div>
+    </div>
+  }
+</section>

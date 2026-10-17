@@ -78,6 +78,16 @@ export const routes: Routes = [
   },
   { path: 'versiones-cotizacion', redirectTo: '/cotizacion', pathMatch: 'full' },
   {
+    path: 'procesos',
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('PROCESOS_CONSULTAR')],
+    data: { permiso: 'PROCESOS_CONSULTAR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{
+      path: '',
+      loadComponent: () => import('./modules/procesos/procesos.component').then((m) => m.ProcesosComponent),
+    }],
+  },
+  {
     path: 'administracion/usuarios', canActivate: [authGuard, usuarioInternoGuard, permisoGuard('USUARIOS_GESTIONAR')],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/usuarios/usuarios.component').then((m) => m.UsuariosComponent) }],

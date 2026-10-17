@@ -1,0 +1,56 @@
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+export interface ProcesoInterno {
+  solicitudId: string;
+  numeroOrden: string;
+  clienteNombre: string;
+  clienteIdentificacion: string;
+  tipoServicio?: string;
+  estadoProceso: string;
+  cotizacionId?: string;
+  cotizacionVersion?: number;
+  estadoCotizacion?: string;
+  total?: number;
+  emitidaEn?: string;
+  version?: number;
+}
+
+export interface PaginaProcesos {
+  items: ProcesoInterno[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface FiltrosProcesos {
+  nombre?: string;
+  identificacion?: string;
+  numeroOrden?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProcesosService {
+  private readonly http = inject(HttpClient);
+
+  listar(filtros: FiltrosProcesos): Observable<PaginaProcesos> {
+    let params = new HttpParams()
+      .set('page', filtros.page ?? 1)
+      .set('pageSize', filtros.pageSize ?? 20);
+    if (filtros.nombre?.trim()) params = params.set('nombre', filtros.nombre.trim());
+    if (filtros.identificacion?.trim()) params = params.set('identificacion', filtros.identificacion.trim());
+    if (filtros.numeroOrden?.trim()) params = params.set('numeroOrden', filtros.numeroOrden.trim());
+    return this.http.get<PaginaProcesos>('/api/v1/procesos', { params });
+  }
+
+  reenviar(cotizacionId: string, idempotencyKey: string): Observable<{ correoId: string; cotizacionId: string }> {
+    return this.http.post<{ correoId: string; cotizacionId: string }>(
+      `/api/v1/cotizaciones/${cotizacionId}/reenviar`,
+      {},
+      { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
+    );
+  }
+}
