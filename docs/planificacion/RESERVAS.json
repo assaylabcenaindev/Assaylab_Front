@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-024",
+      "jira": "GS-61",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-procesos-comerciales",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261017T2257Z-procesos",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Busqueda paginada de procesos por nombre, identificacion o numero de orden; estado comercial; nueva version y reenvio seguro de cotizacion con manual",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "CONTRATO:procesos", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-17T22:57:06Z",
+      "ultima_actividad_utc": "2026-10-17T23:27:00Z",
+      "cerrada_utc": "2026-10-17T23:27:00Z",
+      "nota": "Procesos publicados en BE ac042c2 y FE 978fec5. CI backend 39078227365, CI frontend 39077950127 y recorrido Playwright aprobados; 37/71/98 pruebas. El reenvio no crea contrasena ni token de activacion."
+    },
+    {
       "tarea": "T-021",
       "jira": "GS-14, GS-15",
       "estado": "COMPLETADA",
