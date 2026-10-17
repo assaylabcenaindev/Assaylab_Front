@@ -5,6 +5,6 @@ nav { flex:1; }
 nav a { color:#42521d; font-weight:600; text-decoration:none; padding:.65rem .9rem; border-radius:8px; }
 nav a.active { background:#eef4d6; color:#526800; }
 .session { display:flex; align-items:center; gap:1rem; }
-button { border:1px solid #8da600; background:#fff; color:#526800; border-radius:8px; padding:.6rem .85rem; cursor:pointer; }
+button { border:1px solid #607800; background:#fff; color:#526800; border-radius:8px; padding:.6rem .85rem; cursor:pointer; }
 .portal-main { width:min(1120px,calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
 @media(max-width:700px){ .portal-header{flex-wrap:wrap;gap:.75rem}.session{width:100%;justify-content:space-between}.portal-main{padding-top:1rem} }
