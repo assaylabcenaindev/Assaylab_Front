@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "54aefb7eb219bbbe0afea967683da0dc3383f7d0"
+    "commit": "f6e4a7f1f3faf79a0b8e0325e1c636adcd893f07"
   },
-  "sincronizado_utc": "2026-10-17T14:45:33Z",
+  "sincronizado_utc": "2026-10-17T22:56:44Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261016T1415Z-portal-cliente"
+    "sesion": "EQUIPO-01-20261017T1546Z-cierre-t025"
   },
   "archivos": [
     {
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "4a87ce6498389b8c66c326479c67cf7f6cdbbcd4eaea537b06fdf6c87a0d021e"
+      "sha256": "f25dc54d53c54b8a734f4f6d0cf46348d880aa6669ed9a480544dee24c58ac8c"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "407220edebd7645ae9e9bb3746dece8b46cf463920757116f071cffcdb59c2b4"
+      "sha256": "77ba1268e72261deac27371aa03f1984d1aa612ce10613fadd0009f8bd88ec6c"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -74,19 +74,19 @@
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
-      "sha256": "cba4009ec8ba7a7e0e38a96de9b30929f0712e5e9957baec90c9a1d021e6a81c"
+      "sha256": "cbb0f3a95dfce0bdf76c63446c1931f9423a9aca35ff9b26365c77f258aae7de"
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "d6be5b62eac2cdfd0a147d3bc3e347d1491eb7503d31941060e72b0c0fc561eb"
+      "sha256": "545f00ebb17dfd95e1925dad30f3a7a8eac46939eb335d5995186c0a4075fff6"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "550401f07e39fabd9ecc010d1fb34be1f4127dd54c3467972cb332ef9e51dad9"
+      "sha256": "7f7975da6907796ac1ac72b0b2c191509a63db6709fedff46f0b8d84ae38cf6d"
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "36021acb8d56f63e8cd37f402175dc13e760c5114a9feaa56898fd1ab20d7a29"
+      "sha256": "607722943097e00413a06d12d7e4948bb14f96df05959177792453cafadf1cf0"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
