@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "66bebfe18c73547a57b355c76cea4f3e5b72067f"
+    "commit": "4af8e12f8c8a5c636e074703ba6fde1478a1de30"
   },
-  "sincronizado_utc": "2026-10-18T22:34:11Z",
+  "sincronizado_utc": "2026-10-18T23:10:16Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261018T1610Z-qa-r2"
+    "sesion": "EQUIPO-01-20261018T2250Z-orden-trabajo"
   },
   "archivos": [
     {
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "db9eab3e825479d28148af6ecb29ee5700ccfeeca5e2c7148ec856b8e3b5ff10"
+      "sha256": "9205b00e036ec829b0ab627b1ee4fa2034729430ba8abb759330d27b043b2da7"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "a2ce0606edaf48aa5fe429c47d60394a38bed89f9e54c31c6086b255cafb8e0e"
+      "sha256": "66fc577244c61d2a693c3841d3dabcf185d30b91c170c4a1e58b98d01765093f"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -38,7 +38,7 @@
     },
     {
       "ruta": "HISTORICO_TAREAS_Y_APORTES.md",
-      "sha256": "b0f7b6d3a7d652fc00b8786bec894c724318a0810b991d0934db41c561d49eee"
+      "sha256": "b06dddb030b6eb6aea5969699e96958b22c62aed2acb65a856ca0d66a42d9ebe"
     },
     {
       "ruta": "INVENTARIO_FUENTES.md",
@@ -74,11 +74,11 @@
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
-      "sha256": "b29511db97ba00d8e70b8411230f2dc7d1b7ae077dcc1f12c315f693d3a56ead"
+      "sha256": "b0a68e471660ed45a8cdaab03a8b46d969542a3b8b0ffe628e193ef1dc3a11db"
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "97f80597a8ea422fba620612f642d2aef38be357607313eea73b08ac145dd8b3"
+      "sha256": "b250a6e9b7cabe46b25426adcef10cf7399a8d28c8cd34f395b61ea96a310ba4"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "d986fe9f4e1d0e27e6df02b432beda3e92bffb86cbe8aba9cff2b94835791a5f"
+      "sha256": "e9418540259e2966e3e3efe5472040f8a9d32877e74a46e02c560a6e683e61ea"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
