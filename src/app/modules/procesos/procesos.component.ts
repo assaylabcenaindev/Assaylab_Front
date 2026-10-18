@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CotizacionesService } from '../../core/services/cotizaciones.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ProcesoInterno, ProcesosService } from '../../core/services/procesos.service';
 
 @Component({
@@ -18,6 +19,7 @@ export class ProcesosComponent implements OnInit {
   private readonly cotizaciones = inject(CotizacionesService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly auth = inject(AuthService);
 
   readonly filtros = this.fb.nonNullable.group({ nombre: [''], identificacion: [''], numeroOrden: [''] });
   items: ProcesoInterno[] = [];
@@ -28,10 +30,13 @@ export class ProcesosComponent implements OnInit {
   accionandoId?: string;
   motivo = '';
   seleccionado?: ProcesoInterno;
+  pagoSeleccionado?: ProcesoInterno;
+  pago = { pagado: true, fecha: new Date().toISOString().slice(0, 10), referencia: '', observacion: '' };
   aviso = '';
   error = '';
   private clavesReenvio = new Map<string, string>();
   private clavesVersion = new Map<string, string>();
+  private clavesPago = new Map<string, string>();
 
   ngOnInit(): void { this.buscar(); }
 
@@ -117,6 +122,47 @@ export class ProcesosComponent implements OnInit {
       },
     });
   }
+
+  prepararPago(proceso: ProcesoInterno): void {
+    this.pagoSeleccionado = proceso;
+    this.pago = {
+      pagado: proceso.pagado ?? true,
+      fecha: proceso.fechaPago ?? new Date().toISOString().slice(0, 10),
+      referencia: proceso.referenciaPago ?? '',
+      observacion: proceso.observacionPago ?? '',
+    };
+    this.error = '';
+    this.aviso = '';
+  }
+
+  registrarPago(): void {
+    const proceso = this.pagoSeleccionado;
+    if (!proceso || !this.pago.fecha) { this.error = 'Indica la fecha del registro.'; return; }
+    const clave = this.clavesPago.get(proceso.solicitudId) ?? crypto.randomUUID();
+    this.clavesPago.set(proceso.solicitudId, clave);
+    this.accionandoId = proceso.solicitudId;
+    this.api.registrarPago(proceso.numeroOrden, {
+      pagado: this.pago.pagado,
+      fecha: this.pago.fecha,
+      referencia: this.pago.referencia.trim() || undefined,
+      observacion: this.pago.observacion.trim() || undefined,
+    }, clave).subscribe({
+      next: () => {
+        this.clavesPago.delete(proceso.solicitudId);
+        this.accionandoId = undefined;
+        this.pagoSeleccionado = undefined;
+        this.aviso = `Pago de ${proceso.numeroOrden} registrado correctamente.`;
+        this.buscar(this.page);
+      },
+      error: (error) => {
+        this.accionandoId = undefined;
+        this.error = error.status === 409 ? 'El proceso debe tener una cotización aprobada.' : 'No se pudo registrar la confirmación de pago.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  get puedeRegistrarPago(): boolean { return this.auth.tienePermiso('PAGO_REGISTRAR'); }
 
   get hayAnterior(): boolean { return this.page > 1; }
   get haySiguiente(): boolean { return this.page * this.pageSize < this.total; }

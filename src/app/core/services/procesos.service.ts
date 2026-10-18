@@ -15,6 +15,10 @@ export interface ProcesoInterno {
   total?: number;
   emitidaEn?: string;
   version?: number;
+  pagado?: boolean;
+  fechaPago?: string;
+  referenciaPago?: string;
+  observacionPago?: string;
 }
 
 export interface PaginaProcesos {
@@ -52,5 +56,11 @@ export class ProcesosService {
       {},
       { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
     );
+  }
+
+  registrarPago(numeroOrden: string, entrada: { pagado: boolean; fecha: string; referencia?: string; observacion?: string }, idempotencyKey: string): Observable<unknown> {
+    return this.http.post(`/api/v1/procesos/${encodeURIComponent(numeroOrden)}/pago`, entrada, {
+      headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }),
+    });
   }
 }

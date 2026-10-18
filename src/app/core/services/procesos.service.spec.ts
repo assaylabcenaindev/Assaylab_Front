@@ -37,4 +37,14 @@ describe('ProcesosService', () => {
     expect(request.request.body).toEqual({});
     request.flush({ correoId: 'correo-1', cotizacionId: 'cotizacion-1' });
   });
+
+  it('registra la confirmación administrativa con idempotencia', () => {
+    const entrada = { pagado: true, fecha: '2026-10-18', referencia: 'TRANSF-1', observacion: 'Verificado' };
+    servicio.registrarPago('2026-00001', entrada, 'pago-1').subscribe();
+    const request = http.expectOne('/api/v1/procesos/2026-00001/pago');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Idempotency-Key')).toBe('pago-1');
+    expect(request.request.body).toEqual(entrada);
+    request.flush({ pagado: true });
+  });
 });
