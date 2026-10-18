@@ -2,6 +2,18 @@
 
 Registro de entregas y traspasos entre sesiones, la más reciente primero. Formato: `PROTOCOLO_MULTIAGENTE.md` §11.
 
+## 2026-10-18 — T-027 — R2 COMPLETADA TÉCNICAMENTE
+
+- Sesión / equipo / rol: `EQUIPO-01-20261018T1610Z-qa-r2` / EQUIPO-01 / QA de release y coordinación.
+- Resultado: regresión R2 aprobada sobre `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b`.
+- Pruebas: 39/39 unitarias, 72/72 integraciones PostgreSQL, 99/99 frontend, builds, OpenAPI y controles de seguridad aprobados.
+- Navegador: activación de cliente, V1 emitida, aprobación, proceso `Aprobada`, confirmación de pago y estado final `Pagada` en una pila Docker limpia.
+- Persistencia: API `Pagada` y un único registro en `assaylab.registro_pago`; cero defectos críticos o altos abiertos.
+- Evidencia: `docs/evidencias/T-027/README.md` y cinco capturas sanitizadas.
+- Limpieza: navegador cerrado; proyecto Compose, volúmenes y cuentas QA efímeras eliminados; cero contenedores de la ejecución restantes.
+- Límites: datos sintéticos; T-000 conserva insumos institucionales y T-030 inicia Sprint 3 con la creación de OT.
+- Jira: GS-19/GS-20 se concilian a Finalizada sin cambiar fechas, sprint ni estimaciones.
+
 ## 2026-10-18 — T-026 — COMPLETADA TÉCNICAMENTE
 
 - Sesión / equipo / rol: `EQUIPO-01-20261017T2330Z-pago` / EQUIPO-01 / implementación, QA automatizada y documentación.
@@ -9,7 +21,7 @@ Registro de entregas y traspasos entre sesiones, la más reciente primero. Forma
 - Par publicado: `BE@dacec8265d3d3a9e7a849ca95713d68be203b942 + FE@d9eb8db744a8d3b34823a7ff9f51c4cee3023f5b` en `developer`.
 - Pruebas: 39/39 unitarias, 72/72 integraciones PostgreSQL, 99/99 frontend, OpenAPI, builds y controles de seguridad aprobados.
 - CI: gobierno backend `39143079920`, QA backend `39143080035` y QA frontend `39143080135`.
-- Evidencia autoritativa: backend `docs/evidencias/T-026/README.md`.
+- Evidencia autoritativa: backend `docs/evidencias/T-026/README.md`; el manual interno se mantiene en `docs/manuales/manual-interno-sprint-2.md`.
 - Límite: T-030 creará la OT y aplicará el bloqueo de rectificación posterior; no existe pasarela ni conciliación bancaria.
 - Siguiente trabajo: T-027 para ejecutar la regresión completa y cerrar técnicamente Sprint 2.
 

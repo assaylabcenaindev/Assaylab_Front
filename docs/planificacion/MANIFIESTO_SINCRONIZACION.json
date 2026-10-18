@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "0dcc48fd4bc8ed5c84d8944dbe0a4a18c14d8bd4"
+    "commit": "66bebfe18c73547a57b355c76cea4f3e5b72067f"
   },
-  "sincronizado_utc": "2026-10-17T23:28:41Z",
+  "sincronizado_utc": "2026-10-18T22:34:11Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261017T2257Z-procesos"
+    "sesion": "EQUIPO-01-20261018T1610Z-qa-r2"
   },
   "archivos": [
     {
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "864193ecf3dcf82b381a2aa1ace1e3155748c36f74174853910016ea3979bd99"
+      "sha256": "db9eab3e825479d28148af6ecb29ee5700ccfeeca5e2c7148ec856b8e3b5ff10"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "5aba238e4d6cb09f5317552576098a6af222a6daae3a262d5b854ff8d9cc8653"
+      "sha256": "a2ce0606edaf48aa5fe429c47d60394a38bed89f9e54c31c6086b255cafb8e0e"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -38,7 +38,7 @@
     },
     {
       "ruta": "HISTORICO_TAREAS_Y_APORTES.md",
-      "sha256": "f408cc1e4cea047d24dfda376fed51a53dad9f2a6dcf487f9651f2dd58333be4"
+      "sha256": "b0f7b6d3a7d652fc00b8786bec894c724318a0810b991d0934db41c561d49eee"
     },
     {
       "ruta": "INVENTARIO_FUENTES.md",
@@ -70,23 +70,23 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "7d11f0c93646a3c6f9c4650d69b7f9e2b3571016563fc0c368780a30a68cab28"
+      "sha256": "a0b8bf1079533b5895b5a4528eeb675101ef0a657bcf394f57a95713dd09a0a4"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
-      "sha256": "2f185d96c2ed028e96388648c7d2acf00ee15b903c4fe8c57440a2834d59ecac"
+      "sha256": "b29511db97ba00d8e70b8411230f2dc7d1b7ae077dcc1f12c315f693d3a56ead"
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "ac1f9ba0f0e1150ca75590a2a5d0eeeddc78f9e0c753e7d8a15a35bcb58552a4"
+      "sha256": "97f80597a8ea422fba620612f642d2aef38be357607313eea73b08ac145dd8b3"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "03ab2cc402c7d3cb35f7d14ab1f62dca13fa3f1090735a0d0460ad5663d8355b"
+      "sha256": "7221effd3dccb3e72a1e76f74364ab2be11cbe3850ee89cdcc5cb418662cfeb1"
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "6875fa675d7941d4d7759818eea0877a970ef14a84521b945f03914f39a9f5b0"
+      "sha256": "d986fe9f4e1d0e27e6df02b432beda3e92bffb86cbe8aba9cff2b94835791a5f"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
