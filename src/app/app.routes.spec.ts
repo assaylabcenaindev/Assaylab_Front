@@ -21,4 +21,12 @@ describe('Rutas del producto', () => {
     expect(ruta?.redirectTo).toBe('/portal/procesos');
     expect(ruta?.loadComponent).toBeUndefined();
   });
+
+  it('publica la bandeja real del analista y redirige el flujo técnico anterior', async () => {
+    const ruta = routes.find((item) => item.path === 'ordenes-analista');
+    expect(ruta).toBeDefined();
+    const componente = await ruta!.children![0].loadComponent!();
+    expect((componente as { name: string }).name).toContain('BandejasComponent');
+    expect(routes.find((item) => item.path === 'flujo-tecnico')?.redirectTo).toBe('/ordenes-analista');
+  });
 });

@@ -1,0 +1,125 @@
+<main class="bandejas-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Trabajo de laboratorio</p>
+      <h1>Órdenes de trabajo</h1>
+      <p>Consulta el avance, revisa los análisis y organiza las órdenes en las que estás trabajando.</p>
+    </div>
+    <button type="button" class="refresh-button" (click)="cargar()" [disabled]="cargando">
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+      Actualizar
+    </button>
+  </header>
+
+  <nav class="tabs" aria-label="Bandejas de órdenes">
+    <button type="button" [class.active]="vista === 'general'" (click)="cambiarVista('general')">
+      General <span>{{ general.length }}</span>
+    </button>
+    <button type="button" [class.active]="vista === 'editables'" (click)="cambiarVista('editables')">
+      Mis editables <span>{{ editables.length }}</span>
+    </button>
+    <button type="button" [class.active]="vista === 'completadas'" (click)="cambiarVista('completadas')">
+      Mis completadas <span>{{ completadas.length }}</span>
+    </button>
+  </nav>
+
+  <p class="message success" *ngIf="aviso">{{ aviso }}</p>
+  <div class="message error" *ngIf="error" role="alert">
+    <span>{{ error }}</span>
+    <button type="button" (click)="cargar()">Reintentar</button>
+  </div>
+
+  <section class="orders-panel" aria-live="polite">
+    <div class="loading" *ngIf="cargando">
+      <span class="spinner" aria-hidden="true"></span>
+      Consultando órdenes…
+    </div>
+
+    <div class="empty-state" *ngIf="!cargando && !error && ordenesVisibles.length === 0">
+      <i class="pi pi-inbox" aria-hidden="true"></i>
+      <h2>No hay órdenes en esta bandeja</h2>
+      <p>Cuando exista trabajo disponible aparecerá aquí.</p>
+    </div>
+
+    <article class="order-card" *ngFor="let orden of ordenesVisibles">
+      <div class="order-main">
+        <div class="order-title">
+          <span class="priority" [class.urgent]="orden.prioridad === 'Urgente'">{{ orden.prioridad }}</span>
+          <h2>{{ orden.numeroOrden }}</h2>
+          <span class="state">{{ orden.estado }}</span>
+        </div>
+        <p class="samples">{{ orden.muestras.join(', ') }}</p>
+        <p class="analysts"><strong>Analistas:</strong> {{ nombresAnalistas(orden) }}</p>
+      </div>
+      <div class="progress-block">
+        <div class="progress-label">
+          <span>Avance</span>
+          <strong>{{ orden.avancePorcentaje }}%</strong>
+        </div>
+        <div class="progress-track" role="progressbar" [attr.aria-valuenow]="orden.avancePorcentaje" aria-valuemin="0" aria-valuemax="100">
+          <span [style.width.%]="orden.avancePorcentaje"></span>
+        </div>
+        <small>{{ orden.analisisCompletados }} de {{ orden.totalAnalisis }} análisis</small>
+      </div>
+      <button type="button" class="open-button" (click)="abrir(orden)">Ver orden</button>
+    </article>
+  </section>
+</main>
+
+<div class="modal-backdrop" *ngIf="detalle || cargandoDetalle" (click)="cerrarDetalle()">
+  <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo" (click)="$event.stopPropagation()">
+    <div class="loading" *ngIf="cargandoDetalle">
+      <span class="spinner" aria-hidden="true"></span>
+      Abriendo orden…
+    </div>
+
+    <ng-container *ngIf="detalle as orden">
+      <header class="detail-header">
+        <div>
+          <p class="eyebrow">Orden de trabajo</p>
+          <h2 id="detalle-titulo">{{ orden.numeroOrden }}</h2>
+        </div>
+        <button type="button" class="close-button" aria-label="Cerrar" (click)="cerrarDetalle()">×</button>
+      </header>
+
+      <div class="detail-summary">
+        <span><strong>Estado</strong>{{ orden.estado }}</span>
+        <span><strong>Prioridad</strong>{{ orden.prioridad }}</span>
+        <span><strong>Avance</strong>{{ orden.avancePorcentaje }}%</span>
+      </div>
+
+      <div class="assignment-question" *ngIf="preguntaAsignacion">
+        <div>
+          <h3>¿Deseas agregar esta orden a tu bandeja para poder editarla?</h3>
+          <p>La orden continuará visible para los demás analistas.</p>
+        </div>
+        <div class="question-actions">
+          <button type="button" class="secondary-button" (click)="responderAsignacion(false)">Ahora no</button>
+          <button type="button" class="primary-button" (click)="responderAsignacion(true)" [disabled]="tomando">Sí, agregar</button>
+        </div>
+      </div>
+
+      <section class="assigned-section">
+        <h3>Analistas asignados</h3>
+        <p *ngIf="orden.analistasAsignados.length === 0">Ningún analista ha tomado esta orden todavía.</p>
+        <ul *ngIf="orden.analistasAsignados.length">
+          <li *ngFor="let analista of orden.analistasAsignados">
+            <i class="pi pi-user" aria-hidden="true"></i>{{ analista.nombre }}
+          </li>
+        </ul>
+      </section>
+
+      <section class="analysis-section">
+        <h3>Análisis solicitados</h3>
+        <div class="analysis-row" *ngFor="let analisis of orden.analisis">
+          <div>
+            <strong>{{ analisis.codigoAnalisis }} · {{ analisis.descripcionAnalisis }}</strong>
+            <span>{{ analisis.muestraNombre }}</span>
+            <small>{{ analisis.metodoNorma || 'Método no especificado' }}<ng-container *ngIf="analisis.unidad"> · {{ analisis.unidad }}</ng-container></small>
+          </div>
+          <span class="state">{{ analisis.estado }}</span>
+        </div>
+      </section>
+    </ng-container>
+  </section>
+</div>

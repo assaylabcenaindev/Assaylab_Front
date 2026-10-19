@@ -1,0 +1,128 @@
+import { CommonModule } from '@angular/common';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { forkJoin } from 'rxjs';
+import { OrdenTrabajoBandeja, OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
+import { AuthService } from '../../core/services/auth.service';
+import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
+
+type VistaBandeja = 'general' | 'editables' | 'completadas';
+
+@Component({
+  selector: 'app-bandejas',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './bandejas.component.html',
+  styleUrl: './bandejas.component.css',
+})
+export class BandejasComponent implements OnInit {
+  private readonly api = inject(OrdenesTrabajoService);
+  private readonly auth = inject(AuthService);
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  vista: VistaBandeja = 'general';
+  general: OrdenTrabajoBandeja[] = [];
+  editables: OrdenTrabajoBandeja[] = [];
+  completadas: OrdenTrabajoBandeja[] = [];
+  detalle?: OrdenTrabajoDetalle;
+  cargando = false;
+  cargandoDetalle = false;
+  tomando = false;
+  preguntaAsignacion = false;
+  error = '';
+  aviso = '';
+
+  ngOnInit(): void { this.cargar(); }
+
+  get ordenesVisibles(): OrdenTrabajoBandeja[] {
+    if (this.vista === 'editables') return this.editables;
+    if (this.vista === 'completadas') return this.completadas;
+    return this.general;
+  }
+
+  cargar(): void {
+    this.cargando = true;
+    this.error = '';
+    forkJoin({
+      general: this.api.listarGeneral(),
+      editables: this.api.listarPersonal('editables'),
+      completadas: this.api.listarPersonal('completadas'),
+    }).subscribe({
+      next: ({ general, editables, completadas }) => {
+        this.general = general;
+        this.editables = editables;
+        this.completadas = completadas;
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.cargando = false;
+        this.error = 'No se pudieron consultar las órdenes. Intenta nuevamente.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  cambiarVista(vista: VistaBandeja): void {
+    this.vista = vista;
+    this.error = '';
+    this.aviso = '';
+  }
+
+  abrir(orden: OrdenTrabajoBandeja): void {
+    this.cargandoDetalle = true;
+    this.error = '';
+    this.aviso = '';
+    this.api.obtener(orden.id).subscribe({
+      next: (detalle) => {
+        this.detalle = detalle;
+        const usuarioId = this.auth.getCurrentUser()?.id;
+        const yaAsignada = !!usuarioId && detalle.analistasAsignados.some((item) => item.usuarioId === usuarioId);
+        this.preguntaAsignacion = !yaAsignada && detalle.estado !== 'EnviadaAInforme';
+        this.cargandoDetalle = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.cargandoDetalle = false;
+        this.error = 'No se pudo abrir la orden seleccionada.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  responderAsignacion(aceptar: boolean): void {
+    this.preguntaAsignacion = false;
+    if (!aceptar || !this.detalle) return;
+    const orden = this.detalle;
+    this.tomando = true;
+    this.api.tomar(orden.id).subscribe({
+      next: (asignacion) => {
+        if (!orden.analistasAsignados.some((item) => item.usuarioId === asignacion.usuarioId)) {
+          orden.analistasAsignados = [...orden.analistasAsignados, {
+            usuarioId: asignacion.usuarioId,
+            nombre: asignacion.nombreAnalista,
+            tomadaEn: asignacion.tomadaEn,
+          }];
+        }
+        this.tomando = false;
+        this.aviso = `${orden.numeroOrden} se agregó a tu bandeja.`;
+        this.cargar();
+      },
+      error: () => {
+        this.tomando = false;
+        this.error = 'No se pudo agregar la orden a tu bandeja.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  cerrarDetalle(): void {
+    this.detalle = undefined;
+    this.preguntaAsignacion = false;
+  }
+
+  nombresAnalistas(orden: OrdenTrabajoBandeja): string {
+    return orden.analistasAsignados.length
+      ? orden.analistasAsignados.map((item) => item.nombre).join(', ')
+      : 'Disponible';
+  }
+}

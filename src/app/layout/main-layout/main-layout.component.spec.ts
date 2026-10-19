@@ -41,7 +41,7 @@ describe('MainLayoutComponent', () => {
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
     const rutas = componente.filteredMenuItems.map((item) => item.route);
     expect(rutas).not.toContain('/pago-orden');
-    expect(rutas).not.toContain('/ordenes-analista');
+    expect(rutas).toContain('/ordenes-analista');
     expect(rutas).not.toContain('/registro-resultados');
     expect(rutas).not.toContain('/autorizacion-informe');
     expect(rutas).not.toContain('/auditoria');

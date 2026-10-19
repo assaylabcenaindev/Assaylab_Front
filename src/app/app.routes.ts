@@ -115,11 +115,20 @@ export const routes: Routes = [
       loadComponent: () => import('./modules/dashboardUsuarios/dashboard-usuarios.component').then((m) => m.DashboardUsuariosComponent),
     }],
   },
+  {
+    path: 'ordenes-analista',
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('OT_BANDEJA')],
+    data: { permiso: 'OT_BANDEJA' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{
+      path: '',
+      loadComponent: () => import('./modules/bandejas/bandejas.component').then((m) => m.BandejasComponent),
+    }],
+  },
+  { path: 'flujo-tecnico', redirectTo: '/ordenes-analista', pathMatch: 'full' },
   ...([
     ['confirmacion-pago', 'PAGO_REGISTRAR'],
     ['pago-orden', 'PAGO_REGISTRAR'],
-    ['flujo-tecnico', 'OT_BANDEJA'],
-    ['ordenes-analista', 'OT_BANDEJA'],
     ['registro-resultados', 'RESULTADO_REGISTRAR'],
     ['autorizacion-informe', 'INFORME_FIRMAR'],
     ['correcciones-tecnicas', 'RESULTADO_REGISTRAR'],

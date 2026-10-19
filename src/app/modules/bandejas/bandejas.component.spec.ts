@@ -1,0 +1,63 @@
+import { provideZonelessChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { AuthService } from '../../core/services/auth.service';
+import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
+import { BandejasComponent } from './bandejas.component';
+
+describe('BandejasComponent', () => {
+  let fixture: ComponentFixture<BandejasComponent>;
+  let api: jasmine.SpyObj<OrdenesTrabajoService>;
+  const orden = {
+    id: 'ot-1', numeroOrden: '2026-00001', estado: 'Pendiente', prioridad: 'Normal',
+    creadaEn: '2026-10-19T00:00:00Z', avancePorcentaje: 0, totalAnalisis: 1,
+    analisisCompletados: 0, muestras: ['Agua'], analistasAsignados: [],
+  };
+
+  beforeEach(() => {
+    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar']);
+    api.listarGeneral.and.returnValue(of([orden]));
+    api.listarPersonal.and.returnValue(of([]));
+    TestBed.configureTestingModule({
+      imports: [BandejasComponent],
+      providers: [
+        provideZonelessChangeDetection(),
+        { provide: OrdenesTrabajoService, useValue: api },
+        { provide: AuthService, useValue: { getCurrentUser: () => ({ id: 'u-1' }) } },
+      ],
+    });
+    fixture = TestBed.createComponent(BandejasComponent);
+  });
+
+  it('muestra la bandeja general y sus estados vacíos', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.general.length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('2026-00001');
+
+    fixture.componentInstance.cambiarVista('editables');
+    expect(fixture.componentInstance.ordenesVisibles).toEqual([]);
+  });
+
+  it('pregunta antes de tomar y permite que otro analista siga visible', async () => {
+    api.obtener.and.returnValue(of({
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1', documentoId: 'd-1',
+      analisis: [{ id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente' }],
+    }));
+    api.tomar.and.returnValue(of({ id: 'as-1', ordenTrabajoId: 'ot-1', usuarioId: 'u-1', nombreAnalista: 'Analista Uno', tomadaEn: '2026-10-19T00:00:00Z' }));
+    fixture.detectChanges();
+    fixture.componentInstance.abrir(orden);
+    expect(fixture.componentInstance.preguntaAsignacion).toBeTrue();
+
+    fixture.componentInstance.responderAsignacion(true);
+    expect(api.tomar).toHaveBeenCalledWith('ot-1');
+    expect(fixture.componentInstance.detalle?.analistasAsignados[0].nombre).toBe('Analista Uno');
+    expect(fixture.componentInstance.general.length).toBe(1);
+  });
+
+  it('presenta un error recuperable cuando falla la consulta', () => {
+    api.listarGeneral.and.returnValue(throwError(() => new Error('red')));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.error).toContain('No se pudieron consultar');
+  });
+});
