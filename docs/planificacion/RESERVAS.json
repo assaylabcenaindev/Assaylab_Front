@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-031",
+      "jira": "GS-24, GS-25",
+      "estado": "COMPLETADA",
+      "agente": "implementacion-bandejas-analista",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261019T0408Z-bandejas-analista",
+      "rol": "IMPLEMENTACION",
+      "alcance": "Bandejas general y personal de analistas, asignación colaborativa no exclusiva, avance, permisos, API y experiencia Angular 20",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "MIGRACIONES", "CONTRATO:ot", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-19T04:07:51Z",
+      "ultima_actividad_utc": "2026-10-19T14:27:00Z",
+      "cerrada_utc": "2026-10-19T14:27:00Z",
+      "nota": "Implementación publicada en BE e371519 y FE 1d28fa0. Formato/build, 42 unitarias, 73 integraciones PostgreSQL, 104 pruebas frontend, CI y recorrido Playwright real aprobados. T-032 conserva captura de resultados y cierre técnico."
+    },
+    {
       "tarea": "T-044",
       "jira": "GS-63",
       "estado": "COMPLETADA",
