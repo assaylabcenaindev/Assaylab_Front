@@ -138,7 +138,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Reversión:** revertir el commit concreto tras inspección, sin reescribir historial ni datos Jira humanos.
 
 ### T-007 — PostgreSQL compartido, identidad persistente y migración portable
-- **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** EN_PROGRESO · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
+- **Jira:** GS-75 (subtarea de GS-3, sin estimación) · **Estado:** COMPLETADA · Complejidad: L · Riesgo: alto · Recursos: `SHARED-BE`, `MIGRACIONES`, `CONTRATO:identidad`, `INFRA`, `CI:BE`.
 - **Resultado:** Supabase utilizado exclusivamente como PostgreSQL temporal de integración; esquema e historial EF portables; roles de propietario, migración y aplicación; Data Protection compartido por entorno; aprovisionamiento único de ADMIN; respaldo y restauración comprobados en PostgreSQL 17 limpio.
 - **Alcance:** backend, persistencia, secretos, herramientas operativas y documentación. **Exclusiones:** Supabase Auth/Storage/Realtime/Data API; VPS productiva; datos reales sin autorización.
 - **Dependencias:** T-001b, T-002, T-004. La rotación de la contraseña de propietario expuesta es una precondición humana para la conexión compartida, no para implementar y probar localmente.
@@ -599,7 +599,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 
 ### T-033 — Motor de fórmulas versionadas
-- **Jira:** GS-64 (subtarea de GS-27, sin estimación) · Sprint 3 · **Estado:** PENDIENTE (T-010; datos de T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
+- **Jira:** GS-64 (subtarea de GS-27, sin estimación) · Sprint 3 · **Estado:** EN_QA (`BE@efa0916 + FE@4d2104c`; validación institucional depende de T-000) · Complejidad: L · Riesgo: alto · Recursos: `MIGRACIONES`
 - **Resultado:** `formula_version` (variables con unidad y tipo, expresión, vigencia, estado); evaluador seguro (sin ejecución de código arbitrario; biblioteca de expresiones con lista blanca de funciones) con precisión decimal; administración de versiones (`FORMULAS_GESTIONAR`); casos de prueba tomados de los 10 informes de referencia.
 - **Requisitos:** REQ-RES-02, REQ-RES-06, REQ-ADM-03.
 - **Alcance:** motor y administración. **Exclusiones:** formulario de captura (T-032).
@@ -612,7 +612,7 @@ Pares compatibles para las dos computadoras (sin recursos exclusivos compartidos
 - **Pruebas:** U, I.
 - **Evidencias:** reporte con los casos de referencia (anonimizados).
 - **Riesgos:** fórmulas reales complejas (curvas, diluciones) → registrar casos no soportados como decisión.
-- **Documentación:** ADR 0002.
+- **Documentación:** ADR 0002 y `docs/evidencias/T-033/README.md`.
 - **Conflictos:** `MIGRACIONES`.
 - **Traspaso:** SHA exacto en `developer`; QA desde checkout temporal o detached.
 

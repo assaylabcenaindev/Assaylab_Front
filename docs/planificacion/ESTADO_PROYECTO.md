@@ -1,25 +1,25 @@
 # Estado del proyecto
 
-> **Estado actualizado el 2026-10-19.** R1 y R2 están cerrados técnicamente; T-030, T-044 y T-031 ya cubren la creación, documento y bandejas colaborativas de la OT. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
+> **Estado actualizado el 2026-10-20.** R1 y R2 están cerrados técnicamente; T-030, T-044 y T-031 cubren la creación, documento y bandejas colaborativas de la OT. T-033 está publicada y en QA final. El frontend conserva Angular 20. Comprobar siempre Jira, CI y `RESERVAS.json` remoto antes de cambiar un estado.
 
 ## 1. Resumen
 
 | Aspecto | Estado |
 |---|---|
-| Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 continúa en QA por la validación externa de Supabase. |
+| Fase | R1 y Sprint 2/R2 cerrados técnicamente; T-007 validada contra Supabase y completada. |
 | Sprint en curso (Jira) | Sprint 2: 12–30 oct 2026 según la línea base; no modificar fechas ni sprint desde la automatización. |
-| Backend | .NET 10 en `e371519`: build/format, 42/42 unitarias y 73/73 integraciones PostgreSQL aprobadas; bandejas, asignaciones y migración T-031 verificadas. |
-| Frontend | Angular 20 en `1d28fa0`: build, seguridad y 104/104 pruebas aprobadas; bandejas recorridas contra la API real. |
-| Jira | GS-14/15/17/18 ya están Finalizadas; GS-19/20 se cierran con la evidencia T-027. GS-75/T-007 conserva el pendiente externo. Fechas, estimaciones y sprints no se modifican. |
-| Reservas activas | T-031 liberó backend, frontend, migraciones y contrato OT; T-007 conserva su pendiente externo sin bloquear Sprint 3. |
+| Backend | .NET 10 en `efa0916`: build/format, 54/54 unitarias y 76/76 integraciones PostgreSQL aprobadas; fórmulas T-033 y OpenAPI verificados. |
+| Frontend | Angular 20 en `4d2104c`: build, seguridad y 111/111 pruebas aprobadas; administración T-033 alineada al contrato. |
+| Jira | GS-14/15/17/18/19/20 ya están Finalizadas; GS-75 se concilia a Finalizada con evidencia Supabase. Fechas, estimaciones y sprints no se modifican. |
+| Reservas activas | T-033 permanece en QA hasta el dictamen independiente sobre los SHA publicados. |
 | Copia de documentación en frontend | Ver §5 |
-| Bloqueos | B-02 insumos de negocio, B-04 dominio/VPS/AWS y rotación de la clave Supabase antes de validar T-007 contra la base compartida. |
+| Bloqueos | B-02 insumos de negocio y B-04 dominio/VPS/AWS; la validación temporal en Supabase ya no está bloqueada. |
 
 ## 2. Trabajo inmediato
 
 | Prioridad | Tarea | Repo | Toma | Condición |
 |---|---|---|---|---|
-| 0 | T-007 (GS-75) Persistencia compartida portable | BE | En QA | Publicada en `3e66aed`; QA independiente verde; falta validar contra Supabase con credencial rotada |
+| 0 | T-007 (GS-75) Persistencia compartida portable | BE | Completada | `BE@2179fbc`; Supabase, ADMIN persistente, readiness, QA independiente y migración portable aprobados |
 | 0 | T-008 (GS-76) Saneamiento UX | FE | Completada | Publicada en `d8acfac`; Angular 20, 70 pruebas, navegador y QA independiente aprobados |
 | 1 | T-002 (GS-2) Identidad | BE/FE | Completada técnicamente | API, recuperación, permisos y cinco roles comprobados |
 | 1 | T-003 (GS-4) Login, guardas y menú | FE | Completada técnicamente | Menús y acceso directo por URL comprobados por rol |
@@ -48,7 +48,7 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-005 | GS-56 (sub. de GS-4) | COMPLETADA | Integrado en frontend `developer` (`dd878c3`), revisión independiente y ejecución remota Calidad frontend 36822209444 correctas |
 | T-005b | GS-73 (sub. de GS-4) | CANCELADA | El usuario confirmó mantener Angular 20; migración de prueba revertida en `d25fa69` |
 | T-006 | GS-72 (tarea de GS-1) | COMPLETADA | Flujo directo en `developer`; 8/8 pruebas de gobierno, 20/20 de planificación, CI `38748788205`/`38748788212`/`38748041632` y conciliación Jira idempotente aprobados. |
-| T-007 | GS-75 (sub. de GS-3) | EN_QA | `BE@3e66aed`; identidad persistente, Data Protection, roles, migración, Docker, restauración y QA independiente `38910649081` aprobados. Supabase real espera rotación de credencial. |
+| T-007 | GS-75 (sub. de GS-3) | COMPLETADA | `BE@2179fbc`; roles, migraciones, permisos, ADMIN persistente, login y readiness en Supabase aprobados; QA independiente `39291529101` y gobierno `39291528739` verdes. |
 | T-008 | GS-76 (sub. de GS-4) | COMPLETADA | `FE@d8acfac`; Angular 20, saneamiento UX, contenedor, 70/70 pruebas, recorrido Playwright y QA independiente `38910643835` aprobados. |
 | T-003 | GS-4 | COMPLETADA_TECNICAMENTE | Restauración, guardas y menú por permisos; Angular 20 y recorrido por cinco roles aprobados. |
 | T-010 | GS-57 (sub. de GS-9) | COMPLETADA_TECNICAMENTE | `PRECIOS_GESTIONAR`, lectura, administración y rechazo `403` comprobados en navegador/HTTP. |
@@ -70,8 +70,8 @@ Estados del plan (protocolo §12). "LISTA" = dependencias satisfechas.
 | T-030 | GS-21, GS-22 | COMPLETADA_TECNICAMENTE | `BE@f6feb69`; creación atómica e idempotente de OT, 41/72 pruebas y QA remota aprobadas. |
 | T-044 | GS-63 (sub. de GS-22) | COMPLETADA_COMO_PROTOTIPO | `BE@7243172`; PDF OT automático, plantilla versionada, hash, permisos y revisión visual. X03 oficial permanece en T-000. |
 | T-031 | GS-24, GS-25 | COMPLETADA_TECNICAMENTE | `BE@e371519` + `FE@1d28fa0`; 42/73/104 pruebas, CI y Playwright real aprobados. |
-| T-033 | GS-64 (sub. de GS-27) | PENDIENTE | T-010; datos X01 |
-| T-032 | GS-26, GS-27 | PENDIENTE | T-031, T-033 |
+| T-033 | GS-64 (sub. de GS-27) | EN_QA | `BE@efa0916 + FE@4d2104c`; 54/76/111 pruebas verdes. Falta dictamen independiente final; fórmulas oficiales siguen en T-000. |
+| T-032 | GS-26, GS-27 | LISTA_TECNICAMENTE | T-031 y motor T-033 publicados; usar datos sintéticos hasta recibir T-000. |
 | T-034 | GS-28, GS-29 | PENDIENTE | R3 |
 | T-040 | GS-30, GS-31 | PENDIENTE | T-032 |
 | T-041 | GS-33, GS-34 | PENDIENTE | T-004 |
