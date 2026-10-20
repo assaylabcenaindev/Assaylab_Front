@@ -29,4 +29,11 @@ describe('Rutas del producto', () => {
     expect((componente as { name: string }).name).toContain('BandejasComponent');
     expect(routes.find((item) => item.path === 'flujo-tecnico')?.redirectTo).toBe('/ordenes-analista');
   });
+
+  it('publica la administración real de fórmulas con el permiso técnico', async () => {
+    const ruta = routes.find((item) => item.path === 'administracion/formulas');
+    expect(ruta?.data?.['permiso']).toBe('FORMULAS_GESTIONAR');
+    const componente = await ruta!.children![0].loadComponent!();
+    expect((componente as { name: string }).name).toContain('FormulasComponent');
+  });
 });

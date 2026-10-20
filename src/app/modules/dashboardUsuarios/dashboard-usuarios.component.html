@@ -29,6 +29,9 @@
       <a class="workflow-step" routerLink="/administracion/plantillas" *ngIf="auth.tienePermiso('PLANTILLAS_GESTIONAR')">
         <i class="pi pi-file-pdf"></i><h3>Plantillas</h3><p>Administrar las versiones de documentos.</p>
       </a>
+      <a class="workflow-step" routerLink="/administracion/formulas" *ngIf="auth.tienePermiso('FORMULAS_GESTIONAR')">
+        <i class="pi pi-calculator"></i><h3>Fórmulas</h3><p>Versionar y comprobar los cálculos de análisis.</p>
+      </a>
     </div>
   </section>
 </main>

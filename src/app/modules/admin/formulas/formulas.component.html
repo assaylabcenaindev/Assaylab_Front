@@ -1,0 +1,74 @@
+<main class="formulas">
+  <header>
+    <div>
+      <p class="eyebrow">Administración técnica</p>
+      <h1>Fórmulas de análisis</h1>
+      <p>Crea versiones inmutables y comprueba su cálculo antes de activarlas.</p>
+    </div>
+    <strong class="prototipo">PROTOTIPO — NO VÁLIDO PARA EMISIÓN</strong>
+  </header>
+
+  <p class="mensaje error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="mensaje aviso" *ngIf="aviso" role="status">{{ aviso }}</p>
+  <p *ngIf="cargando">Cargando análisis…</p>
+
+  <section class="panel" *ngIf="!cargando">
+    <h2>Nueva versión</h2>
+    <form [formGroup]="formulario" (ngSubmit)="crear()">
+      <label>Análisis
+        <select formControlName="analisisId" (change)="seleccionarAnalisis()">
+          <option value="">Selecciona un análisis</option>
+          <option *ngFor="let item of analisis" [value]="item.id">{{ item.codigo }} — {{ item.nombre }}</option>
+        </select>
+      </label>
+      <label>Expresión
+        <input formControlName="expresion" placeholder="(masaFinal - masaInicial) / volumen" autocomplete="off" />
+        <small>Operadores permitidos: +, −, ×, ÷, paréntesis y funciones publicadas por el servidor.</small>
+      </label>
+      <div class="dos-columnas">
+        <label>Unidad del resultado <input formControlName="unidadResultado" /></label>
+        <label>Decimales <input type="number" min="0" max="12" formControlName="escalaResultado" /></label>
+      </div>
+
+      <fieldset formArrayName="variables">
+        <legend>Variables</legend>
+        <div class="variable" *ngFor="let variable of variables.controls; let i = index" [formGroupName]="i">
+          <label>Símbolo <input formControlName="nombre" placeholder="masaInicial" /></label>
+          <label>Nombre visible <input formControlName="etiqueta" placeholder="Masa inicial" /></label>
+          <label>Unidad <input formControlName="unidad" placeholder="g" /></label>
+          <button type="button" class="secundario" (click)="quitarVariable(i)" [disabled]="variables.length === 1">Quitar</button>
+        </div>
+        <button type="button" class="secundario" (click)="agregarVariable()">Agregar variable</button>
+      </fieldset>
+      <button type="submit" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Crear versión' }}</button>
+    </form>
+  </section>
+
+  <section class="panel" *ngIf="formulario.controls.analisisId.value">
+    <h2>Versiones</h2>
+    <p *ngIf="versiones.length === 0">Todavía no existen versiones para este análisis.</p>
+    <article class="version" *ngFor="let version of versiones">
+      <div>
+        <h3>V{{ version.numeroVersion }} <span [class.activa]="version.estado === 'activa'">{{ version.estado }}</span></h3>
+        <code>{{ version.expresion }}</code>
+        <p>{{ version.variables.length }} variables · {{ version.unidadResultado }} · {{ version.escalaResultado }} decimales</p>
+      </div>
+      <div class="acciones">
+        <button type="button" class="secundario" (click)="prepararPrueba(version)">Probar</button>
+        <button type="button" (click)="activar(version)" [disabled]="version.estado === 'activa' || procesandoId === version.id">Activar</button>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel" *ngIf="versionPrueba">
+    <h2>Simulación de V{{ versionPrueba.numeroVersion }}</h2>
+    <p>Esta prueba no guarda resultados de laboratorio.</p>
+    <div class="prueba-grid">
+      <label *ngFor="let variable of versionPrueba.variables">{{ variable.etiqueta }} ({{ variable.unidad }})
+        <input inputmode="decimal" [value]="valoresPrueba[variable.nombre]" (input)="actualizarValor(variable.nombre, $any($event.target).value)" />
+      </label>
+    </div>
+    <button type="button" (click)="probar()" [disabled]="procesandoId === versionPrueba.id">Calcular prueba</button>
+    <output *ngIf="resultadoPrueba">Resultado: <strong>{{ resultadoPrueba }}</strong></output>
+  </section>
+</main>

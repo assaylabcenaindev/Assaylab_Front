@@ -55,4 +55,12 @@ describe('MainLayoutComponent', () => {
     permisos.delete('PLANTILLAS_GESTIONAR');
     expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeFalse();
   });
+
+  it('muestra fórmulas únicamente con FORMULAS_GESTIONAR', () => {
+    permisos.add('FORMULAS_GESTIONAR');
+    const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeTrue();
+    permisos.clear();
+    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeFalse();
+  });
 });
