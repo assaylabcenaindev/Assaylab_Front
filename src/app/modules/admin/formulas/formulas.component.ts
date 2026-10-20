@@ -31,7 +31,7 @@ export class FormulasComponent implements OnInit {
 
   readonly formulario = this.fb.nonNullable.group({
     analisisId: ['', Validators.required],
-    expresion: ['', [Validators.required, Validators.maxLength(1000)]],
+    expresion: ['', [Validators.required, Validators.maxLength(2000)]],
     unidadResultado: ['', [Validators.required, Validators.maxLength(50)]],
     escalaResultado: [4, [Validators.required, Validators.min(0), Validators.max(12)]],
     variables: this.fb.array([this.crearVariable()]),
