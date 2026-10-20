@@ -57,7 +57,7 @@ export class FormulasService {
     return this.http.post<ResultadoPruebaFormula>(`/api/v1/formulas/${id}/probar`, { valores });
   }
 
-  activar(id: string): Observable<FormulaVersionRespuesta> {
-    return this.http.post<FormulaVersionRespuesta>(`/api/v1/formulas/${id}/activar`, {});
+  activar(id: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/formulas/${id}/activar`, {});
   }
 }
