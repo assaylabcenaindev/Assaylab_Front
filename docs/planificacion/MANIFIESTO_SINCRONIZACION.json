@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "09b49ab4fe81e05802140f83f8d55e181b775702"
+    "commit": "7add1089376cf21f51f82d041130cd750043a7ec"
   },
-  "sincronizado_utc": "2026-10-20T18:30:41Z",
+  "sincronizado_utc": "2026-10-21T12:40:27Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261020T1736Z-formulas"
+    "sesion": "EQUIPO-01-20261021T1236Z-cierre-t032"
   },
   "archivos": [
     {
@@ -18,15 +18,15 @@
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
-      "sha256": "1368253ef2a37d58300f1081ca92c3fa88786dbae4ecca282c1313e296e51cfb"
+      "sha256": "d7115e16ca2b17b2a970fbaa1d9edbc91571e34d14685bd37af5d0ffc75c0f19"
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "881afbe951399cb4fd0e16c43fbf683c06400131a35704a4a68d2a5142e55098"
+      "sha256": "0f9f9b01ce2e5ad02ad50400689f35b32cdb7642dde2ff5cd7af467146a34b3a"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "1fef672657b578edd3e279e454d509a649d1748f7418930e9ea7ebb5b5e303c3"
+      "sha256": "b6545f805dd84899cf1dccc9696ba4e37c845c661d4d5f514402636620357795"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -38,11 +38,11 @@
     },
     {
       "ruta": "HISTORICO_TAREAS_Y_APORTES.md",
-      "sha256": "86f949c3a4bd1b3eff38549ba2d4af104486452cb3721d4f47a701a229835d7d"
+      "sha256": "fa4568ba701e5b12e92bdb699078f6d606d9f9d2e0c9310938b46ba6a41f35dd"
     },
     {
       "ruta": "INVENTARIO_FUENTES.md",
-      "sha256": "3e5785cb9881725adaccd650405b381b1c0f6d88f23ca35a04b66fb8c08e1bd3"
+      "sha256": "9dcf623289525f4f6ccbd3abcd99d8f6c8b8b1f04228d79c0ee45b03c52658be"
     },
     {
       "ruta": "PLAN_MAESTRO_IMPLEMENTACION.md",
@@ -74,11 +74,11 @@
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
-      "sha256": "ea77f56e0bd86919f64d2bb3c168d0e24ec30b3bea75d025d643ce6f57191b3b"
+      "sha256": "6af3a19a7b6471216afe7dc7d9a7a9fc29895a7e2638c1a3a97e8847f95b0f4a"
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "c53e1373822221bbd430a5648a115f2f294af8f8593ac845d9a4daa65bf0c59e"
+      "sha256": "7bbc62e703420f717f1b861813ebdb824c7c70e569551bc2a5fe3d222eef2438"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -86,11 +86,11 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "0a7fc01962d62bb061068f0cd409e98b9743f35249cd7451db4d10289d7ee4da"
+      "sha256": "c0d323f5fa8f82b02118b37360eac96d9fe799509a990cd65602cc0fc2fa5b0b"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
-      "sha256": "809ae16400d3a5b6942012ac016f7b7df01ad3b5e75b11e46012433a297f639f"
+      "sha256": "afcf17a995c352463810ffe200c47e4770d958a775d34c8435dc12402e4ad063"
     },
     {
       "ruta": "herramientas/README.md",
