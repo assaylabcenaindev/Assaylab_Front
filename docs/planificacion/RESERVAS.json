@@ -3,6 +3,23 @@
   "descripcion": "Registro autoritativo de reservas. Solo es válido en origin/developer de Assaylab_Back. Procedimiento: PROTOCOLO_MULTIAGENTE.md §5.",
   "reservas": [
     {
+      "tarea": "T-034",
+      "jira": "GS-28, GS-29",
+      "estado": "COMPLETADA",
+      "agente": "qa-mvp3",
+      "equipo": "EQUIPO-01",
+      "sesion": "EQUIPO-01-20261021T1241Z-qa-r3",
+      "rol": "QA",
+      "alcance": "Regresion R1-R2 y recorrido R3 desde pago hasta resultados directos y calculados con dos analistas",
+      "repos": ["BE", "FE"],
+      "recursos": ["REPO:BE", "REPO:FE", "CI:BE", "CI:FE"],
+      "rama": "developer",
+      "creada_utc": "2026-10-21T12:41:46Z",
+      "ultima_actividad_utc": "2026-10-21T19:22:50Z",
+      "cerrada_utc": "2026-10-21T19:22:50Z",
+      "nota": "Completada en BE@9095a46 + FE@5206d7c con 57/77/115 pruebas, CI independiente y Docker + Playwright con dos analistas hasta 100 %. Tres defectos fueron corregidos y reprobados. Recursos liberados; T-040 queda habilitada."
+    },
+    {
       "tarea": "T-032",
       "jira": "GS-26, GS-27",
       "estado": "COMPLETADA",

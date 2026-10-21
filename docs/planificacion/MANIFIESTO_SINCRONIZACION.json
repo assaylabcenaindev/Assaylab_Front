@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "7add1089376cf21f51f82d041130cd750043a7ec"
+    "commit": "f9e94be4cf61389d66dbd3428262e2de4287b06c"
   },
-  "sincronizado_utc": "2026-10-21T12:40:27Z",
+  "sincronizado_utc": "2026-10-21T19:29:33Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261021T1236Z-cierre-t032"
+    "sesion": "EQUIPO-01-20261021T1241Z-qa-r3"
   },
   "archivos": [
     {
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "0f9f9b01ce2e5ad02ad50400689f35b32cdb7642dde2ff5cd7af467146a34b3a"
+      "sha256": "cd13d14970925c09907a97fa3d6f206f39fe5e6ccc72bdcefbf138e1546fd195"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "b6545f805dd84899cf1dccc9696ba4e37c845c661d4d5f514402636620357795"
+      "sha256": "7042709beaded58e4b00428a2b56ee8c688945c630d1a661f1526a8a48f46599"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -70,7 +70,7 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "fcc7671d22f88d5752646759f549ee4b6a5ab45902c8c47c11f8ab3135a09183"
+      "sha256": "749247fbc8ed8d51eef68692386865cf7ab2fba418ad5ddfbfe6d0b7bbaf2e67"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
@@ -78,19 +78,19 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "7bbc62e703420f717f1b861813ebdb824c7c70e569551bc2a5fe3d222eef2438"
+      "sha256": "dd7144177354081650a10975500ec2f546864b69483ac1919f74f6d289309bf7"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "12297753070b09999ab80a9a4de165cf465c90a08668768d54fdc72c583533b9"
+      "sha256": "1615085060071c54a7c0b05683ff440392b490fdbcd13028e5eb6eddd236877e"
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "c0d323f5fa8f82b02118b37360eac96d9fe799509a990cd65602cc0fc2fa5b0b"
+      "sha256": "512320a0507953b938e8da7155989d66725cfbdbc869d9e338c5d9f84c7110a0"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
-      "sha256": "afcf17a995c352463810ffe200c47e4770d958a775d34c8435dc12402e4ad063"
+      "sha256": "d137a8f284f5d93c0fe052a500c1497193a0ecf15772bfbae85e59e07987006a"
     },
     {
       "ruta": "herramientas/README.md",
