@@ -118,6 +118,11 @@
             <small>{{ analisis.metodoNorma || 'Método no especificado' }}<ng-container *ngIf="analisis.unidad"> · {{ analisis.unidad }}</ng-container></small>
           </div>
           <span class="state">{{ analisis.estado }}</span>
+          <a
+            *ngIf="estaAsignado(orden) && analisis.estado !== 'Completado'"
+            class="result-link"
+            [routerLink]="['/registro-resultados', orden.id, analisis.id]"
+          >{{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : 'Continuar' }}</a>
         </div>
       </section>
     </ng-container>

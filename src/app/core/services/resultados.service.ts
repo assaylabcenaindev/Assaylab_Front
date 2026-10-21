@@ -1,0 +1,42 @@
+import { HttpClient, HttpResponse } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map } from 'rxjs';
+import { FormularioResultado, FormularioResultadoConEtag } from '../models/resultado.model';
+
+@Injectable({ providedIn: 'root' })
+export class ResultadosService {
+  private readonly http = inject(HttpClient);
+
+  obtener(ordenId: string, otAnalisisId: string): Observable<FormularioResultadoConEtag> {
+    return this.http.get<FormularioResultado>(
+      `/api/v1/ot/${encodeURIComponent(ordenId)}/analisis/${encodeURIComponent(otAnalisisId)}/formulario`,
+      { observe: 'response' },
+    ).pipe(map((respuesta) => this.mapear(respuesta)));
+  }
+
+  guardar(
+    resultadoId: string,
+    valores: Record<string, string>,
+    etag: string,
+    formulaVersionId?: string,
+  ): Observable<FormularioResultadoConEtag> {
+    return this.http.put<FormularioResultado>(
+      `/api/v1/resultados/${encodeURIComponent(resultadoId)}`,
+      { formulaVersionId: formulaVersionId ?? null, valores },
+      { observe: 'response', headers: { 'If-Match': etag } },
+    ).pipe(map((respuesta) => this.mapear(respuesta)));
+  }
+
+  completar(ordenId: string, otAnalisisId: string, etag: string): Observable<FormularioResultadoConEtag> {
+    return this.http.post<FormularioResultado>(
+      `/api/v1/ot/${encodeURIComponent(ordenId)}/analisis/${encodeURIComponent(otAnalisisId)}/completar`,
+      {},
+      { observe: 'response', headers: { 'If-Match': etag } },
+    ).pipe(map((respuesta) => this.mapear(respuesta)));
+  }
+
+  private mapear(respuesta: HttpResponse<FormularioResultado>): FormularioResultadoConEtag {
+    if (!respuesta.body) throw new Error('La API no devolvió el formulario de resultados.');
+    return { formulario: respuesta.body, etag: respuesta.headers.get('ETag') ?? '' };
+  }
+}

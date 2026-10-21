@@ -1,0 +1,62 @@
+<main class="results-page">
+  <a routerLink="/ordenes-analista" class="back-link">← Volver a órdenes</a>
+
+  <div class="loading" *ngIf="cargando">Cargando formulario…</div>
+  <div class="message error" *ngIf="error" role="alert">
+    <span>{{ error }}</span>
+    <button type="button" *ngIf="conflicto" (click)="cargar()">Recargar valores</button>
+  </div>
+  <p class="message success" *ngIf="aviso">{{ aviso }}</p>
+
+  <ng-container *ngIf="formulario as f">
+    <header class="results-header">
+      <div>
+        <p class="eyebrow">{{ f.numeroOrden }} · {{ f.muestra.nombre }}</p>
+        <h1>{{ f.analisis.codigo }} · {{ f.analisis.descripcion }}</h1>
+        <p>{{ f.analisis.metodoNorma || 'Método no especificado' }}</p>
+      </div>
+      <span class="state">{{ f.estado }}</span>
+    </header>
+
+    <aside class="prototype" *ngIf="f.formula?.esPrototipo">
+      <strong>PROTOTIPO — NO VÁLIDO PARA EMISIÓN</strong>
+      Esta fórmula usa datos sintéticos mientras el laboratorio valida sus reglas oficiales.
+    </aside>
+
+    <section class="form-panel">
+      <h2>{{ f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis' }}</h2>
+      <p>Los valores se guardan como texto y el cálculo se realiza únicamente en el servidor.</p>
+
+      <div class="fields-grid">
+        <label *ngFor="let campo of f.campos; trackBy: identificar">
+          <span>{{ campo.etiqueta }} <b *ngIf="campo.requerido">*</b></span>
+          <input
+            [type]="campo.tipo === 'texto' ? 'text' : 'text'"
+            inputmode="decimal"
+            [disabled]="f.estado === 'completado'"
+            [(ngModel)]="valores[campo.clave]"
+            [name]="campo.clave"
+            [placeholder]="campo.tipo === 'texto' ? 'Ingrese el resultado' : 'Ej. 0.100'"
+          />
+          <small>{{ campo.unidad || campo.tipo }}</small>
+        </label>
+      </div>
+
+      <div class="calculated" *ngIf="f.resultadoCalculado as calculado">
+        <span>Resultado calculado por el servidor</span>
+        <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
+      </div>
+
+      <p class="last-edit" *ngIf="f.editadoPor">Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | date:'medium' }}</p>
+
+      <footer class="actions" *ngIf="f.estado !== 'completado'">
+        <button type="button" class="secondary" (click)="guardar()" [disabled]="guardando || completando || conflicto">
+          {{ guardando ? 'Guardando…' : 'Guardar avance' }}
+        </button>
+        <button type="button" class="primary" (click)="completar()" [disabled]="faltanRequeridos || guardando || completando || conflicto">
+          {{ completando ? 'Completando…' : 'Completar análisis' }}
+        </button>
+      </footer>
+    </section>
+  </ng-container>
+</main>

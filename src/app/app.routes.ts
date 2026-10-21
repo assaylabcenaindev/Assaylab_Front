@@ -133,10 +133,20 @@ export const routes: Routes = [
     }],
   },
   { path: 'flujo-tecnico', redirectTo: '/ordenes-analista', pathMatch: 'full' },
+  {
+    path: 'registro-resultados/:ordenId/:otAnalisisId',
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('RESULTADO_REGISTRAR')],
+    data: { permiso: 'RESULTADO_REGISTRAR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{
+      path: '',
+      loadComponent: () => import('./modules/resultados/resultados.component').then((m) => m.ResultadosComponent),
+    }],
+  },
+  { path: 'registro-resultados', redirectTo: '/ordenes-analista', pathMatch: 'full' },
   ...([
     ['confirmacion-pago', 'PAGO_REGISTRAR'],
     ['pago-orden', 'PAGO_REGISTRAR'],
-    ['registro-resultados', 'RESULTADO_REGISTRAR'],
     ['autorizacion-informe', 'INFORME_FIRMAR'],
     ['correcciones-tecnicas', 'RESULTADO_REGISTRAR'],
     ['informe-final', 'INFORME_FIRMAR'],

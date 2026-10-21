@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type EstadoFormula = 'borrador' | 'activa' | 'retirada';
-export type TipoVariableFormula = 'decimal';
+export type TipoVariableFormula = 'decimal' | 'entero';
 
 export interface VariableFormula {
   nombre: string;

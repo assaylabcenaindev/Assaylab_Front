@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { OrdenTrabajoBandeja, OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -10,7 +11,7 @@ type VistaBandeja = 'general' | 'editables' | 'completadas';
 @Component({
   selector: 'app-bandejas',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './bandejas.component.html',
   styleUrl: './bandejas.component.css',
 })
@@ -124,5 +125,10 @@ export class BandejasComponent implements OnInit {
     return orden.analistasAsignados.length
       ? orden.analistasAsignados.map((item) => item.nombre).join(', ')
       : 'Disponible';
+  }
+
+  estaAsignado(orden: OrdenTrabajoDetalle): boolean {
+    const usuarioId = this.auth.getCurrentUser()?.id;
+    return !!usuarioId && orden.analistasAsignados.some((item) => item.usuarioId === usuarioId);
   }
 }
