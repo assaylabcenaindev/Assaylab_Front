@@ -70,6 +70,7 @@ describe('ResultadosComponent', () => {
     fixture.componentInstance.valores['masa'] = '0.100';
     expect(fixture.componentInstance.faltanRequeridos).toBeFalse();
     expect(fixture.componentInstance.estadoLegible('enProceso')).toBe('En proceso');
+    expect(fixture.componentInstance.estadoLegible('EnviadaAInforme')).toBe('Enviada a informe');
   });
 
   it('no sobrescribe después de un conflicto 412', () => {
@@ -103,5 +104,18 @@ describe('ResultadosComponent', () => {
     fixture.componentInstance.corregir();
     expect(api.corregir).toHaveBeenCalledWith('r-1', 'Lectura verificada', { masa: '1.10' }, '"2"');
     expect(fixture.componentInstance.formulario?.correcciones.length).toBe(1);
+  });
+
+  it('reconoce Completado de la API y ofrece corregir en lugar de completar otra vez', async () => {
+    api.obtener.and.returnValue(of({
+      formulario: { ...formulario, estado: 'Completado' },
+      etag: '"2"',
+    }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.resultadoCompletado).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Corregir resultado');
+    expect(fixture.nativeElement.textContent).not.toContain('Completar análisis');
   });
 });

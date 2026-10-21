@@ -44,6 +44,10 @@ export class ResultadosComponent implements OnInit {
     );
   }
 
+  get resultadoCompletado(): boolean {
+    return this.formulario?.estado.trim().toLocaleLowerCase() === 'completado';
+  }
+
   cargar(): void {
     if (!this.ordenId || !this.otAnalisisId) {
       this.cargando = false;
@@ -144,6 +148,7 @@ export class ResultadosComponent implements OnInit {
 
   estadoLegible(estado: string): string {
     return estado
+      .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
       .replace(/([a-z])([A-Z])/g, '$1 $2')
       .replaceAll('_', ' ')
       .toLowerCase()

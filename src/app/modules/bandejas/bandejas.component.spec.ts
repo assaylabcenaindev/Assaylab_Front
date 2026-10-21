@@ -67,6 +67,7 @@ describe('BandejasComponent', () => {
   it('presenta los estados técnicos como texto legible', () => {
     expect(fixture.componentInstance.estadoLegible('EnProceso')).toBe('En proceso');
     expect(fixture.componentInstance.estadoLegible('ENVIADA_A_INFORME')).toBe('Enviada a informe');
+    expect(fixture.componentInstance.estadoLegible('EnviadaAInforme')).toBe('Enviada a informe');
   });
 
   it('cierra una orden completada y actualiza las bandejas', () => {

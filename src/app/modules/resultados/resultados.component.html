@@ -35,7 +35,7 @@
           <input
             [type]="campo.tipo === 'texto' ? 'text' : 'text'"
             inputmode="decimal"
-            [disabled]="f.estado === 'completado' && !modoCorreccion"
+            [disabled]="resultadoCompletado && !modoCorreccion"
             [(ngModel)]="valores[campo.clave]"
             [name]="campo.clave"
             [placeholder]="campo.tipo === 'texto' ? 'Ingrese el resultado' : 'Ej. 0.100'"
@@ -76,7 +76,7 @@
         </div>
       </section>
 
-      <footer class="actions" *ngIf="f.estado !== 'completado'">
+      <footer class="actions" *ngIf="!resultadoCompletado">
         <button
           type="button"
           class="secondary"
@@ -95,7 +95,7 @@
         </button>
       </footer>
 
-      <footer class="actions" *ngIf="f.estado === 'completado' && !modoCorreccion">
+      <footer class="actions" *ngIf="resultadoCompletado && !modoCorreccion">
         <button type="button" class="primary" (click)="iniciarCorreccion()">Corregir resultado</button>
       </footer>
     </section>
