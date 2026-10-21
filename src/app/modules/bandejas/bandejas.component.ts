@@ -28,6 +28,7 @@ export class BandejasComponent implements OnInit {
   cargando = false;
   cargandoDetalle = false;
   tomando = false;
+  cerrando = false;
   preguntaAsignacion = false;
   error = '';
   aviso = '';
@@ -130,6 +131,33 @@ export class BandejasComponent implements OnInit {
   estaAsignado(orden: OrdenTrabajoDetalle): boolean {
     const usuarioId = this.auth.getCurrentUser()?.id;
     return !!usuarioId && orden.analistasAsignados.some((item) => item.usuarioId === usuarioId);
+  }
+
+  puedeCerrar(orden: OrdenTrabajoDetalle): boolean {
+    return orden.estado === 'Completada'
+      && this.estaAsignado(orden)
+      && this.auth.tienePermiso('OT_CERRAR');
+  }
+
+  enviarAInforme(): void {
+    if (!this.detalle || !this.puedeCerrar(this.detalle) || this.cerrando) return;
+    this.cerrando = true;
+    this.error = '';
+    this.api.enviarAInforme(this.detalle.id).subscribe({
+      next: (detalle) => {
+        this.detalle = detalle;
+        this.cerrando = false;
+        this.aviso = `${detalle.numeroOrden} quedó lista para elaborar el informe.`;
+        this.cargar();
+      },
+      error: (respuesta) => {
+        this.cerrando = false;
+        this.error = respuesta.status === 409
+          ? 'La orden todavía conserva análisis pendientes.'
+          : 'No se pudo cerrar técnicamente la orden.';
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   estadoLegible(estado: string): string {

@@ -10,6 +10,17 @@ export interface CampoResultado {
   requerido: boolean;
 }
 
+export interface CorreccionResultado {
+  id: string;
+  motivo: string;
+  corregidoPor: { id: string; nombre: string };
+  corregidoEn: string;
+  valoresAnteriores: Record<string, string | null>;
+  valoresNuevos: Record<string, string | null>;
+  valorCalculadoAnterior?: string | null;
+  valorCalculadoNuevo?: string | null;
+}
+
 export interface FormularioResultado {
   resultadoId: string;
   ordenTrabajoId: string;
@@ -30,6 +41,7 @@ export interface FormularioResultado {
   resultadoCalculado?: { valor: string; unidad: string } | null;
   editadoPor?: { id: string; nombre: string } | null;
   editadoEn?: string | null;
+  correcciones: CorreccionResultado[];
 }
 
 export interface FormularioResultadoConEtag {

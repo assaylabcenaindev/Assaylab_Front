@@ -35,6 +35,19 @@ export class ResultadosService {
     ).pipe(map((respuesta) => this.mapear(respuesta)));
   }
 
+  corregir(
+    resultadoId: string,
+    motivo: string,
+    valores: Record<string, string>,
+    etag: string,
+  ): Observable<FormularioResultadoConEtag> {
+    return this.http.post<FormularioResultado>(
+      `/api/v1/resultados/${encodeURIComponent(resultadoId)}/correcciones`,
+      { motivo, valores },
+      { observe: 'response', headers: { 'If-Match': etag } },
+    ).pipe(map((respuesta) => this.mapear(respuesta)));
+  }
+
   private mapear(respuesta: HttpResponse<FormularioResultado>): FormularioResultadoConEtag {
     if (!respuesta.body) throw new Error('La API no devolvió el formulario de resultados.');
     return { formulario: respuesta.body, etag: respuesta.headers.get('ETag') ?? '' };

@@ -38,6 +38,8 @@ export interface OrdenTrabajoDetalle {
   prioridad: string;
   documentoId?: string;
   creadaEn: string;
+  enviadaAInformePorId?: string | null;
+  enviadaAInformeEn?: string | null;
   avancePorcentaje: number;
   analistasAsignados: AnalistaAsignado[];
   analisis: OrdenTrabajoAnalisis[];

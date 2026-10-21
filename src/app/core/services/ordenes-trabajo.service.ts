@@ -30,4 +30,11 @@ export class OrdenesTrabajoService {
   tomar(id: string): Observable<AsignacionOrdenTrabajo> {
     return this.http.post<AsignacionOrdenTrabajo>(`/api/v1/ot/${encodeURIComponent(id)}/tomar`, {});
   }
+
+  enviarAInforme(id: string): Observable<OrdenTrabajoDetalle> {
+    return this.http.post<OrdenTrabajoDetalle>(
+      `/api/v1/ot/${encodeURIComponent(id)}/enviar-a-informe`,
+      {},
+    );
+  }
 }

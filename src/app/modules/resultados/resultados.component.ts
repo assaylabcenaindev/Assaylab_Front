@@ -25,6 +25,9 @@ export class ResultadosComponent implements OnInit {
   cargando = true;
   guardando = false;
   completando = false;
+  corrigiendo = false;
+  modoCorreccion = false;
+  motivoCorreccion = '';
   conflicto = false;
   error = '';
   aviso = '';
@@ -98,6 +101,43 @@ export class ResultadosComponent implements OnInit {
     });
   }
 
+  iniciarCorreccion(): void {
+    this.modoCorreccion = true;
+    this.motivoCorreccion = '';
+    this.error = '';
+    this.aviso = '';
+  }
+
+  cancelarCorreccion(): void {
+    this.modoCorreccion = false;
+    this.motivoCorreccion = '';
+    if (this.formulario) this.actualizar(this.formulario, this.etag);
+  }
+
+  corregir(): void {
+    if (!this.formulario || this.corrigiendo || this.faltanRequeridos || !this.etag
+      || !this.motivoCorreccion.trim()) return;
+    this.corrigiendo = true;
+    this.error = '';
+    this.aviso = '';
+    this.api.corregir(
+      this.formulario.resultadoId,
+      this.motivoCorreccion.trim(),
+      this.valores,
+      this.etag,
+    ).subscribe({
+      next: ({ formulario, etag }) => {
+        this.actualizar(formulario, etag);
+        this.corrigiendo = false;
+        this.modoCorreccion = false;
+        this.motivoCorreccion = '';
+        this.aviso = 'Corrección registrada con trazabilidad.';
+        this.cdr.markForCheck();
+      },
+      error: (respuesta) => this.manejarError(respuesta),
+    });
+  }
+
   identificar(_: number, campo: { clave: string }): string {
     return campo.clave;
   }
@@ -124,6 +164,7 @@ export class ResultadosComponent implements OnInit {
   private manejarError(respuesta: { status?: number }): void {
     this.guardando = false;
     this.completando = false;
+    this.corrigiendo = false;
     this.conflicto = respuesta.status === 412;
     this.error = this.conflicto
       ? 'Otra persona guardó cambios. Recarga los valores vigentes antes de continuar.'

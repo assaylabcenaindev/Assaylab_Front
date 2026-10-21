@@ -35,7 +35,7 @@
           <input
             [type]="campo.tipo === 'texto' ? 'text' : 'text'"
             inputmode="decimal"
-            [disabled]="f.estado === 'completado'"
+            [disabled]="f.estado === 'completado' && !modoCorreccion"
             [(ngModel)]="valores[campo.clave]"
             [name]="campo.clave"
             [placeholder]="campo.tipo === 'texto' ? 'Ingrese el resultado' : 'Ej. 0.100'"
@@ -52,6 +52,29 @@
       <p class="last-edit" *ngIf="f.editadoPor">
         Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | date: 'medium' }}
       </p>
+
+      <section class="correction-form" *ngIf="modoCorreccion">
+        <label>
+          <span>Motivo de la corrección <b>*</b></span>
+          <textarea
+            name="motivoCorreccion"
+            rows="3"
+            maxlength="1000"
+            [(ngModel)]="motivoCorreccion"
+            placeholder="Explica qué se verificó y por qué cambia el resultado"
+          ></textarea>
+        </label>
+        <p>El sistema conservará los valores anteriores, los nuevos, el usuario y la fecha.</p>
+        <div class="actions">
+          <button type="button" class="secondary" (click)="cancelarCorreccion()" [disabled]="corrigiendo">Cancelar</button>
+          <button
+            type="button"
+            class="primary"
+            (click)="corregir()"
+            [disabled]="corrigiendo || faltanRequeridos || !motivoCorreccion.trim() || conflicto"
+          >{{ corrigiendo ? 'Registrando…' : 'Registrar corrección' }}</button>
+        </div>
+      </section>
 
       <footer class="actions" *ngIf="f.estado !== 'completado'">
         <button
@@ -71,6 +94,27 @@
           {{ completando ? 'Completando…' : 'Completar análisis' }}
         </button>
       </footer>
+
+      <footer class="actions" *ngIf="f.estado === 'completado' && !modoCorreccion">
+        <button type="button" class="primary" (click)="iniciarCorreccion()">Corregir resultado</button>
+      </footer>
+    </section>
+
+
+    <section class="history-panel" *ngIf="f.correcciones.length">
+      <h2>Historial de correcciones</h2>
+      <article *ngFor="let correccion of f.correcciones">
+        <div>
+          <strong>{{ correccion.motivo }}</strong>
+          <span>{{ correccion.corregidoPor.nombre }} · {{ correccion.corregidoEn | date: 'medium' }}</span>
+        </div>
+        <dl>
+          <ng-container *ngFor="let campo of f.campos">
+            <dt>{{ campo.etiqueta }}</dt>
+            <dd>{{ correccion.valoresAnteriores[campo.clave] }} → {{ correccion.valoresNuevos[campo.clave] }}</dd>
+          </ng-container>
+        </dl>
+      </article>
     </section>
   </ng-container>
 </main>

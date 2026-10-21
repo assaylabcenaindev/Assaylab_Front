@@ -34,6 +34,7 @@ describe('ResultadosComponent', () => {
         requerido: true,
       },
     ],
+    correcciones: [],
   };
 
   beforeEach(() => {
@@ -41,6 +42,7 @@ describe('ResultadosComponent', () => {
       'obtener',
       'guardar',
       'completar',
+      'corregir',
     ]);
     api.obtener.and.returnValue(of({ formulario, etag: '"1"' }));
     TestBed.configureTestingModule({
@@ -77,5 +79,29 @@ describe('ResultadosComponent', () => {
     fixture.componentInstance.guardar();
     expect(fixture.componentInstance.conflicto).toBeTrue();
     expect(fixture.componentInstance.error).toContain('Otra persona');
+  });
+
+  it('exige motivo y registra una corrección sobre un resultado completado', () => {
+    const completado = { ...formulario, estado: 'completado', campos: [{ ...formulario.campos[0], valor: '1.00' }] };
+    api.obtener.and.returnValue(of({ formulario: completado, etag: '"2"' }));
+    api.corregir.and.returnValue(of({
+      formulario: {
+        ...completado,
+        campos: [{ ...completado.campos[0], valor: '1.10' }],
+        correcciones: [{
+          id: 'c-1', motivo: 'Lectura verificada',
+          corregidoPor: { id: 'u-1', nombre: 'Analista' }, corregidoEn: '2026-10-21T00:00:00Z',
+          valoresAnteriores: { masa: '1.00' }, valoresNuevos: { masa: '1.10' },
+        }],
+      },
+      etag: '"3"',
+    }));
+    fixture.detectChanges();
+    fixture.componentInstance.iniciarCorreccion();
+    fixture.componentInstance.valores['masa'] = '1.10';
+    fixture.componentInstance.motivoCorreccion = 'Lectura verificada';
+    fixture.componentInstance.corregir();
+    expect(api.corregir).toHaveBeenCalledWith('r-1', 'Lectura verificada', { masa: '1.10' }, '"2"');
+    expect(fixture.componentInstance.formulario?.correcciones.length).toBe(1);
   });
 });

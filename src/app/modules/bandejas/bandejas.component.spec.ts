@@ -15,7 +15,7 @@ describe('BandejasComponent', () => {
   };
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar']);
+    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar', 'enviarAInforme']);
     api.listarGeneral.and.returnValue(of([orden]));
     api.listarPersonal.and.returnValue(of([]));
     TestBed.configureTestingModule({
@@ -23,7 +23,10 @@ describe('BandejasComponent', () => {
       providers: [
         provideZonelessChangeDetection(),
         { provide: OrdenesTrabajoService, useValue: api },
-        { provide: AuthService, useValue: { getCurrentUser: () => ({ id: 'u-1' }) } },
+        { provide: AuthService, useValue: {
+          getCurrentUser: () => ({ id: 'u-1' }),
+          tienePermiso: (permiso: string) => permiso === 'OT_CERRAR',
+        } },
       ],
     });
     fixture = TestBed.createComponent(BandejasComponent);
@@ -64,5 +67,22 @@ describe('BandejasComponent', () => {
   it('presenta los estados técnicos como texto legible', () => {
     expect(fixture.componentInstance.estadoLegible('EnProceso')).toBe('En proceso');
     expect(fixture.componentInstance.estadoLegible('ENVIADA_A_INFORME')).toBe('Enviada a informe');
+  });
+
+  it('cierra una orden completada y actualiza las bandejas', () => {
+    const completada = {
+      ...orden, estado: 'Completada', avancePorcentaje: 100, analisisCompletados: 1,
+      solicitudId: 's-1', cotizacionId: 'c-1', analistasAsignados: [
+        { usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' },
+      ],
+      analisis: [{ id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Completado' }],
+    };
+    api.enviarAInforme.and.returnValue(of({ ...completada, estado: 'EnviadaAInforme' }));
+    fixture.detectChanges();
+    fixture.componentInstance.detalle = completada;
+    expect(fixture.componentInstance.puedeCerrar(completada)).toBeTrue();
+    fixture.componentInstance.enviarAInforme();
+    expect(api.enviarAInforme).toHaveBeenCalledWith('ot-1');
+    expect(fixture.componentInstance.detalle?.estado).toBe('EnviadaAInforme');
   });
 });

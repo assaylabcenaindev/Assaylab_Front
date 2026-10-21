@@ -29,5 +29,10 @@ describe('OrdenesTrabajoService', () => {
     const tomar = http.expectOne('/api/v1/ot/ot-1/tomar');
     expect(tomar.request.method).toBe('POST');
     tomar.flush({ id: 'a-1', ordenTrabajoId: 'ot-1', usuarioId: 'u-1', nombreAnalista: 'Ana', tomadaEn: '2026-10-19T00:00:00Z' });
+
+    servicio.enviarAInforme('ot-1').subscribe((orden) => expect(orden.estado).toBe('EnviadaAInforme'));
+    const cerrar = http.expectOne('/api/v1/ot/ot-1/enviar-a-informe');
+    expect(cerrar.request.method).toBe('POST');
+    cerrar.flush({ id: 'ot-1', estado: 'EnviadaAInforme', analistasAsignados: [], analisis: [] });
   });
 });

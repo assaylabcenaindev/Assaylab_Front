@@ -119,12 +119,22 @@
           </div>
           <span class="state">{{ estadoLegible(analisis.estado) }}</span>
           <a
-            *ngIf="estaAsignado(orden) && analisis.estado !== 'Completado'"
+            *ngIf="estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'"
             class="result-link"
             [routerLink]="['/registro-resultados', orden.id, analisis.id]"
-          >{{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : 'Continuar' }}</a>
+          >{{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : analisis.estado === 'Completado' ? 'Ver o corregir' : 'Continuar' }}</a>
         </div>
       </section>
+
+      <footer class="close-actions" *ngIf="puedeCerrar(orden)">
+        <div>
+          <strong>Todos los análisis están completados.</strong>
+          <span>Al continuar, la orden saldrá de la bandeja general y quedará disponible para elaborar el informe.</span>
+        </div>
+        <button type="button" class="primary-button" (click)="enviarAInforme()" [disabled]="cerrando">
+          {{ cerrando ? 'Cerrando…' : 'Enviar a informe' }}
+        </button>
+      </footer>
     </ng-container>
   </section>
 </div>

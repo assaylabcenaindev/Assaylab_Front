@@ -24,4 +24,14 @@ describe('ResultadosService', () => {
     expect(solicitud.request.body).toEqual({ formulaVersionId: 'f-1', valores: { masa: '0.100' } });
     solicitud.flush({ resultadoId: 'r-1', campos: [] }, { headers: { ETag: '"8"' } });
   });
+
+  it('envía una corrección con motivo y control de concurrencia', () => {
+    servicio.corregir('r-1', 'Lectura verificada', { valor: '10.80' }, '"8"')
+      .subscribe((respuesta) => expect(respuesta.etag).toBe('"9"'));
+    const solicitud = http.expectOne('/api/v1/resultados/r-1/correcciones');
+    expect(solicitud.request.method).toBe('POST');
+    expect(solicitud.request.headers.get('If-Match')).toBe('"8"');
+    expect(solicitud.request.body).toEqual({ motivo: 'Lectura verificada', valores: { valor: '10.80' } });
+    solicitud.flush({ resultadoId: 'r-1', campos: [], correcciones: [] }, { headers: { ETag: '"9"' } });
+  });
 });
