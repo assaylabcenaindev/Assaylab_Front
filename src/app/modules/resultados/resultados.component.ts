@@ -36,7 +36,9 @@ export class ResultadosComponent implements OnInit {
   }
 
   get faltanRequeridos(): boolean {
-    return !!this.formulario?.campos.some((campo) => campo.requerido && !this.valores[campo.clave]?.trim());
+    return !!this.formulario?.campos.some(
+      (campo) => campo.requerido && !this.valores[campo.clave]?.trim(),
+    );
   }
 
   cargar(): void {
@@ -51,11 +53,12 @@ export class ResultadosComponent implements OnInit {
       next: ({ formulario, etag }) => this.actualizar(formulario, etag),
       error: (respuesta) => {
         this.cargando = false;
-        this.error = respuesta.status === 403
-          ? 'Debes estar asignado a esta orden para registrar resultados.'
-          : respuesta.status === 409
-            ? 'Este análisis aún no tiene una fórmula activa disponible.'
-            : 'No se pudo cargar el formulario de resultados.';
+        this.error =
+          respuesta.status === 403
+            ? 'Debes estar asignado a esta orden para registrar resultados.'
+            : respuesta.status === 409
+              ? 'Este análisis aún no tiene una fórmula activa disponible.'
+              : 'No se pudo cargar el formulario de resultados.';
         this.cdr.markForCheck();
       },
     });
@@ -67,15 +70,17 @@ export class ResultadosComponent implements OnInit {
     this.error = '';
     this.aviso = '';
     this.conflicto = false;
-    this.api.guardar(this.formulario.resultadoId, this.valores, this.etag, this.formulario.formula?.id).subscribe({
-      next: ({ formulario, etag }) => {
-        this.actualizar(formulario, etag);
-        this.guardando = false;
-        this.aviso = 'Avance guardado.';
-        this.cdr.markForCheck();
-      },
-      error: (respuesta) => this.manejarError(respuesta),
-    });
+    this.api
+      .guardar(this.formulario.resultadoId, this.valores, this.etag, this.formulario.formula?.id)
+      .subscribe({
+        next: ({ formulario, etag }) => {
+          this.actualizar(formulario, etag);
+          this.guardando = false;
+          this.aviso = 'Avance guardado.';
+          this.cdr.markForCheck();
+        },
+        error: (respuesta) => this.manejarError(respuesta),
+      });
   }
 
   completar(): void {
@@ -93,12 +98,24 @@ export class ResultadosComponent implements OnInit {
     });
   }
 
-  identificar(_: number, campo: { clave: string }): string { return campo.clave; }
+  identificar(_: number, campo: { clave: string }): string {
+    return campo.clave;
+  }
+
+  estadoLegible(estado: string): string {
+    return estado
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replaceAll('_', ' ')
+      .toLowerCase()
+      .replace(/^./, (letra) => letra.toUpperCase());
+  }
 
   private actualizar(formulario: FormularioResultado, etag: string): void {
     this.formulario = formulario;
     this.etag = etag;
-    this.valores = Object.fromEntries(formulario.campos.map((campo) => [campo.clave, campo.valor ?? '']));
+    this.valores = Object.fromEntries(
+      formulario.campos.map((campo) => [campo.clave, campo.valor ?? '']),
+    );
     this.cargando = false;
     this.conflicto = false;
     this.cdr.markForCheck();

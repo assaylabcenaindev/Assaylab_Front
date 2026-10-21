@@ -15,7 +15,7 @@
         <h1>{{ f.analisis.codigo }} · {{ f.analisis.descripcion }}</h1>
         <p>{{ f.analisis.metodoNorma || 'Método no especificado' }}</p>
       </div>
-      <span class="state">{{ f.estado }}</span>
+      <span class="state">{{ estadoLegible(f.estado) }}</span>
     </header>
 
     <aside class="prototype" *ngIf="f.formula?.esPrototipo">
@@ -24,7 +24,9 @@
     </aside>
 
     <section class="form-panel">
-      <h2>{{ f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis' }}</h2>
+      <h2>
+        {{ f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis' }}
+      </h2>
       <p>Los valores se guardan como texto y el cálculo se realiza únicamente en el servidor.</p>
 
       <div class="fields-grid">
@@ -47,13 +49,25 @@
         <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
       </div>
 
-      <p class="last-edit" *ngIf="f.editadoPor">Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | date:'medium' }}</p>
+      <p class="last-edit" *ngIf="f.editadoPor">
+        Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | date: 'medium' }}
+      </p>
 
       <footer class="actions" *ngIf="f.estado !== 'completado'">
-        <button type="button" class="secondary" (click)="guardar()" [disabled]="guardando || completando || conflicto">
+        <button
+          type="button"
+          class="secondary"
+          (click)="guardar()"
+          [disabled]="guardando || completando || conflicto"
+        >
           {{ guardando ? 'Guardando…' : 'Guardar avance' }}
         </button>
-        <button type="button" class="primary" (click)="completar()" [disabled]="faltanRequeridos || guardando || completando || conflicto">
+        <button
+          type="button"
+          class="primary"
+          (click)="completar()"
+          [disabled]="faltanRequeridos || guardando || completando || conflicto"
+        >
           {{ completando ? 'Completando…' : 'Completar análisis' }}
         </button>
       </footer>
