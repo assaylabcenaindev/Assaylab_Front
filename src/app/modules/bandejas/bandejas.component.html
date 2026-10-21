@@ -46,7 +46,7 @@
         <div class="order-title">
           <span class="priority" [class.urgent]="orden.prioridad === 'Urgente'">{{ orden.prioridad }}</span>
           <h2>{{ orden.numeroOrden }}</h2>
-          <span class="state">{{ orden.estado }}</span>
+          <span class="state">{{ estadoLegible(orden.estado) }}</span>
         </div>
         <p class="samples">{{ orden.muestras.join(', ') }}</p>
         <p class="analysts"><strong>Analistas:</strong> {{ nombresAnalistas(orden) }}</p>
@@ -83,7 +83,7 @@
       </header>
 
       <div class="detail-summary">
-        <span><strong>Estado</strong>{{ orden.estado }}</span>
+        <span><strong>Estado</strong>{{ estadoLegible(orden.estado) }}</span>
         <span><strong>Prioridad</strong>{{ orden.prioridad }}</span>
         <span><strong>Avance</strong>{{ orden.avancePorcentaje }}%</span>
       </div>
@@ -117,7 +117,7 @@
             <span>{{ analisis.muestraNombre }}</span>
             <small>{{ analisis.metodoNorma || 'Método no especificado' }}<ng-container *ngIf="analisis.unidad"> · {{ analisis.unidad }}</ng-container></small>
           </div>
-          <span class="state">{{ analisis.estado }}</span>
+          <span class="state">{{ estadoLegible(analisis.estado) }}</span>
           <a
             *ngIf="estaAsignado(orden) && analisis.estado !== 'Completado'"
             class="result-link"

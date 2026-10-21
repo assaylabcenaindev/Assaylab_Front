@@ -60,4 +60,9 @@ describe('BandejasComponent', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.error).toContain('No se pudieron consultar');
   });
+
+  it('presenta los estados técnicos como texto legible', () => {
+    expect(fixture.componentInstance.estadoLegible('EnProceso')).toBe('En proceso');
+    expect(fixture.componentInstance.estadoLegible('ENVIADA_A_INFORME')).toBe('Enviada a informe');
+  });
 });

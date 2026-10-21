@@ -131,4 +131,12 @@ export class BandejasComponent implements OnInit {
     const usuarioId = this.auth.getCurrentUser()?.id;
     return !!usuarioId && orden.analistasAsignados.some((item) => item.usuarioId === usuarioId);
   }
+
+  estadoLegible(estado: string): string {
+    return estado
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replaceAll('_', ' ')
+      .toLowerCase()
+      .replace(/^./, (letra) => letra.toUpperCase());
+  }
 }
