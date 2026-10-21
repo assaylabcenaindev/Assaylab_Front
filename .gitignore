@@ -38,6 +38,12 @@ testem.log
 /typings
 __screenshots__/
 
+# Evidencia y cachés locales de QA
+/.playwright-cli/
+/output/
+__pycache__/
+*.py[cod]
+
 # System files
 .DS_Store
 Thumbs.db
