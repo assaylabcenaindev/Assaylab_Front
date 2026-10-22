@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "fc6c635f8479c398197f4f4d29534d9df7c9b945"
+    "commit": "55b139ad4ce0ed1df931184c8f99479519d1d567"
   },
-  "sincronizado_utc": "2026-10-22T16:12:06Z",
+  "sincronizado_utc": "2026-10-22T20:03:35Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261022T1115Z-regla-visibilidad-sprints"
+    "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales"
   },
   "archivos": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "8a58edbf3862cb9014492ab595001d21ed6bd0d15867f0cfa3db9969e3f85da6"
+      "sha256": "ba3ee31b64231ba9fd7a07836d5b646a83a8a2e44f6327c713e7d1698a25f0ea"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -42,7 +42,7 @@
     },
     {
       "ruta": "INVENTARIO_FUENTES.md",
-      "sha256": "9dcf623289525f4f6ccbd3abcd99d8f6c8b8b1f04228d79c0ee45b03c52658be"
+      "sha256": "04b3901ba82ea104a8e879011ae61ecdca50dd3462c2dade9b3ac3b1c8656595"
     },
     {
       "ruta": "PLAN_MAESTRO_IMPLEMENTACION.md",
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "f8d76a9e735758f3b3d26644243d395af6d12bedefe1143ad53d92a9ce88433c"
+      "sha256": "b7896da429cec02c209ef8130429dcad751973608c8d827e4254f952be53f2b8"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
