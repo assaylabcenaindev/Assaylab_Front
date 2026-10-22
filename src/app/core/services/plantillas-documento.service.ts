@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type TipoPlantillaDocumento = 'cotizacion';
+export type TipoPlantillaDocumento = 'cotizacion' | 'ordenTrabajo';
 
 export interface PlantillaDocumentoRespuesta {
   id: string;
@@ -32,11 +32,25 @@ export class PlantillasDocumentoService {
   crear(
     nombre: string,
     configuracion: ConfiguracionPlantillaCotizacion,
+    tipo: TipoPlantillaDocumento,
   ): Observable<PlantillaDocumentoRespuesta> {
     return this.http.post<PlantillaDocumentoRespuesta>('/api/v1/plantillas-documento', {
       nombre,
       configuracionJson: JSON.stringify(configuracion),
+      tipo,
     });
+  }
+
+  vistaPrevia(
+    nombre: string,
+    configuracion: ConfiguracionPlantillaCotizacion,
+    tipo: TipoPlantillaDocumento,
+  ): Observable<Blob> {
+    return this.http.post('/api/v1/plantillas-documento/vista-previa', {
+      nombre,
+      configuracionJson: JSON.stringify(configuracion),
+      tipo,
+    }, { responseType: 'blob' });
   }
 
   activar(id: string): Observable<PlantillaDocumentoRespuesta> {

@@ -3,7 +3,7 @@
   --lab-primary-dark: #6f8500;
   --lab-soft: #f5f8df;
   --lab-border: #dce7a3;
-  padding: 2rem;
+  padding: clamp(1rem, 2.5vw, 2rem);
   min-height: 100%;
   background: linear-gradient(135deg, #fbfcf4 0%, #eef4d3 100%);
 }
@@ -17,7 +17,7 @@
 }
 
 .hero-section {
-  padding: 2rem;
+  padding: 1.5rem 1.75rem;
   margin-bottom: 1.5rem;
 }
 
@@ -33,7 +33,7 @@
 .hero-title {
   margin: 0 0 0.75rem;
   color: var(--lab-primary-dark);
-  font-size: 2.75rem;
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
   font-weight: 800;
 }
 
@@ -65,12 +65,13 @@
 
 .workflow-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
 }
 
 .workflow-step {
-  display: block;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
   padding: 1.25rem;
   background: var(--lab-soft);
   border: 1px solid var(--lab-border);
@@ -108,6 +109,25 @@
   color: #66734a;
   font-size: 0.9rem;
   line-height: 1.5;
+}
+
+.workflow-step > span {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  margin-top: 1rem;
+  color: var(--lab-primary-dark);
+  font-size: .82rem;
+  font-weight: 700;
+}
+
+.workflow-step > span i {
+  display: inline;
+  width: auto;
+  height: auto;
+  margin: 0;
+  color: inherit;
+  background: transparent;
 }
 
 @media (max-width: 1100px) {

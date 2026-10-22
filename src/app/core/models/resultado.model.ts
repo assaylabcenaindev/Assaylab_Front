@@ -35,7 +35,6 @@ export interface FormularioResultado {
     numeroVersion: number;
     unidadResultado: string;
     escalaResultado: number;
-    esPrototipo: boolean;
   } | null;
   campos: CampoResultado[];
   resultadoCalculado?: { valor: string; unidad: string } | null;

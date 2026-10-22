@@ -6,24 +6,10 @@
 <!-- Sidebar -->
 <aside class="sidebar" [class.open]="isOpen">
   
-  <!-- Usuario Info -->
-  <div class="user-profile">
-    <div class="user-avatar">
-      <div class="avatar-circle">
-        <i class="pi pi-user"></i>
-      </div>
-      <div class="status-indicator"></div>
-    </div>
-    <div class="user-details">
-      <h4 class="user-name">{{ userInfo.name }}</h4>
-      <p class="user-role" *ngIf="userInfo.email">{{ userInfo.email }}</p>
-    </div>
-  </div>
-
   <!-- Navegación Principal -->
   <nav class="sidebar-nav">
     <div class="nav-section">
-      <h5 class="section-title">MENÚ PRINCIPAL</h5>
+      <h5 class="section-title">NAVEGACIÓN</h5>
       <ul class="nav-list">
         <li *ngFor="let item of menuItems" class="nav-item">
           <a class="nav-link" 

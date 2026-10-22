@@ -18,16 +18,11 @@
       <span class="state">{{ estadoLegible(f.estado) }}</span>
     </header>
 
-    <aside class="prototype" *ngIf="f.formula?.esPrototipo">
-      <strong>PROTOTIPO — NO VÁLIDO PARA EMISIÓN</strong>
-      Esta fórmula usa datos sintéticos mientras el laboratorio valida sus reglas oficiales.
-    </aside>
-
     <section class="form-panel">
       <h2>
         {{ f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis' }}
       </h2>
-      <p>Los valores se guardan como texto y el cálculo se realiza únicamente en el servidor.</p>
+      <p>Completa los campos requeridos. El resultado se actualizará automáticamente cuando corresponda.</p>
 
       <div class="fields-grid">
         <label *ngFor="let campo of f.campos; trackBy: identificar">
@@ -45,7 +40,7 @@
       </div>
 
       <div class="calculated" *ngIf="f.resultadoCalculado as calculado">
-        <span>Resultado calculado por el servidor</span>
+        <span>Resultado calculado</span>
         <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
       </div>
 

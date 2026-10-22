@@ -23,7 +23,9 @@ describe('DashboardUsuariosComponent', () => {
     const fixture = TestBed.createComponent(DashboardUsuariosComponent);
     fixture.detectChanges();
     const contenido = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(contenido).toContain('Solicitudes');
+    expect(contenido).toContain('Crear solicitud');
+    expect(contenido).toContain('¿Qué necesitas hacer?');
+    expect(contenido).not.toContain('funciones habilitadas');
     expect(contenido).not.toContain('Roles activos');
     expect(contenido).not.toContain('Permisos otorgados');
   });

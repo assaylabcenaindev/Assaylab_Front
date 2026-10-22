@@ -12,7 +12,7 @@ describe('FormulasComponent', () => {
   const version: FormulaVersionRespuesta = {
     id: 'formula-1', analisisId: 'analisis-1', numeroVersion: 1,
     expresion: 'masa / volumen', unidadResultado: 'g/mL', escalaResultado: 4,
-    estado: 'borrador', esPrototipo: true,
+    estado: 'borrador',
     variables: [
       { nombre: 'masa', etiqueta: 'Masa', unidad: 'g', tipo: 'decimal' },
       { nombre: 'volumen', etiqueta: 'Volumen', unidad: 'mL', tipo: 'decimal' },
@@ -38,7 +38,7 @@ describe('FormulasComponent', () => {
     const fixture = TestBed.createComponent(FormulasComponent);
     fixture.detectChanges();
     http.expectOne('/api/v1/catalogo/analisis').flush([
-      { id: 'analisis-1', codigo: 'SYN-01', nombre: 'Densidad sintética', unidad: 'g/mL', tieneFormula: true },
+      { id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL', tieneFormula: true },
       { id: 'analisis-2', codigo: 'DIR-01', nombre: 'Valor directo', unidad: 'mg', tieneFormula: false },
     ]);
     fixture.componentInstance.formulario.controls.analisisId.setValue('analisis-1');

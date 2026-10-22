@@ -22,7 +22,6 @@ export interface FormulaVersionRespuesta {
   estado: EstadoFormula;
   vigenteDesde?: string | null;
   vigenteHasta?: string | null;
-  esPrototipo: boolean;
   variables: VariableFormula[];
 }
 

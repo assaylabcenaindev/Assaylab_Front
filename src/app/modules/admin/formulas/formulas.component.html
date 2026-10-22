@@ -1,11 +1,10 @@
 <main class="formulas">
   <header>
     <div>
-      <p class="eyebrow">Administración técnica</p>
+      <p class="eyebrow">Configuración de análisis</p>
       <h1>Fórmulas de análisis</h1>
-      <p>Crea versiones inmutables y comprueba su cálculo antes de activarlas.</p>
+      <p>Crea una versión, comprueba sus resultados y actívala cuando esté lista.</p>
     </div>
-    <strong class="prototipo">PROTOTIPO — NO VÁLIDO PARA EMISIÓN</strong>
   </header>
 
   <p class="mensaje error" *ngIf="error" role="alert">{{ error }}</p>
@@ -22,8 +21,8 @@
         </select>
       </label>
       <label>Expresión
-        <input formControlName="expresion" placeholder="(masaFinal - masaInicial) / volumen" autocomplete="off" />
-        <small>Operadores permitidos: +, −, ×, ÷, paréntesis y funciones publicadas por el servidor.</small>
+        <input formControlName="expresion" placeholder="(masaFinal - masaInicial) / volumen" autocomplete="off" spellcheck="false" />
+        <small>Puedes usar +, −, *, /, paréntesis y las variables definidas abajo.</small>
       </label>
       <div class="dos-columnas">
         <label>Unidad del resultado <input formControlName="unidadResultado" /></label>
@@ -61,14 +60,14 @@
   </section>
 
   <section class="panel" *ngIf="versionPrueba">
-    <h2>Simulación de V{{ versionPrueba.numeroVersion }}</h2>
-    <p>Esta prueba no guarda resultados de laboratorio.</p>
+    <h2>Comprobar V{{ versionPrueba.numeroVersion }}</h2>
+    <p>Ingresa valores de ejemplo para revisar el cálculo antes de activarlo.</p>
     <div class="prueba-grid">
       <label *ngFor="let variable of versionPrueba.variables">{{ variable.etiqueta }} ({{ variable.unidad }})
         <input inputmode="decimal" [value]="valoresPrueba[variable.nombre]" (input)="actualizarValor(variable.nombre, $any($event.target).value)" />
       </label>
     </div>
-    <button type="button" (click)="probar()" [disabled]="procesandoId === versionPrueba.id">Calcular prueba</button>
+    <button type="button" (click)="probar()" [disabled]="procesandoId === versionPrueba.id">Comprobar cálculo</button>
     <output *ngIf="resultadoPrueba">Resultado: <strong>{{ resultadoPrueba }}</strong></output>
   </section>
 </main>

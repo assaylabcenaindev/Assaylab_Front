@@ -24,7 +24,7 @@ describe('CotizacionComponent', () => {
     cliente: {
       id: 'cli-1',
       identificacion: '0991234567001',
-      razonSocial: 'Cliente sintético',
+      razonSocial: 'Cliente de prueba',
     },
     datosInforme: {},
     entrega: {},
@@ -37,11 +37,11 @@ describe('CotizacionComponent', () => {
   const catalogo: AnalisisCatalogo[] = [{
     id: 'analisis-1',
     codigo: 'A-001',
-    nombre: 'Análisis sintético',
+    nombre: 'Análisis de prueba',
     tipo: 'fisicoquimico',
-    metodoNorma: 'MÉTODO PROTOTIPO',
+    metodoNorma: 'MÉTODO DE PRUEBA',
     unidad: 'mg/L',
-    referencia: 'REFERENCIA PROTOTIPO',
+    referencia: 'REFERENCIA DE PRUEBA',
     tieneFormula: false,
     precioVigente: 10,
   }];
@@ -54,14 +54,14 @@ describe('CotizacionComponent', () => {
     estado: 'borrador',
     cliente: {
       identificacion: '0991234567001',
-      razonSocial: 'Cliente sintético',
+      razonSocial: 'Cliente de prueba',
     },
     lineas: [{
       id: 'linea-1',
       analisisId: 'analisis-1',
       codigo: 'A-001',
-      descripcion: 'Análisis sintético',
-      metodoNorma: 'MÉTODO PROTOTIPO',
+      descripcion: 'Análisis de prueba',
+      metodoNorma: 'MÉTODO DE PRUEBA',
       unidad: 'mg/L',
       cantidad: 2,
       precioUnitario: 10,

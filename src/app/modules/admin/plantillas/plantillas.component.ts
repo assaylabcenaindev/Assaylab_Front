@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   PlantillaDocumentoRespuesta,
   PlantillasDocumentoService,
+  TipoPlantillaDocumento,
 } from '../../../core/services/plantillas-documento.service';
 
 @Component({
@@ -19,17 +20,19 @@ export class PlantillasComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
 
   readonly formulario = this.fb.nonNullable.group({
-    nombre: ['Cotización prototipo', Validators.required],
-    organizacion: ['AssayLab', Validators.required],
+    tipo: ['cotizacion' as TipoPlantillaDocumento, Validators.required],
+    nombre: ['Cotización institucional', Validators.required],
+    organizacion: ['Laboratorio CENAIN AssayLab Cía. Ltda.', Validators.required],
     titulo: ['COTIZACIÓN', Validators.required],
-    aviso: ['PROTOTIPO — NO VÁLIDO PARA EMISIÓN', Validators.required],
-    colorPrimario: ['#17365D', [Validators.required, Validators.pattern(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/)]],
-    piePagina: ['Formato sujeto a validación del laboratorio.', Validators.required],
+    aviso: ['Documento generado por AssayLab.', Validators.required],
+    colorPrimario: ['#718700', [Validators.required, Validators.pattern(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/)]],
+    piePagina: ['Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador', Validators.required],
   });
 
   plantillas: PlantillaDocumentoRespuesta[] = [];
   cargando = true;
   guardando = false;
+  previsualizando = false;
   activandoId?: string;
   error = '';
   aviso = '';
@@ -56,11 +59,11 @@ export class PlantillasComponent implements OnInit {
   crear(): void {
     this.formulario.markAllAsTouched();
     if (this.formulario.invalid || this.guardando) return;
-    const { nombre, ...configuracion } = this.formulario.getRawValue();
+    const { nombre, tipo, ...configuracion } = this.formulario.getRawValue();
     this.guardando = true;
     this.error = '';
     this.aviso = '';
-    this.api.crear(nombre.trim(), configuracion).subscribe({
+    this.api.crear(nombre.trim(), configuracion, tipo).subscribe({
       next: (plantilla) => {
         this.guardando = false;
         this.aviso = `Plantilla V${plantilla.numeroVersion} creada como histórica. Actívala cuando esté revisada.`;
@@ -76,6 +79,39 @@ export class PlantillasComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  previsualizar(): void {
+    this.formulario.markAllAsTouched();
+    if (this.formulario.invalid || this.previsualizando) return;
+    const { nombre, tipo, ...configuracion } = this.formulario.getRawValue();
+    this.previsualizando = true;
+    this.error = '';
+    this.api.vistaPrevia(nombre.trim(), configuracion, tipo).subscribe({
+      next: (archivo) => {
+        const url = URL.createObjectURL(archivo);
+        window.open(url, '_blank', 'noopener,noreferrer');
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        this.previsualizando = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.previsualizando = false;
+        this.error = 'No se pudo generar la vista previa. Revisa los datos de la plantilla.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  cambiarTipo(): void {
+    const tipo = this.formulario.controls.tipo.value;
+    this.formulario.patchValue(tipo === 'cotizacion'
+      ? { nombre: 'Cotización institucional', titulo: 'COTIZACIÓN' }
+      : { nombre: 'Orden de trabajo institucional', titulo: 'ORDEN DE TRABAJO' });
+  }
+
+  tipoLegible(tipo: TipoPlantillaDocumento): string {
+    return tipo === 'cotizacion' ? 'Cotización' : 'Orden de trabajo';
   }
 
   activar(plantilla: PlantillaDocumentoRespuesta): void {

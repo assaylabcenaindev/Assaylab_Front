@@ -38,7 +38,7 @@ describe('CotizacionesService', () => {
       descuento: 3,
       porcentajeImpuesto: 0,
       vigenteHasta: '2026-10-31',
-      observaciones: 'PROTOTIPO',
+      observaciones: 'Documento de prueba',
     }).subscribe();
 
     const request = http.expectOne('/api/v1/cotizaciones/cotizacion-1');
@@ -49,7 +49,7 @@ describe('CotizacionesService', () => {
       descuento: 3,
       porcentajeImpuesto: 0,
       vigenteHasta: '2026-10-31',
-      observaciones: 'PROTOTIPO',
+      observaciones: 'Documento de prueba',
     });
     request.flush({});
   });

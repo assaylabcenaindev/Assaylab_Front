@@ -1,11 +1,10 @@
 import { routes } from './app.routes';
 
 describe('Rutas del producto', () => {
-  it('no expone la maqueta estática como módulo funcional', async () => {
-    const ruta = routes.find((item) => item.path === 'pago-orden');
-    expect(ruta).toBeDefined();
-    const componente = await ruta!.children![0].loadComponent!();
-    expect((componente as { name: string }).name).toContain('ModuloNoDisponibleComponent');
+  it('envía pago y correcciones a sus pantallas operativas', () => {
+    expect(routes.find((item) => item.path === 'pago-orden')?.redirectTo).toBe('/procesos');
+    expect(routes.find((item) => item.path === 'confirmacion-pago')?.redirectTo).toBe('/procesos');
+    expect(routes.find((item) => item.path === 'correcciones-tecnicas')?.redirectTo).toBe('/ordenes-analista');
   });
 
   it('publica el portal con un layout separado y detalle profundo', async () => {

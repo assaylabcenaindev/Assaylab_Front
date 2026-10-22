@@ -31,25 +31,38 @@ describe('PlantillasDocumentoService', () => {
   });
 
   it('crea una versión con configuración JSON controlada', () => {
-    servicio.crear('Cotización prototipo V2', {
+    servicio.crear('Cotización institucional V2', {
       organizacion: 'AssayLab',
       titulo: 'COTIZACIÓN',
-      aviso: 'PROTOTIPO — NO VÁLIDO PARA EMISIÓN',
+      aviso: 'Documento generado por AssayLab.',
       colorPrimario: '#17365D',
       piePagina: 'Formato sujeto a validación del laboratorio.',
-    }).subscribe();
+    }, 'cotizacion').subscribe();
 
     const request = http.expectOne('/api/v1/plantillas-documento');
     expect(request.request.method).toBe('POST');
-    expect(request.request.body.nombre).toBe('Cotización prototipo V2');
+    expect(request.request.body.nombre).toBe('Cotización institucional V2');
+    expect(request.request.body.tipo).toBe('cotizacion');
     expect(JSON.parse(request.request.body.configuracionJson)).toEqual({
       organizacion: 'AssayLab',
       titulo: 'COTIZACIÓN',
-      aviso: 'PROTOTIPO — NO VÁLIDO PARA EMISIÓN',
+      aviso: 'Documento generado por AssayLab.',
       colorPrimario: '#17365D',
       piePagina: 'Formato sujeto a validación del laboratorio.',
     });
     request.flush({});
+  });
+
+  it('genera la vista previa PDF sin guardar una versión', () => {
+    servicio.vistaPrevia('Orden institucional', {
+      organizacion: 'AssayLab', titulo: 'ORDEN DE TRABAJO', aviso: 'Documento generado por AssayLab.',
+      colorPrimario: '#718700', piePagina: 'AssayLab',
+    }, 'ordenTrabajo').subscribe();
+    const request = http.expectOne('/api/v1/plantillas-documento/vista-previa');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.responseType).toBe('blob');
+    expect(request.request.body.tipo).toBe('ordenTrabajo');
+    request.flush(new Blob());
   });
 
   it('activa una versión específica', () => {

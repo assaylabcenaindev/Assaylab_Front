@@ -13,7 +13,7 @@ describe('PlantillasComponent', () => {
     id: 'plantilla-1',
     tipo: 'cotizacion',
     numeroVersion: 1,
-    nombre: 'Cotización prototipo',
+    nombre: 'Cotización institucional',
     activa: true,
     version: 1,
   };
@@ -21,7 +21,7 @@ describe('PlantillasComponent', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj<PlantillasDocumentoService>(
       'PlantillasDocumentoService',
-      ['listar', 'crear', 'activar'],
+      ['listar', 'crear', 'activar', 'vistaPrevia'],
     );
     api.listar.and.returnValue(of([inicial]));
     TestBed.configureTestingModule({
@@ -38,7 +38,7 @@ describe('PlantillasComponent', () => {
     fixture.detectChanges();
 
     expect(api.listar).toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Cotización prototipo');
+    expect(fixture.nativeElement.textContent).toContain('Cotización institucional');
     expect(fixture.nativeElement.textContent).toContain('Activa');
   });
 
@@ -50,13 +50,13 @@ describe('PlantillasComponent', () => {
 
     componente.crear();
 
-    expect(api.crear).toHaveBeenCalledWith('Cotización prototipo', {
-      organizacion: 'AssayLab',
+    expect(api.crear).toHaveBeenCalledWith('Cotización institucional', {
+      organizacion: 'Laboratorio CENAIN AssayLab Cía. Ltda.',
       titulo: 'COTIZACIÓN',
-      aviso: 'PROTOTIPO — NO VÁLIDO PARA EMISIÓN',
-      colorPrimario: '#17365D',
-      piePagina: 'Formato sujeto a validación del laboratorio.',
-    });
+      aviso: 'Documento generado por AssayLab.',
+      colorPrimario: '#718700',
+      piePagina: 'Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador',
+    }, 'cotizacion');
     expect(componente.aviso).toContain('V2');
   });
 });

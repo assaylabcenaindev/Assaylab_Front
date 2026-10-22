@@ -13,7 +13,7 @@ describe('ResultadosComponent', () => {
     ordenTrabajoId: 'ot-1',
     otAnalisisId: 'a-1',
     numeroOrden: '2026-1',
-    muestra: { id: 'm-1', nombre: 'Muestra sintética' },
+    muestra: { id: 'm-1', nombre: 'Muestra de prueba' },
     analisis: { id: 'x-1', codigo: 'ANA-1', descripcion: 'Humedad' },
     estado: 'enProceso' as const,
     tipoCaptura: 'formula' as const,
@@ -22,7 +22,6 @@ describe('ResultadosComponent', () => {
       numeroVersion: 1,
       unidadResultado: '%',
       escalaResultado: 2,
-      esPrototipo: true,
     },
     campos: [
       {

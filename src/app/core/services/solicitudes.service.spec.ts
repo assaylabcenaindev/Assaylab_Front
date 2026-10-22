@@ -14,10 +14,10 @@ describe('SolicitudesService', () => {
   it('valida una solicitud guardada y recibe la versión actualizada', () => { service.validar('sol-1').subscribe((respuesta) => expect(respuesta.version).toBe(7)); const request = http.expectOne('/api/v1/solicitudes/sol-1/validar'); expect(request.request.method).toBe('POST'); request.flush({ completa: false, faltantes: ['analisis'], version: 7 }); });
   it('envía el contrato S09 con enums de cadena y fechas ISO', () => {
     service.crear({
-      cliente: { identificacion: '0991234567001', razonSocial: 'Cliente sintético', celular: '0990000000' },
-      datosInforme: { razonSocial: 'Informe sintético', destinatario: 'Calidad' },
+      cliente: { identificacion: '0991234567001', razonSocial: 'Cliente de prueba', celular: '0990000000' },
+      datosInforme: { razonSocial: 'Informe de prueba', destinatario: 'Calidad' },
       entrega: { formaInforme: 'fisicoYDigital', fechaEnvio: '2026-02-01' },
-      numeroOfertaServicios: 'OFERTA-PROTOTIPO-001',
+      numeroOfertaServicios: 'OFERTA-PRUEBA-001',
       muestras: [{ nombre: 'Producto', conservacion: 'refrigeracion', superficie: { aplica: true, tipo: 'inerte' } }],
       analisisIds: [],
     }).subscribe();

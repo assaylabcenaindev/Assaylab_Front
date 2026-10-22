@@ -7,7 +7,6 @@
 h1 { margin: 0 0 8px; color: #526500; font-size: clamp(24px, 3vw, 36px); }
 .results-header p:last-child { margin: 0; color: #687153; }
 .state { padding: 6px 10px; border-radius: 999px; background: #eaf2c9; color: #516300; font-weight: 800; }
-.prototype { display: grid; gap: 4px; margin: 18px 0; padding: 15px 18px; border: 1px solid #e9ba61; border-radius: 9px; background: #fff8e8; color: #754b00; }
 .form-panel h2 { margin: 0 0 6px; }
 .form-panel > p { margin-top: 0; color: #687153; }
 .fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 24px 0; }

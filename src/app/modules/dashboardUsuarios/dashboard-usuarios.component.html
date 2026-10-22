@@ -1,36 +1,41 @@
 <main class="dashboard-content">
   <section class="hero-section">
     <div class="hero-content">
-      <p class="eyebrow">Laboratorio AssayLab</p>
-      <h1 class="hero-title">Hola, {{ auth.getCurrentUser()?.nombre || 'bienvenido' }}</h1>
-      <p class="hero-subtitle">Selecciona una opción para continuar con el trabajo del laboratorio.</p>
+      <p class="eyebrow">Panel de trabajo</p>
+      <h1 class="hero-title">Buen día, {{ auth.getCurrentUser()?.nombre || 'bienvenido' }}</h1>
+      <p class="hero-subtitle">Continúa con una tarea pendiente o inicia un nuevo proceso.</p>
     </div>
   </section>
 
   <section class="dashboard-panel">
     <div class="section-header">
-      <h2>Accesos disponibles</h2>
-      <p>Las opciones corresponden a las funciones habilitadas para tu cuenta.</p>
+      <h2>¿Qué necesitas hacer?</h2>
     </div>
 
     <div class="workflow-grid">
       <a class="workflow-step" routerLink="/solicitud" *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR') || auth.tienePermiso('SOLICITUD_EDITAR')">
-        <i class="pi pi-file-edit"></i><h3>Solicitudes</h3><p>Registrar y consultar solicitudes de análisis.</p>
+        <i class="pi pi-file-edit"></i><h3>Crear solicitud</h3><p>Registra los datos del cliente, las muestras y los análisis.</p><span>Comenzar <i class="pi pi-arrow-right"></i></span>
       </a>
       <a class="workflow-step" routerLink="/cotizacion" *ngIf="auth.tienePermiso('COTIZACION_EMITIR')">
-        <i class="pi pi-dollar"></i><h3>Cotizaciones</h3><p>Preparar, revisar y emitir versiones comerciales.</p>
+        <i class="pi pi-dollar"></i><h3>Preparar cotización</h3><p>Revisa los análisis solicitados y genera una propuesta.</p><span>Abrir <i class="pi pi-arrow-right"></i></span>
+      </a>
+      <a class="workflow-step" routerLink="/procesos" *ngIf="auth.tienePermiso('PROCESOS_CONSULTAR')">
+        <i class="pi pi-list-check"></i><h3>Consultar procesos</h3><p>Revisa el avance de solicitudes, cotizaciones y pagos.</p><span>Consultar <i class="pi pi-arrow-right"></i></span>
+      </a>
+      <a class="workflow-step" routerLink="/ordenes-analista" *ngIf="auth.tienePermiso('OT_BANDEJA')">
+        <i class="pi pi-briefcase"></i><h3>Órdenes de trabajo</h3><p>Consulta los análisis pendientes y registra resultados.</p><span>Ver órdenes <i class="pi pi-arrow-right"></i></span>
       </a>
       <a class="workflow-step" routerLink="/administracion/catalogo" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR')">
-        <i class="pi pi-book"></i><h3>Catálogo y precios</h3><p>Administrar análisis y listas de precios.</p>
+        <i class="pi pi-book"></i><h3>Catálogo y precios</h3><p>Actualiza análisis, métodos y tarifas vigentes.</p><span>Administrar <i class="pi pi-arrow-right"></i></span>
       </a>
       <a class="workflow-step" routerLink="/administracion/usuarios" *ngIf="auth.tienePermiso('USUARIOS_GESTIONAR')">
-        <i class="pi pi-users"></i><h3>Usuarios</h3><p>Crear cuentas y administrar su acceso.</p>
+        <i class="pi pi-users"></i><h3>Usuarios</h3><p>Crea cuentas y mantén actualizados sus datos.</p><span>Administrar <i class="pi pi-arrow-right"></i></span>
       </a>
       <a class="workflow-step" routerLink="/administracion/plantillas" *ngIf="auth.tienePermiso('PLANTILLAS_GESTIONAR')">
-        <i class="pi pi-file-pdf"></i><h3>Plantillas</h3><p>Administrar las versiones de documentos.</p>
+        <i class="pi pi-file-pdf"></i><h3>Documentos</h3><p>Configura la presentación de los documentos nuevos.</p><span>Configurar <i class="pi pi-arrow-right"></i></span>
       </a>
       <a class="workflow-step" routerLink="/administracion/formulas" *ngIf="auth.tienePermiso('FORMULAS_GESTIONAR')">
-        <i class="pi pi-calculator"></i><h3>Fórmulas</h3><p>Versionar y comprobar los cálculos de análisis.</p>
+        <i class="pi pi-calculator"></i><h3>Fórmulas</h3><p>Crea, comprueba y activa cálculos de laboratorio.</p><span>Configurar <i class="pi pi-arrow-right"></i></span>
       </a>
     </div>
   </section>
