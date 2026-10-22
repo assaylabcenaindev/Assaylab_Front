@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "e3c725dc8ccd54d6f0c0e59302509e58588f603a"
+    "commit": "248a19d3056b2bed0405f9e681e93c7c4c722ef2"
   },
-  "sincronizado_utc": "2026-10-21T22:41:05Z",
+  "sincronizado_utc": "2026-10-22T16:06:57Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261021T1932Z-cierre-tecnico"
+    "sesion": "EQUIPO-01-20261022T1105Z-cierre-visual-jira"
   },
   "archivos": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "94f32d85339af93df1ea444689d46e2ab740b3ba6486736b8ff65a13e15efefc"
+      "sha256": "8a58edbf3862cb9014492ab595001d21ed6bd0d15867f0cfa3db9969e3f85da6"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -70,7 +70,7 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "bf409189d4142730749ff035886255e207d1e8cb51d0479eb20449402ce6ded1"
+      "sha256": "51f68f6ba325ac874daecc16bedea93fd7d1c7b18c428005e25997852c712d91"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
@@ -82,7 +82,7 @@
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "b1d695ce89b12447aabefdea57ee12b10aa49584acde26d115c9bfde0afc734f"
+      "sha256": "c22159c076b7ccc0527fc778b0d5339c486d782e330735d799a8791ed5f7def8"
     },
     {
       "ruta": "TASKS.md",
