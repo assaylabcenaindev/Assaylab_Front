@@ -12,7 +12,7 @@
   <section class="grid">
     <article class="panel">
       <h2>Nueva versión</h2>
-      <p>Revisa los datos institucionales y genera un PDF de prueba antes de activar la versión.</p>
+      <p>Revisa los datos institucionales y genera el PDF con la cotización u orden de trabajo más reciente registrada.</p>
       <form [formGroup]="formulario" (ngSubmit)="crear()">
         <label>Tipo de documento
           <select formControlName="tipo" (change)="cambiarTipo()">
@@ -28,7 +28,7 @@
         <label>Pie de página <textarea formControlName="piePagina"></textarea></label>
         <div class="form-actions">
           <button type="button" class="secondary" (click)="previsualizar()" [disabled]="previsualizando || guardando">
-            {{ previsualizando ? 'Generando PDF…' : 'Ver PDF de prueba' }}
+            {{ previsualizando ? 'Generando PDF…' : 'Ver con datos registrados' }}
           </button>
           <button type="submit" [disabled]="guardando || previsualizando">
             {{ guardando ? 'Guardando…' : 'Crear versión' }}

@@ -68,4 +68,15 @@ describe('FormulasComponent', () => {
     expect(api.probar).toHaveBeenCalledWith(version.id, { masa: '5.0', volumen: '2.0' });
     expect(componente.resultadoPrueba).toBe('2.5000 g/mL');
   });
+
+  it('carga una versión como base sin modificar el registro histórico', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+
+    componente.usarComoBase(version);
+
+    expect(componente.versionBase).toBe(1);
+    expect(componente.formulario.controls.expresion.value).toBe('masa / volumen');
+    expect(componente.variables.getRawValue()).toEqual(version.variables);
+    expect(componente.aviso).toContain('versión nueva');
+  });
 });

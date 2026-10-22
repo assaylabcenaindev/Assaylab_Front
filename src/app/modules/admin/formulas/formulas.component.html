@@ -12,7 +12,8 @@
   <p *ngIf="cargando">Cargando análisis…</p>
 
   <section class="panel" *ngIf="!cargando">
-    <h2>Nueva versión</h2>
+    <h2>{{ versionBase ? 'Ajustar fórmula desde V' + versionBase : 'Crear fórmula' }}</h2>
+    <p class="historial-note">Cada ajuste crea una versión nueva. Los resultados ya guardados conservan la fórmula, las variables y el valor calculado con los que fueron registrados.</p>
     <form [formGroup]="formulario" (ngSubmit)="crear()">
       <label>Análisis
         <select formControlName="analisisId" (change)="seleccionarAnalisis()">
@@ -39,7 +40,7 @@
         </div>
         <button type="button" class="secundario" (click)="agregarVariable()">Agregar variable</button>
       </fieldset>
-      <button type="submit" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Crear versión' }}</button>
+      <button type="submit" [disabled]="guardando">{{ guardando ? 'Guardando…' : (versionBase ? 'Guardar como nueva versión' : 'Crear versión') }}</button>
     </form>
   </section>
 
@@ -53,6 +54,7 @@
         <p>{{ version.variables.length }} variables · {{ version.unidadResultado }} · {{ version.escalaResultado }} decimales</p>
       </div>
       <div class="acciones">
+        <button type="button" class="secundario" (click)="usarComoBase(version)">Ajustar en una versión nueva</button>
         <button type="button" class="secundario" (click)="prepararPrueba(version)">Probar</button>
         <button type="button" (click)="activar(version)" [disabled]="version.estado === 'activa' || procesandoId === version.id">Activar</button>
       </div>

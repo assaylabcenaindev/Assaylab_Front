@@ -97,7 +97,7 @@ export class PlantillasComponent implements OnInit {
       },
       error: () => {
         this.previsualizando = false;
-        this.error = 'No se pudo generar la vista previa. Revisa los datos de la plantilla.';
+        this.error = 'No se pudo generar la vista previa. Revisa la plantilla y confirma que exista un documento de ese tipo registrado.';
         this.cdr.markForCheck();
       },
     });

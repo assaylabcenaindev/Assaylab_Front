@@ -42,6 +42,7 @@ export class FormulasComponent implements OnInit {
   valoresPrueba: Record<string, string> = {};
   versionPrueba?: FormulaVersionRespuesta;
   resultadoPrueba = '';
+  versionBase?: number;
   cargando = true;
   guardando = false;
   procesandoId?: string;
@@ -68,7 +69,14 @@ export class FormulasComponent implements OnInit {
   seleccionarAnalisis(): void {
     const id = this.formulario.controls.analisisId.value;
     const seleccionado = this.analisis.find((item) => item.id === id);
-    if (seleccionado) this.formulario.controls.unidadResultado.setValue(seleccionado.unidad);
+    this.versionBase = undefined;
+    this.formulario.patchValue({
+      expresion: '',
+      unidadResultado: seleccionado?.unidad ?? '',
+      escalaResultado: 4,
+    });
+    this.variables.clear();
+    this.variables.push(this.crearVariable());
     this.versionPrueba = undefined;
     this.resultadoPrueba = '';
     this.cargarVersiones(id);
@@ -126,6 +134,20 @@ export class FormulasComponent implements OnInit {
     this.versionPrueba = version;
     this.valoresPrueba = Object.fromEntries(version.variables.map((variable) => [variable.nombre, '']));
     this.resultadoPrueba = '';
+    this.error = '';
+  }
+
+  usarComoBase(version: FormulaVersionRespuesta): void {
+    this.versionBase = version.numeroVersion;
+    this.formulario.patchValue({
+      analisisId: version.analisisId,
+      expresion: version.expresion,
+      unidadResultado: version.unidadResultado,
+      escalaResultado: version.escalaResultado,
+    });
+    this.variables.clear();
+    for (const variable of version.variables) this.variables.push(this.crearVariable(variable));
+    this.aviso = `V${version.numeroVersion} cargada. Guarda para crear una versión nueva sin modificar la anterior.`;
     this.error = '';
   }
 
@@ -191,11 +213,11 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  private crearVariable() {
+  private crearVariable(variable?: VariableFormula) {
     return this.fb.nonNullable.group({
-      nombre: ['', [Validators.required, Validators.pattern(/^[A-Za-z][A-Za-z0-9_]*$/)]],
-      etiqueta: ['', [Validators.required, Validators.maxLength(100)]],
-      unidad: ['', [Validators.required, Validators.maxLength(50)]],
+      nombre: [variable?.nombre ?? '', [Validators.required, Validators.pattern(/^[A-Za-z][A-Za-z0-9_]*$/)]],
+      etiqueta: [variable?.etiqueta ?? '', [Validators.required, Validators.maxLength(100)]],
+      unidad: [variable?.unidad ?? '', [Validators.required, Validators.maxLength(50)]],
       tipo: ['decimal' as const],
     });
   }
