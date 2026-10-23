@@ -1,0 +1,35 @@
+<main class="reports-page">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Emisión documental</p>
+      <h1>Informes de resultados</h1>
+      <p>Revisa los informes construidos con la información registrada en cada orden y emite su versión final.</p>
+    </div>
+    <button type="button" class="secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+  </header>
+
+  <p class="message success" *ngIf="aviso" role="status">{{ aviso }}</p>
+  <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
+
+  <section class="reports-panel" [attr.aria-busy]="cargando">
+    <p class="loading" *ngIf="cargando">Consultando órdenes listas para informe…</p>
+    <div class="empty" *ngIf="!cargando && informes.length === 0">
+      <i class="pi pi-file-pdf" aria-hidden="true"></i>
+      <h2>No hay órdenes listas para informe</h2>
+      <p>Cuando una orden complete todos sus análisis y sea enviada a informe, aparecerá aquí.</p>
+    </div>
+    <article class="report-card" *ngFor="let informe of informes">
+      <div>
+        <span class="status" [class.issued]="informe.documentoId">{{ informe.documentoId ? 'Emitido' : 'Listo para revisión' }}</span>
+        <h2>{{ informe.numeroOrden }}</h2>
+        <p>{{ informe.cantidadAnalisis }} análisis · enviada {{ informe.enviadaAInformeEn | date:'medium' }}</p>
+        <small *ngIf="informe.emitidoEn">Emisión final: {{ informe.emitidoEn | date:'medium' }}</small>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="previsualizar(informe)" [disabled]="!!procesandoId">Vista previa</button>
+        <button type="button" *ngIf="!informe.documentoId && auth.tienePermiso('INFORME_FIRMAR')" (click)="emitir(informe)" [disabled]="!!procesandoId">Emitir informe</button>
+        <button type="button" *ngIf="informe.documentoId" (click)="descargar(informe)" [disabled]="!!procesandoId">Descargar PDF</button>
+      </div>
+    </article>
+  </section>
+</main>

@@ -2,6 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
 import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
 import { BandejasComponent } from './bandejas.component';
 
@@ -71,8 +72,8 @@ describe('BandejasComponent', () => {
   });
 
   it('cierra una orden completada y actualiza las bandejas', () => {
-    const completada = {
-      ...orden, estado: 'Completada', avancePorcentaje: 100, analisisCompletados: 1,
+    const completada: OrdenTrabajoDetalle = {
+      ...orden, estado: 'Completada', avancePorcentaje: 100,
       solicitudId: 's-1', cotizacionId: 'c-1', analistasAsignados: [
         { usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' },
       ],

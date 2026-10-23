@@ -54,8 +54,11 @@ describe('PlantillasComponent', () => {
       organizacion: 'Laboratorio CENAIN AssayLab Cía. Ltda.',
       titulo: 'COTIZACIÓN',
       aviso: 'Documento generado por AssayLab.',
+      subtitulo: 'Laboratorio de ensayo',
       colorPrimario: '#718700',
       piePagina: 'Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador',
+      responsable: 'Responsable técnico',
+      cargoResponsable: 'Responsable del laboratorio',
     }, 'cotizacion');
     expect(componente.aviso).toContain('V2');
   });

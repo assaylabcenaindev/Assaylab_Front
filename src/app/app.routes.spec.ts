@@ -35,4 +35,11 @@ describe('Rutas del producto', () => {
     const componente = await ruta!.children![0].loadComponent!();
     expect((componente as { name: string }).name).toContain('FormulasComponent');
   });
+
+  it('publica la bandeja real de informes con permiso de revisión', async () => {
+    const ruta = routes.find((item) => item.path === 'informes');
+    expect(ruta?.data?.['permiso']).toBe('INFORME_REVISAR');
+    const componente = await ruta!.children![0].loadComponent!();
+    expect((componente as { name: string }).name).toContain('InformesComponent');
+  });
 });

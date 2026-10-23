@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "449ddc06d224b956c70dae68786911b26e9bcf77"
+    "commit": "36fa56519a44b9813f4cb2f9c718ae019bd99689"
   },
-  "sincronizado_utc": "2026-10-23T13:58:04Z",
+  "sincronizado_utc": "2026-10-23T14:29:23Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales"
+    "sesion": "EQUIPO-01-20261023T0900Z-informes-reales"
   },
   "archivos": [
     {
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "4467ea5d3432d35225595338f5250dbc630b8d249ccc4ce59427b51d5303bc7f"
+      "sha256": "8132ee271e484b97a08cc5b37a4bf8d763196d33f17ff73713972eaddee0fa33"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "ed8d3c0d8bc175d47ee994b785cb62587271feec3db4cb780e2d9aed612bfd34"
+      "sha256": "f278bd8fe0e13d48f55457f3c143d984a5d4c8af09be6db0b341d7422991f19a"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "ec4d943c2b92f0788dd572fb3bd58a6f97d4525cec7faaa51fa77af07fb5eada"
+      "sha256": "a611405f5d2e9cfa0a7d43560ddd02ff17fb1514ba20f9c2271e0a84db5115b2"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",

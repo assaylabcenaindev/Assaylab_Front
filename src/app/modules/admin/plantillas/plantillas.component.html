@@ -2,7 +2,7 @@
   <header>
     <div>
       <h1>Plantillas de documentos</h1>
-      <p>Actualiza la presentación de las cotizaciones nuevas sin modificar las ya emitidas.</p>
+      <p>Configura la presentación de cotizaciones, órdenes de trabajo e informes sin modificar documentos ya emitidos.</p>
     </div>
   </header>
 
@@ -12,22 +12,29 @@
   <section class="grid">
     <article class="panel">
       <h2>Nueva versión</h2>
-      <p>Revisa los datos institucionales y genera el PDF con la cotización u orden de trabajo más reciente registrada.</p>
+      <p>Cada cambio crea una versión nueva. Los documentos emitidos conservan la versión con la que fueron generados.</p>
       <form [formGroup]="formulario" (ngSubmit)="crear()">
         <label>Tipo de documento
           <select formControlName="tipo" (change)="cambiarTipo()">
             <option value="cotizacion">Cotización</option>
             <option value="ordenTrabajo">Orden de trabajo</option>
+            <option value="informeResultados">Informe de resultados</option>
           </select>
         </label>
         <label>Nombre de versión <input formControlName="nombre" /></label>
         <label>Organización <input formControlName="organizacion" /></label>
         <label>Título del documento <input formControlName="titulo" /></label>
         <label>Nota del documento <input formControlName="aviso" /></label>
+        <label>Subtítulo institucional <input formControlName="subtitulo" /></label>
         <label>Color primario <input formControlName="colorPrimario" placeholder="#17365D" /></label>
         <label>Pie de página <textarea formControlName="piePagina"></textarea></label>
+        <ng-container *ngIf="formulario.controls.tipo.value === 'informeResultados'">
+          <label>Responsable predeterminado <input formControlName="responsable" /></label>
+          <label>Cargo del responsable <input formControlName="cargoResponsable" /></label>
+          <p class="integrity-note">La vista previa usa los resultados reales de una orden y se abre desde el módulo Informes de resultados.</p>
+        </ng-container>
         <div class="form-actions">
-          <button type="button" class="secondary" (click)="previsualizar()" [disabled]="previsualizando || guardando">
+          <button type="button" class="secondary" (click)="previsualizar()" [disabled]="previsualizando || guardando || formulario.controls.tipo.value === 'informeResultados'">
             {{ previsualizando ? 'Generando PDF…' : 'Ver con datos registrados' }}
           </button>
           <button type="submit" [disabled]="guardando || previsualizando">

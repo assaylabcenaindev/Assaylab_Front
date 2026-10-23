@@ -28,11 +28,11 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permiso: 'COTIZACION_EMITIR', active: false },
     { label: 'Procesos', icon: 'pi-list-check', route: '/procesos', permiso: 'PROCESOS_CONSULTAR', active: false },
     { label: 'Órdenes de trabajo', icon: 'pi-briefcase', route: '/ordenes-analista', permiso: 'OT_BANDEJA', active: false },
+    { label: 'Informes de resultados', icon: 'pi-file-pdf', route: '/informes', permiso: 'INFORME_REVISAR', active: false },
     { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },
     { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
     { label: 'Fórmulas', icon: 'pi-calculator', route: '/administracion/formulas', permiso: 'FORMULAS_GESTIONAR', active: false },
     { label: 'Plantillas de documentos', icon: 'pi-file-pdf', route: '/administracion/plantillas', permiso: 'PLANTILLAS_GESTIONAR', active: false },
-    { label: 'Documentos de referencia', icon: 'pi-folder-open', route: '/administracion/documentos-referencia', permiso: 'DOCUMENTOS_REFERENCIA_GESTIONAR', active: false },
   ];
 
   get filteredMenuItems(): SidebarMenuItem[] {

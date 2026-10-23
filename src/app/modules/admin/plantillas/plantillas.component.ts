@@ -25,8 +25,11 @@ export class PlantillasComponent implements OnInit {
     organizacion: ['Laboratorio CENAIN AssayLab Cía. Ltda.', Validators.required],
     titulo: ['COTIZACIÓN', Validators.required],
     aviso: ['Documento generado por AssayLab.', Validators.required],
+    subtitulo: ['Laboratorio de ensayo', Validators.required],
     colorPrimario: ['#718700', [Validators.required, Validators.pattern(/^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/)]],
     piePagina: ['Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador', Validators.required],
+    responsable: ['Responsable técnico', Validators.required],
+    cargoResponsable: ['Responsable del laboratorio', Validators.required],
   });
 
   plantillas: PlantillaDocumentoRespuesta[] = [];
@@ -85,6 +88,10 @@ export class PlantillasComponent implements OnInit {
     this.formulario.markAllAsTouched();
     if (this.formulario.invalid || this.previsualizando) return;
     const { nombre, tipo, ...configuracion } = this.formulario.getRawValue();
+    if (tipo === 'informeResultados') {
+      this.error = 'La vista previa del informe se genera desde Informes de resultados con los datos reales de una orden.';
+      return;
+    }
     this.previsualizando = true;
     this.error = '';
     this.api.vistaPrevia(nombre.trim(), configuracion, tipo).subscribe({
@@ -105,13 +112,16 @@ export class PlantillasComponent implements OnInit {
 
   cambiarTipo(): void {
     const tipo = this.formulario.controls.tipo.value;
-    this.formulario.patchValue(tipo === 'cotizacion'
+    const valores = tipo === 'cotizacion'
       ? { nombre: 'Cotización institucional', titulo: 'COTIZACIÓN' }
-      : { nombre: 'Orden de trabajo institucional', titulo: 'ORDEN DE TRABAJO' });
+      : tipo === 'ordenTrabajo'
+        ? { nombre: 'Orden de trabajo institucional', titulo: 'ORDEN DE TRABAJO' }
+        : { nombre: 'Informe de resultados institucional', titulo: 'INFORME DE RESULTADOS' };
+    this.formulario.patchValue(valores);
   }
 
   tipoLegible(tipo: TipoPlantillaDocumento): string {
-    return tipo === 'cotizacion' ? 'Cotización' : 'Orden de trabajo';
+    return tipo === 'cotizacion' ? 'Cotización' : tipo === 'ordenTrabajo' ? 'Orden de trabajo' : 'Informe de resultados';
   }
 
   activar(plantilla: PlantillaDocumentoRespuesta): void {

@@ -36,7 +36,7 @@ describe('MainLayoutComponent', () => {
   });
 
   it('no muestra módulos futuros como si estuvieran disponibles', () => {
-    ['PAGO_REGISTRAR', 'OT_BANDEJA', 'RESULTADO_REGISTRAR', 'INFORME_FIRMAR', 'AUDITORIA_CONSULTAR']
+    ['PAGO_REGISTRAR', 'OT_BANDEJA', 'RESULTADO_REGISTRAR', 'INFORME_REVISAR', 'INFORME_FIRMAR', 'AUDITORIA_CONSULTAR']
       .forEach((permiso) => permisos.add(permiso));
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
     const rutas = componente.filteredMenuItems.map((item) => item.route);
@@ -44,6 +44,7 @@ describe('MainLayoutComponent', () => {
     expect(rutas).toContain('/ordenes-analista');
     expect(rutas).not.toContain('/registro-resultados');
     expect(rutas).not.toContain('/autorizacion-informe');
+    expect(rutas).toContain('/informes');
     expect(rutas).not.toContain('/auditoria');
   });
 

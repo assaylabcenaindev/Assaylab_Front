@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type TipoPlantillaDocumento = 'cotizacion' | 'ordenTrabajo';
+export type TipoPlantillaDocumento = 'cotizacion' | 'ordenTrabajo' | 'informeResultados';
 
 export interface PlantillaDocumentoRespuesta {
   id: string;
@@ -13,12 +13,15 @@ export interface PlantillaDocumentoRespuesta {
   version: number;
 }
 
-export interface ConfiguracionPlantillaCotizacion {
+export interface ConfiguracionPlantillaDocumento {
   organizacion: string;
   titulo: string;
   aviso: string;
+  subtitulo?: string;
   colorPrimario: string;
   piePagina: string;
+  responsable?: string;
+  cargoResponsable?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -31,7 +34,7 @@ export class PlantillasDocumentoService {
 
   crear(
     nombre: string,
-    configuracion: ConfiguracionPlantillaCotizacion,
+    configuracion: ConfiguracionPlantillaDocumento,
     tipo: TipoPlantillaDocumento,
   ): Observable<PlantillaDocumentoRespuesta> {
     return this.http.post<PlantillaDocumentoRespuesta>('/api/v1/plantillas-documento', {
@@ -43,7 +46,7 @@ export class PlantillasDocumentoService {
 
   vistaPrevia(
     nombre: string,
-    configuracion: ConfiguracionPlantillaCotizacion,
+    configuracion: ConfiguracionPlantillaDocumento,
     tipo: TipoPlantillaDocumento,
   ): Observable<Blob> {
     return this.http.post('/api/v1/plantillas-documento/vista-previa', {

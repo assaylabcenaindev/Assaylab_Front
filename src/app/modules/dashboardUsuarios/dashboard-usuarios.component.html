@@ -25,6 +25,9 @@
       <a class="workflow-step" routerLink="/ordenes-analista" *ngIf="auth.tienePermiso('OT_BANDEJA')">
         <i class="pi pi-briefcase"></i><h3>Órdenes de trabajo</h3><p>Consulta los análisis pendientes y registra resultados.</p><span>Ver órdenes <i class="pi pi-arrow-right"></i></span>
       </a>
+      <a class="workflow-step" routerLink="/informes" *ngIf="auth.tienePermiso('INFORME_REVISAR')">
+        <i class="pi pi-file-pdf"></i><h3>Informes de resultados</h3><p>Previsualiza órdenes completas y emite el PDF final.</p><span>Ver informes <i class="pi pi-arrow-right"></i></span>
+      </a>
       <a class="workflow-step" routerLink="/administracion/catalogo" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR')">
         <i class="pi pi-book"></i><h3>Catálogo y precios</h3><p>Actualiza análisis, métodos y tarifas vigentes.</p><span>Administrar <i class="pi pi-arrow-right"></i></span>
       </a>

@@ -134,14 +134,14 @@
 
       <section class="commercial-grid">
         <article class="panel">
-          <h2>3. Parámetros provisionales</h2>
+          <h2>3. Condiciones comerciales</h2>
           <div class="form-grid">
             <label>
               Descuento absoluto
               <input type="number" min="0" step="0.01" formControlName="descuento" [readonly]="esSoloLectura">
             </label>
             <label>
-              Impuesto porcentual
+              IVA (%)
               <input type="number" min="0" max="100" step="0.01" formControlName="porcentajeImpuesto" [readonly]="esSoloLectura">
             </label>
             <label>
@@ -161,14 +161,14 @@
             <h3>Vista previa</h3>
             <div><span>Subtotal</span><strong>{{ subtotalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Descuento</span><strong>-{{ descuentoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
-            <div><span>Impuesto</span><strong>{{ impuestoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div><span>IVA</span><strong>{{ impuestoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div class="grand-total"><span>Total estimado</span><strong>{{ totalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
           </div>
           <div class="totals-block confirmed">
             <h3>Valores guardados</h3>
             <div><span>Subtotal</span><strong>{{ actual.subtotal | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Descuento</span><strong>-{{ actual.descuento | currency:'USD':'symbol':'1.2-2' }}</strong></div>
-            <div><span>Impuesto</span><strong>{{ actual.impuesto | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div><span>IVA</span><strong>{{ actual.impuesto | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div class="grand-total"><span>Total confirmado</span><strong>{{ actual.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
           </div>
         </article>
