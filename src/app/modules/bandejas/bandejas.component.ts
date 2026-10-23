@@ -168,4 +168,15 @@ export class BandejasComponent implements OnInit {
       .toLowerCase()
       .replace(/^./, (letra) => letra.toUpperCase());
   }
+
+  descripcionCaptura(analisis: OrdenTrabajoDetalle['analisis'][number]): string {
+    return analisis.tipoCaptura === 'formula'
+      ? `Cálculo con fórmula${analisis.formulaVersion ? ` · V${analisis.formulaVersion}` : ''}`
+      : 'Valor directo registrado por el analista';
+  }
+
+  resultadoVisible(analisis: OrdenTrabajoDetalle['analisis'][number]): string | null {
+    if (!analisis.valorResultado) return null;
+    return `${analisis.valorResultado}${analisis.unidadResultado ? ` ${analisis.unidadResultado}` : ''}`;
+  }
 }

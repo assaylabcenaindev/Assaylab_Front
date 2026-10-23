@@ -27,6 +27,11 @@ export interface OrdenTrabajoAnalisis {
   metodoNorma?: string;
   unidad?: string;
   estado: string;
+  tipoCaptura: 'formula' | 'directa';
+  formulaVersion?: number | null;
+  valorResultado?: string | null;
+  unidadResultado?: string | null;
+  resultadoRegistradoEn?: string | null;
 }
 
 export interface OrdenTrabajoDetalle {

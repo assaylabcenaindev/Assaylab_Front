@@ -22,7 +22,13 @@
       <h2>
         {{ f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis' }}
       </h2>
-      <p>Completa los campos requeridos. El resultado se actualizará automáticamente cuando corresponda.</p>
+      <p class="capture-explanation" *ngIf="f.tipoCaptura === 'formula'; else valorDirecto">
+        Ingresa las mediciones requeridas. El sistema calcula el resultado con la fórmula
+        <strong *ngIf="f.formula">V{{ f.formula.numeroVersion }}</strong> y conserva esa versión con este registro.
+      </p>
+      <ng-template #valorDirecto>
+        <p class="capture-explanation">Ingresa el valor final medido o validado por el analista. Este análisis no usa una fórmula automática.</p>
+      </ng-template>
 
       <div class="fields-grid">
         <label *ngFor="let campo of f.campos; trackBy: identificar">
@@ -40,7 +46,7 @@
       </div>
 
       <div class="calculated" *ngIf="f.resultadoCalculado as calculado">
-        <span>Resultado calculado</span>
+        <span>{{ f.tipoCaptura === 'formula' ? 'Resultado calculado' : 'Resultado registrado' }}</span>
         <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
       </div>
 

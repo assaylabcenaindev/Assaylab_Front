@@ -45,7 +45,7 @@ describe('BandejasComponent', () => {
   it('pregunta antes de tomar y permite que otro analista siga visible', async () => {
     api.obtener.and.returnValue(of({
       ...orden, solicitudId: 's-1', cotizacionId: 'c-1', documentoId: 'd-1',
-      analisis: [{ id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente' }],
+      analisis: [{ id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente', tipoCaptura: 'directa' }],
     }));
     api.tomar.and.returnValue(of({ id: 'as-1', ordenTrabajoId: 'ot-1', usuarioId: 'u-1', nombreAnalista: 'Analista Uno', tomadaEn: '2026-10-19T00:00:00Z' }));
     fixture.detectChanges();
@@ -76,7 +76,7 @@ describe('BandejasComponent', () => {
       solicitudId: 's-1', cotizacionId: 'c-1', analistasAsignados: [
         { usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' },
       ],
-      analisis: [{ id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Completado' }],
+      analisis: [{ id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Completado', tipoCaptura: 'formula', formulaVersion: 2, valorResultado: '7.25', unidadResultado: 'mg/L' }],
     };
     api.enviarAInforme.and.returnValue(of({ ...completada, estado: 'EnviadaAInforme' }));
     fixture.detectChanges();
@@ -85,5 +85,13 @@ describe('BandejasComponent', () => {
     fixture.componentInstance.enviarAInforme();
     expect(api.enviarAInforme).toHaveBeenCalledWith('ot-1');
     expect(fixture.componentInstance.detalle?.estado).toBe('EnviadaAInforme');
+  });
+
+  it('distingue el valor directo de la fórmula congelada y el resultado guardado', () => {
+    const directo = { id: 'a-0', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-0', codigoAnalisis: 'ANA-00', descripcionAnalisis: 'pH', estado: 'Pendiente', tipoCaptura: 'directa' as const };
+    expect(fixture.componentInstance.descripcionCaptura(directo)).toContain('Valor directo');
+    const analisis = { id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Completado', tipoCaptura: 'formula' as const, formulaVersion: 2, valorResultado: '7.25', unidadResultado: 'mg/L' };
+    expect(fixture.componentInstance.descripcionCaptura(analisis)).toContain('V2');
+    expect(fixture.componentInstance.resultadoVisible(analisis)).toBe('7.25 mg/L');
   });
 });

@@ -117,4 +117,15 @@ describe('ResultadosComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Corregir resultado');
     expect(fixture.nativeElement.textContent).not.toContain('Completar análisis');
   });
+
+  it('explica el ingreso directo sin presentarlo como cálculo automático', async () => {
+    api.obtener.and.returnValue(of({
+      formulario: { ...formulario, tipoCaptura: 'directa', formula: null },
+      etag: '"2"',
+    }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('no usa una fórmula automática');
+  });
 });

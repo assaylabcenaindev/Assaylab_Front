@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">Trabajo de laboratorio</p>
       <h1>Órdenes de trabajo</h1>
-      <p>Consulta el avance, revisa los análisis y organiza las órdenes en las que estás trabajando.</p>
+      <p>Revisa el trabajo disponible, registra resultados y consulta las órdenes ya completas antes de elaborar su informe.</p>
     </div>
     <button type="button" class="refresh-button" (click)="cargar()" [disabled]="cargando">
       <i class="pi pi-refresh" aria-hidden="true"></i>
@@ -13,13 +13,13 @@
 
   <nav class="tabs" aria-label="Bandejas de órdenes">
     <button type="button" [class.active]="vista === 'general'" (click)="cambiarVista('general')">
-      General <span>{{ general.length }}</span>
+      Disponibles <span>{{ general.length }}</span>
     </button>
     <button type="button" [class.active]="vista === 'editables'" (click)="cambiarVista('editables')">
-      Mis editables <span>{{ editables.length }}</span>
+      En mi bandeja <span>{{ editables.length }}</span>
     </button>
     <button type="button" [class.active]="vista === 'completadas'" (click)="cambiarVista('completadas')">
-      Mis completadas <span>{{ completadas.length }}</span>
+      Completadas <span>{{ completadas.length }}</span>
     </button>
   </nav>
 
@@ -38,7 +38,7 @@
     <div class="empty-state" *ngIf="!cargando && !error && ordenesVisibles.length === 0">
       <i class="pi pi-inbox" aria-hidden="true"></i>
       <h2>No hay órdenes en esta bandeja</h2>
-      <p>Cuando exista trabajo disponible aparecerá aquí.</p>
+      <p>{{ vista === 'completadas' ? 'Las órdenes completas o enviadas a informe aparecerán aquí.' : 'Cuando exista trabajo disponible aparecerá aquí.' }}</p>
     </div>
 
     <article class="order-card" *ngFor="let orden of ordenesVisibles">
@@ -116,6 +116,12 @@
             <strong>{{ analisis.codigoAnalisis }} · {{ analisis.descripcionAnalisis }}</strong>
             <span>{{ analisis.muestraNombre }}</span>
             <small>{{ analisis.metodoNorma || 'Método no especificado' }}<ng-container *ngIf="analisis.unidad"> · {{ analisis.unidad }}</ng-container></small>
+            <span class="capture-type" [class.formula]="analisis.tipoCaptura === 'formula'">
+              {{ descripcionCaptura(analisis) }}
+            </span>
+            <small class="registered-result" *ngIf="resultadoVisible(analisis) as resultado">
+              Resultado registrado: <strong>{{ resultado }}</strong>
+            </small>
           </div>
           <span class="state">{{ estadoLegible(analisis.estado) }}</span>
           <a
