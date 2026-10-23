@@ -1,0 +1,7 @@
+.documentos { max-width: 1180px; margin: 0 auto; padding: 2rem; color: #273752; }
+header h1 { margin: 0; font-size: 2rem; } header p { margin: .45rem 0 1.5rem; color: #61708a; }
+.panel { background: #fff; border: 1px solid #dce5c3; border-radius: 14px; padding: 1.4rem; margin-bottom: 1.2rem; box-shadow: 0 2px 10px #22330b0d; }
+.panel h2 { margin-top: 0; } form { display: grid; gap: 1rem; max-width: 720px; } label { display: grid; gap: .4rem; font-weight: 650; } input, select, textarea { font: inherit; padding: .7rem; border: 1px solid #b7c58a; border-radius: 8px; } textarea { min-height: 76px; resize: vertical; }
+button { border: 0; border-radius: 8px; padding: .65rem 1rem; background: #789100; color: #fff; font-weight: 700; cursor: pointer; width: fit-content; } button:disabled { opacity: .6; cursor: wait; }.secondary { background: #fff; border: 1px solid #789100; color: #5e7200; }
+.table-wrap { overflow: auto; } table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: .75rem; border-bottom: 1px solid #e6ebd7; vertical-align: top; } th { color: #566b17; } small { display: block; margin-top: .28rem; color: #667085; }.actions { display: flex; gap: .5rem; flex-wrap: wrap; }.alert { color: #b42318; }.notice { color: #527000; }.selection { margin: 0; color: #526600; }
+@media (max-width: 700px) { .documentos { padding: 1rem; } th, td { min-width: 130px; } }

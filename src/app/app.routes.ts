@@ -107,6 +107,13 @@ export const routes: Routes = [
     children: [{ path: '', loadComponent: () => import('./modules/admin/plantillas/plantillas.component').then((m) => m.PlantillasComponent) }],
   },
   {
+    path: 'administracion/documentos-referencia',
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('DOCUMENTOS_REFERENCIA_GESTIONAR')],
+    data: { permiso: 'DOCUMENTOS_REFERENCIA_GESTIONAR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{ path: '', loadComponent: () => import('./modules/admin/documentos-referencia/documentos-referencia.component').then((m) => m.DocumentosReferenciaComponent) }],
+  },
+  {
     path: 'administracion/formulas',
     canActivate: [authGuard, usuarioInternoGuard, permisoGuard('FORMULAS_GESTIONAR')],
     data: { permiso: 'FORMULAS_GESTIONAR' },
