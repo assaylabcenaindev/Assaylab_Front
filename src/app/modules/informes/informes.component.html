@@ -112,6 +112,7 @@
       </div>
       <div class="actions">
         <button type="button" class="secondary" (click)="descargarHistorico(informe)" [disabled]="!!procesandoId">Abrir PDF original</button>
+        <button type="button" class="secondary" (click)="verHistorico(informe)" [disabled]="guardandoHistorico">Ver resultados</button>
         <button type="button" class="secondary" *ngIf="auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
           (click)="editarHistorico(informe)" [disabled]="guardandoHistorico">Editar resultados</button>
       </div>
@@ -120,23 +121,35 @@
       <div class="historical-heading">
         <div>
           <h3>Resultados de {{ informe.numeroOriginal }}</h3>
-          <p>Transcribe los valores del PDF original. Las correcciones quedan registradas y el archivo emitido se conserva intacto.</p>
+          <p *ngIf="soloLecturaHistorico">{{ transcripcionVerificada ? 'Datos confirmados frente al PDF original.' : 'Transcripción pendiente de revisión; confirma los valores en el PDF original.' }}</p>
+          <p *ngIf="!soloLecturaHistorico">Transcribe los valores del PDF original. Las correcciones quedan registradas y el archivo emitido se conserva intacto.</p>
         </div>
         <button type="button" class="secondary" (click)="editandoHistorico = undefined">Cerrar</button>
       </div>
+      <p class="empty" *ngIf="!datosHistoricos.resultados.length">Aún no hay resultados transcritos. Consulta el PDF original.</p>
       <div class="historical-result" *ngFor="let resultado of datosHistoricos.resultados; let indice = index">
-        <label>Parámetro<input [name]="'parametro-' + indice" [(ngModel)]="resultado.parametro" maxlength="200" required></label>
-        <label>Valor<input [name]="'valor-' + indice" [(ngModel)]="resultado.valor" maxlength="100" required></label>
-        <label>Unidad<input [name]="'unidad-' + indice" [(ngModel)]="resultado.unidad" maxlength="60"></label>
-        <label>Método<input [name]="'metodo-' + indice" [(ngModel)]="resultado.metodo" maxlength="200"></label>
-        <label>Referencia<input [name]="'referencia-' + indice" [(ngModel)]="resultado.referencia" maxlength="200"></label>
-        <button type="button" class="danger-outline" (click)="quitarResultadoHistorico(indice)">Quitar</button>
+        <ng-container *ngIf="soloLecturaHistorico; else camposHistoricos">
+          <div class="historical-field"><span>Parámetro</span><strong>{{ resultado.parametro }}</strong></div>
+          <div class="historical-field"><span>Valor</span><strong>{{ resultado.valor }}</strong></div>
+          <div class="historical-field"><span>Unidad</span><strong>{{ resultado.unidad || '—' }}</strong></div>
+          <div class="historical-field"><span>Método</span><strong>{{ resultado.metodo || '—' }}</strong></div>
+          <div class="historical-field"><span>Referencia</span><strong>{{ resultado.referencia || '—' }}</strong></div>
+        </ng-container>
+        <ng-template #camposHistoricos>
+          <label>Parámetro<input [name]="'parametro-' + indice" [(ngModel)]="resultado.parametro" maxlength="200" required></label>
+          <label>Valor<input [name]="'valor-' + indice" [(ngModel)]="resultado.valor" maxlength="100" required></label>
+          <label>Unidad<input [name]="'unidad-' + indice" [(ngModel)]="resultado.unidad" maxlength="60"></label>
+          <label>Método<input [name]="'metodo-' + indice" [(ngModel)]="resultado.metodo" maxlength="200"></label>
+          <label>Referencia<input [name]="'referencia-' + indice" [(ngModel)]="resultado.referencia" maxlength="200"></label>
+          <button type="button" class="danger-outline" (click)="quitarResultadoHistorico(indice)">Quitar</button>
+        </ng-template>
       </div>
-      <button type="button" class="secondary" (click)="agregarResultadoHistorico()">Añadir resultado</button>
-      <label>Observaciones del informe<textarea name="observacionesHistoricas" [(ngModel)]="datosHistoricos.observaciones" maxlength="5000"></textarea></label>
-      <label class="historical-check"><input type="checkbox" name="transcripcionVerificada" [(ngModel)]="transcripcionVerificada"> Confirmé estos datos frente al PDF original</label>
-      <label>Motivo del registro o corrección<input name="motivoTranscripcion" [(ngModel)]="motivoTranscripcion" minlength="5" maxlength="1000" required></label>
-      <button type="submit" [disabled]="guardandoHistorico || motivoTranscripcion.trim().length < 5">Guardar transcripción</button>
+      <button type="button" class="secondary" *ngIf="!soloLecturaHistorico" (click)="agregarResultadoHistorico()">Añadir resultado</button>
+      <p *ngIf="soloLecturaHistorico && datosHistoricos.observaciones"><strong>Observaciones:</strong> {{ datosHistoricos.observaciones }}</p>
+      <label *ngIf="!soloLecturaHistorico">Observaciones del informe<textarea name="observacionesHistoricas" [(ngModel)]="datosHistoricos.observaciones" maxlength="5000"></textarea></label>
+      <label class="historical-check" *ngIf="!soloLecturaHistorico"><input type="checkbox" name="transcripcionVerificada" [(ngModel)]="transcripcionVerificada"> Confirmé estos datos frente al PDF original</label>
+      <label *ngIf="!soloLecturaHistorico">Motivo del registro o corrección<input name="motivoTranscripcion" [(ngModel)]="motivoTranscripcion" minlength="5" maxlength="1000" required></label>
+      <button type="submit" *ngIf="!soloLecturaHistorico" [disabled]="guardandoHistorico || motivoTranscripcion.trim().length < 5">Guardar transcripción</button>
       <div *ngIf="revisionesHistoricas.length">
         <h4>Cambios anteriores</h4>
         <p *ngFor="let revision of revisionesHistoricas">{{ revision.creadaEn | date:'medium' }} · {{ revision.motivo }}</p>

@@ -33,6 +33,7 @@ export class InformesComponent implements OnInit {
   archivoHistorico?: File;
   guardandoHistorico = false;
   editandoHistorico?: InformeHistoricoResumen;
+  soloLecturaHistorico = false;
   datosHistoricos: DatosHistoricos = { observaciones: '', resultados: [] };
   revisionesHistoricas: RevisionHistoricaResumen[] = [];
   transcripcionVerificada = false;
@@ -91,7 +92,16 @@ export class InformesComponent implements OnInit {
     });
   }
 
+  verHistorico(informe: InformeHistoricoResumen): void {
+    this.abrirHistorico(informe, true);
+  }
+
   editarHistorico(informe: InformeHistoricoResumen): void {
+    if (!this.auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')) return;
+    this.abrirHistorico(informe, false);
+  }
+
+  private abrirHistorico(informe: InformeHistoricoResumen, soloLectura: boolean): void {
     if (this.guardandoHistorico) return;
     this.errorHistoricos = '';
     this.api.obtenerHistorico(informe.id).subscribe({
@@ -104,6 +114,7 @@ export class InformesComponent implements OnInit {
           resultados: Array.isArray(datos.resultados) ? datos.resultados : [],
         };
         this.editandoHistorico = informe;
+        this.soloLecturaHistorico = soloLectura;
         this.transcripcionVerificada = detalle.datosVerificados;
         this.motivoTranscripcion = '';
         this.api.listarRevisionesHistoricas(informe.id).subscribe({
@@ -127,7 +138,8 @@ export class InformesComponent implements OnInit {
 
   guardarTranscripcionHistorica(): void {
     const informe = this.editandoHistorico;
-    if (!informe || this.motivoTranscripcion.trim().length < 5 || this.guardandoHistorico) return;
+    if (!informe || this.soloLecturaHistorico || !this.auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')
+      || this.motivoTranscripcion.trim().length < 5 || this.guardandoHistorico) return;
     if (this.transcripcionVerificada && !this.datosHistoricos.resultados.length) {
       this.errorHistoricos = 'Agrega al menos un resultado antes de confirmar los datos.';
       return;

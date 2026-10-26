@@ -21,6 +21,9 @@ h1 { color: #26334c; font-size: clamp(2rem, 4vw, 3.1rem); margin: 0; }
 .historical-editor input:not([type=checkbox]), .historical-editor textarea { background: white; border: 1px solid #bac3d0; border-radius: 8px; min-height: 42px; padding: .5rem; width: 100%; }
 .historical-editor textarea { min-height: 90px; }
 .historical-result { border-bottom: 1px solid #d9e3ad; display: grid; gap: .55rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); padding-bottom: .85rem; }
+.historical-field { color: #26334c; min-width: 0; overflow-wrap: anywhere; }
+.historical-field span { color: #667085; display: block; font-size: .82rem; font-weight: 700; margin-bottom: .3rem; }
+.historical-field strong { font-weight: 600; }
 .historical-editor .historical-check { align-items: center; display: flex; gap: .55rem; }
 .historical-editor button { justify-self: start; }
 .signature-panel { align-items: center; background: #f8faef; border: 1px solid #d9e3ad; border-radius: 16px; display: flex; gap: 1rem; justify-content: space-between; margin-bottom: 1rem; padding: 1rem 1.25rem; }
