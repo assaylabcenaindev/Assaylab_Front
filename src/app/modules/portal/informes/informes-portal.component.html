@@ -1,0 +1,28 @@
+<section class="portal-reports">
+  <header>
+    <div>
+      <p class="eyebrow">Documentos emitidos</p>
+      <h1>Mis informes</h1>
+      <p>Descarga los informes finales correspondientes a tus procesos. Cada versión conserva su fecha de emisión.</p>
+    </div>
+    <button type="button" class="secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+  </header>
+
+  <p class="error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="loading" *ngIf="cargando">Consultando tus informes…</p>
+  <div class="empty" *ngIf="!cargando && informes.length === 0">
+    <h2>Aún no tienes informes emitidos</h2>
+    <p>Cuando el laboratorio autorice y emita un informe final, aparecerá aquí.</p>
+  </div>
+  <div class="cards" *ngIf="!cargando && informes.length">
+    <article *ngFor="let informe of informes">
+      <span>Informe final</span>
+      <h2>{{ informe.numeroOrden }}</h2>
+      <p>Versión {{ informe.numeroVersion }}</p>
+      <small>Emitido {{ informe.emitidoEn | date:'medium' }}</small>
+      <button type="button" (click)="descargar(informe)" [disabled]="!!descargandoId || !informe.documentoDisponible">
+        {{ descargandoId === informe.id ? 'Descargando…' : 'Descargar PDF' }}
+      </button>
+    </article>
+  </div>
+</section>

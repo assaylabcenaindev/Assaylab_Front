@@ -26,4 +26,12 @@ describe('PortalService', () => {
     servicio.descargarCotizacion('c-1').subscribe(); const req = http.expectOne('/api/v1/portal/cotizaciones/c-1/documento');
     expect(req.request.responseType).toBe('blob'); req.flush(new Blob());
   });
+  it('lista y descarga los informes emitidos del cliente', () => {
+    servicio.listarInformes().subscribe();
+    const lista = http.expectOne('/api/v1/portal/informes');
+    expect(lista.request.method).toBe('GET'); lista.flush([]);
+    servicio.descargarInforme('i-1').subscribe();
+    const archivo = http.expectOne('/api/v1/portal/informes/i-1/documento');
+    expect(archivo.request.responseType).toBe('blob'); archivo.flush(new Blob());
+  });
 });

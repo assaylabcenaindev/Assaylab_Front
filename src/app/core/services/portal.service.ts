@@ -2,7 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DecisionCotizacionPortal, PortalProcesoDetalle, PortalProcesoResumen,
+  DecisionCotizacionPortal, PortalInformeResumen, PortalProcesoDetalle, PortalProcesoResumen,
   RespuestaCotizacionPortal,
 } from '../models/portal.model';
 
@@ -21,6 +21,12 @@ export class PortalService {
   }
   descargarCotizacion(id: string): Observable<Blob> {
     return this.http.get(`/api/v1/portal/cotizaciones/${id}/documento`, { responseType: 'blob' });
+  }
+  listarInformes(): Observable<PortalInformeResumen[]> {
+    return this.http.get<PortalInformeResumen[]>('/api/v1/portal/informes');
+  }
+  descargarInforme(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/portal/informes/${id}/documento`, { responseType: 'blob' });
   }
   responderCotizacion(
     id: string, decision: DecisionCotizacionPortal, comentario: string | undefined,

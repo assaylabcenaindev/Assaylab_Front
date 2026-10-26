@@ -29,10 +29,10 @@ describe('guards de autenticación y autorización', () => {
     ] });
   });
 
-  function ejecutar(guard: CanActivateFn, path: string): Promise<unknown> {
+  function ejecutar(guard: CanActivateFn, path: string, url = `/${path}`): Promise<unknown> {
     const resultado = TestBed.runInInjectionContext(() => guard(
       { routeConfig: { path } } as ActivatedRouteSnapshot,
-      {} as RouterStateSnapshot,
+      { url } as RouterStateSnapshot,
     ));
     return firstValueFrom(resultado as Observable<unknown>);
   }
@@ -43,7 +43,7 @@ describe('guards de autenticación y autorización', () => {
 
     await ejecutar(authGuard, 'dashboard');
 
-    expect(router.createUrlTree).toHaveBeenCalledWith(['/login']);
+    expect(router.createUrlTree).toHaveBeenCalledWith(['/login'], { queryParams: { returnUrl: '/dashboard' } });
   });
 
   it('obliga a cambiar la clave antes de acceder a una pantalla protegida', async () => {

@@ -3,13 +3,28 @@
     <div>
       <p class="eyebrow">Emisión documental</p>
       <h1>Informes de resultados</h1>
-      <p>Revisa los informes construidos con la información registrada en cada orden y emite su versión final.</p>
+      <p>Revisa los resultados, solicita ajustes, autoriza con la firma institucional y emite el PDF final verificable.</p>
     </div>
     <button type="button" class="secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
   </header>
 
   <p class="message success" *ngIf="aviso" role="status">{{ aviso }}</p>
   <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
+
+  <section class="signature-panel" *ngIf="auth.tienePermiso('INFORME_FIRMAR')">
+    <div>
+      <p class="eyebrow">Firma institucional</p>
+      <h2>{{ firmaActiva ? 'Firma activa' : 'Registra tu firma antes de autorizar' }}</h2>
+      <p *ngIf="firmaActiva">{{ firmaActiva.nombreArchivo }} · actualizada {{ firmaActiva.creadaEn | date:'medium' }}</p>
+      <p *ngIf="!firmaActiva">La firma se guarda en un espacio privado y sólo se incorpora al informe final autorizado.</p>
+    </div>
+    <div class="signature-actions">
+      <label class="file-button" for="firma">Elegir imagen</label>
+      <input id="firma" type="file" accept="image/png,image/jpeg" (change)="seleccionarFirma($event)">
+      <span *ngIf="archivoFirma">{{ archivoFirma.name }}</span>
+      <button type="button" (click)="guardarFirma()" [disabled]="!archivoFirma || !!procesandoId">Guardar firma</button>
+    </div>
+  </section>
 
   <section class="reports-panel" [attr.aria-busy]="cargando">
     <p class="loading" *ngIf="cargando">Consultando órdenes listas para informe…</p>
@@ -20,16 +35,30 @@
     </div>
     <article class="report-card" *ngFor="let informe of informes">
       <div>
-        <span class="status" [class.issued]="informe.documentoId">{{ informe.documentoId ? 'Emitido' : 'Listo para revisión' }}</span>
+        <span class="status" [attr.data-state]="informe.estado || 'Pendiente'">{{ informe.informeId ? etiquetaEstado(informe.estado) : 'Pendiente de vista previa' }}</span>
         <h2>{{ informe.numeroOrden }}</h2>
-        <p>{{ informe.cantidadAnalisis }} análisis · enviada {{ informe.enviadaAInformeEn | date:'medium' }}</p>
+        <p>{{ informe.cantidadAnalisis }} análisis · enviada {{ informe.enviadaAInformeEn | date:'medium' }}<span *ngIf="informe.numeroVersion"> · versión {{ informe.numeroVersion }}</span></p>
+        <small *ngIf="informe.autorizadoEn">Autorizado: {{ informe.autorizadoEn | date:'medium' }}</small>
         <small *ngIf="informe.emitidoEn">Emisión final: {{ informe.emitidoEn | date:'medium' }}</small>
+        <small class="annulled" *ngIf="informe.motivoAnulacion">Motivo de anulación: {{ informe.motivoAnulacion }}</small>
       </div>
       <div class="actions">
-        <button type="button" class="secondary" (click)="previsualizar(informe)" [disabled]="!!procesandoId">Vista previa</button>
-        <button type="button" *ngIf="!informe.documentoId && auth.tienePermiso('INFORME_FIRMAR')" (click)="emitir(informe)" [disabled]="!!procesandoId">Emitir informe</button>
-        <button type="button" *ngIf="informe.documentoId" (click)="descargar(informe)" [disabled]="!!procesandoId">Descargar PDF</button>
+        <button type="button" class="secondary" (click)="prepararVistaPrevia(informe)" [disabled]="!!procesandoId || informe.estado === 'Emitido'">{{ informe.informeId ? 'Abrir vista previa' : 'Preparar vista previa' }}</button>
+        <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('VISTA_PREVIA_ENVIAR')" (click)="enviarVistaPrevia(informe)" [disabled]="!!procesandoId">Enviar vista previa</button>
+        <button type="button" class="danger-outline" *ngIf="informe.estado === 'EnRevision'" (click)="abrirPanel(informe, 'correccion')" [disabled]="!!procesandoId">Solicitar corrección</button>
+        <button type="button" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="autorizar(informe)" [disabled]="!!procesandoId || !firmaActiva">Autorizar</button>
+        <button type="button" *ngIf="informe.estado === 'Autorizado' && auth.tienePermiso('INFORME_FIRMAR')" (click)="emitir(informe)" [disabled]="!!procesandoId">Emitir informe final</button>
+        <button type="button" *ngIf="informe.documentoFinalId" (click)="descargar(informe)" [disabled]="!!procesandoId">Descargar PDF</button>
+        <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular</button>
       </div>
+      <form class="reason-form" *ngIf="panelAccion?.informeId === informe.informeId" (ngSubmit)="confirmarAccion(informe)">
+        <label [for]="'motivo-' + informe.ordenTrabajoId">{{ panelAccion?.tipo === 'correccion' ? 'Motivo de la corrección' : 'Motivo de la anulación' }}</label>
+        <textarea [id]="'motivo-' + informe.ordenTrabajoId" name="motivo" [(ngModel)]="motivo" minlength="5" maxlength="500" required></textarea>
+        <div class="reason-actions">
+          <button type="button" class="secondary" (click)="cancelarPanel()">Cancelar</button>
+          <button type="submit" [class.danger]="panelAccion?.tipo === 'anulacion'" [disabled]="motivo.trim().length < 5 || !!procesandoId">Confirmar</button>
+        </div>
+      </form>
     </article>
   </section>
 </main>

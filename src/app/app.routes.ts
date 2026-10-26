@@ -53,6 +53,10 @@ export const routes: Routes = [
         path: 'procesos/:numeroOrden',
         loadComponent: () => import('./modules/portal/proceso-detalle/proceso-portal-detalle.component').then((m) => m.ProcesoPortalDetalleComponent),
       },
+      {
+        path: 'informes',
+        loadComponent: () => import('./modules/portal/informes/informes-portal.component').then((m) => m.InformesPortalComponent),
+      },
     ],
   },
   { path: 'portal-cliente', redirectTo: '/portal/procesos', pathMatch: 'full' },

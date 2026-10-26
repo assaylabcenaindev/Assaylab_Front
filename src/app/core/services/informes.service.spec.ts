@@ -16,21 +16,40 @@ describe('InformesService', () => {
 
   afterEach(() => http.verify());
 
-  it('consulta la bandeja y emite el informe de una orden', () => {
+  it('consulta la bandeja, crea la vista previa y emite con idempotencia', () => {
     servicio.listar().subscribe((items) => expect(items[0].numeroOrden).toBe('AL-2026-00001'));
     http.expectOne('/api/v1/informes').flush([{ ordenTrabajoId: 'ot-1', numeroOrden: 'AL-2026-00001', cantidadAnalisis: 1 }]);
 
-    servicio.emitir('ot-1').subscribe((resultado) => expect(resultado.documentoId).toBe('doc-1'));
-    const emitir = http.expectOne('/api/v1/informes/ot-1/emitir');
+    servicio.crearVistaPrevia('ot-1').subscribe((resultado) => expect(resultado.id).toBe('inf-1'));
+    const previa = http.expectOne('/api/v1/ot/ot-1/informes/vista-previa');
+    expect(previa.request.method).toBe('POST'); previa.flush({ id: 'inf-1' });
+
+    servicio.emitir('inf-1', 'operacion-1').subscribe((resultado) => expect(resultado.documentoFinalId).toBe('doc-1'));
+    const emitir = http.expectOne('/api/v1/informes/inf-1/emitir');
     expect(emitir.request.method).toBe('POST');
-    emitir.flush({ ordenTrabajoId: 'ot-1', documentoId: 'doc-1', nombre: 'informe.pdf', sha256: 'a'.repeat(64), emitidoEn: '2026-10-23T00:00:00Z' });
+    expect(emitir.request.headers.get('Idempotency-Key')).toBe('operacion-1');
+    emitir.flush({ id: 'inf-1', ordenTrabajoId: 'ot-1', documentoFinalId: 'doc-1' });
   });
 
   it('solicita la vista previa y el documento final como PDF', () => {
-    servicio.vistaPrevia('ot-1').subscribe((archivo) => expect(archivo.type).toBe('application/pdf'));
-    http.expectOne('/api/v1/informes/ot-1/vista-previa').flush(new Blob([], { type: 'application/pdf' }));
+    servicio.vistaPrevia('inf-1').subscribe((archivo) => expect(archivo.type).toBe('application/pdf'));
+    http.expectOne('/api/v1/informes/inf-1/vista-previa').flush(new Blob([], { type: 'application/pdf' }));
 
-    servicio.descargar('ot-1').subscribe((archivo) => expect(archivo.type).toBe('application/pdf'));
-    http.expectOne('/api/v1/informes/ot-1/documento').flush(new Blob([], { type: 'application/pdf' }));
+    servicio.descargar('inf-1').subscribe((archivo) => expect(archivo.type).toBe('application/pdf'));
+    http.expectOne('/api/v1/informes/inf-1/documento').flush(new Blob([], { type: 'application/pdf' }));
+  });
+
+  it('administra firma, autorización, corrección y anulación', () => {
+    const archivo = new File([new Uint8Array([1, 2])], 'firma.png', { type: 'image/png' });
+    servicio.registrarFirma(archivo).subscribe();
+    const firma = http.expectOne('/api/v1/firmas');
+    expect(firma.request.body instanceof FormData).toBeTrue(); firma.flush({ id: 'f-1' });
+
+    servicio.autorizar('inf-1', 'f-1').subscribe();
+    http.expectOne('/api/v1/informes/inf-1/autorizar').flush(null);
+    servicio.solicitarCorreccion('inf-1', 'Revisar unidad').subscribe();
+    http.expectOne('/api/v1/informes/inf-1/solicitar-correccion').flush(null);
+    servicio.anular('inf-1', 'Documento reemplazado').subscribe();
+    http.expectOne('/api/v1/informes/inf-1/anular').flush(null);
   });
 });

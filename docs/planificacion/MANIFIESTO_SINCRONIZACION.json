@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "b1b78a77ea7ce7776ae9a043b7a2bba2d8c92430"
+    "commit": "8172b90c6e6e52a7d980e96cc88949856a6661b0"
   },
-  "sincronizado_utc": "2026-10-23T16:20:52Z",
+  "sincronizado_utc": "2026-10-26T00:09:00Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261023T0900Z-informes-reales"
+    "sesion": "T-000-informes-20261023"
   },
   "archivos": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "f278bd8fe0e13d48f55457f3c143d984a5d4c8af09be6db0b341d7422991f19a"
+      "sha256": "b473e6f16cd84802373bc6d986035a5c7f70b2ef7586e87d72cb1fcd272b7482"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "65ebed6e751ac6675b4d823b6203240d12cb3206de0f9fc27f4527fbfe768116"
+      "sha256": "2df34c13944dda6d119dd0b9f223791e230977f51d69ca21ec0b55e6d06cf696"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "a611405f5d2e9cfa0a7d43560ddd02ff17fb1514ba20f9c2271e0a84db5115b2"
+      "sha256": "dde4aaa3678fd1f2f8fbb77a43c8f5a7c443b2d5686fd5d5692f45a1428913c5"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",

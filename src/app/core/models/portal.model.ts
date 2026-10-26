@@ -36,3 +36,11 @@ export interface RespuestaCotizacionPortal {
   id: string; cotizacionId: string; decision: DecisionCotizacionPortal;
   comentario?: string; respondidaEn: string;
 }
+
+export interface PortalInformeResumen {
+  id: string;
+  numeroOrden: string;
+  numeroVersion: number;
+  emitidoEn: string;
+  documentoDisponible: boolean;
+}
