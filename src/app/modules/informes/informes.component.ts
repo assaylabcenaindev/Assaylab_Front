@@ -3,7 +3,8 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import {
-  EstadoInforme, FirmaUsuario, InformeBandeja, InformesService,
+  ClienteHistoricoOpcion, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
+  InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
 } from '../../core/services/informes.service';
 
 @Component({
@@ -19,6 +20,23 @@ export class InformesComponent implements OnInit {
   readonly auth = inject(AuthService);
 
   informes: InformeBandeja[] = [];
+  historicos: InformeHistoricoResumen[] = [];
+  clientesHistoricos: ClienteHistoricoOpcion[] = [];
+  cargandoHistoricos = true;
+  errorHistoricos = '';
+  nombreClienteHistorico = '';
+  correoPortalHistorico = '';
+  clienteHistoricoId = '';
+  numeroHistorico = '';
+  fechaHistorica = '';
+  muestraHistorica = '';
+  archivoHistorico?: File;
+  guardandoHistorico = false;
+  editandoHistorico?: InformeHistoricoResumen;
+  datosHistoricos: DatosHistoricos = { observaciones: '', resultados: [] };
+  revisionesHistoricas: RevisionHistoricaResumen[] = [];
+  transcripcionVerificada = false;
+  motivoTranscripcion = '';
   firmaActiva?: FirmaUsuario;
   archivoFirma?: File;
   cargando = true;
@@ -30,6 +48,7 @@ export class InformesComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    if (this.auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')) this.cargarClientesHistoricos();
     if (this.auth.tienePermiso('INFORME_FIRMAR')) this.cargarFirma();
   }
 
@@ -39,6 +58,154 @@ export class InformesComponent implements OnInit {
     this.api.listar().subscribe({
       next: (informes) => { this.informes = informes; this.cargando = false; this.cdr.markForCheck(); },
       error: () => { this.cargando = false; this.error = 'No se pudieron consultar los informes.'; this.cdr.markForCheck(); },
+    });
+    this.cargarHistoricos();
+  }
+
+  private cargarHistoricos(): void {
+    this.cargandoHistoricos = true;
+    this.errorHistoricos = '';
+    this.api.listarHistoricos().subscribe({
+      next: (items) => { this.historicos = items; this.cargandoHistoricos = false; this.cdr.markForCheck(); },
+      error: () => { this.cargandoHistoricos = false; this.errorHistoricos = 'No se pudo consultar el historial de informes.'; this.cdr.markForCheck(); },
+    });
+  }
+
+  private cargarClientesHistoricos(): void {
+    this.api.listarClientesHistoricos().subscribe({
+      next: (clientes) => { this.clientesHistoricos = clientes; this.cdr.markForCheck(); },
+      error: () => { this.errorHistoricos = 'No se pudieron consultar los clientes históricos.'; this.cdr.markForCheck(); },
+    });
+  }
+
+  descargarHistorico(informe: InformeHistoricoResumen): void {
+    if (this.procesandoId) return;
+    this.procesandoId = informe.id;
+    this.api.descargarHistorico(informe.id).subscribe({
+      next: (archivo) => {
+        this.abrir(archivo);
+        this.procesandoId = undefined;
+        this.cdr.markForCheck();
+      },
+      error: () => this.fallar('No se pudo abrir el PDF original.'),
+    });
+  }
+
+  editarHistorico(informe: InformeHistoricoResumen): void {
+    if (this.guardandoHistorico) return;
+    this.errorHistoricos = '';
+    this.api.obtenerHistorico(informe.id).subscribe({
+      next: (detalle) => {
+        let datos: Partial<DatosHistoricos> = {};
+        try { datos = JSON.parse(detalle.datosTranscritosJson) as Partial<DatosHistoricos>; }
+        catch { this.errorHistoricos = 'La transcripción guardada no se pudo interpretar. Consulta el PDF original.'; }
+        this.datosHistoricos = {
+          observaciones: typeof datos.observaciones === 'string' ? datos.observaciones : '',
+          resultados: Array.isArray(datos.resultados) ? datos.resultados : [],
+        };
+        this.editandoHistorico = informe;
+        this.transcripcionVerificada = detalle.datosVerificados;
+        this.motivoTranscripcion = '';
+        this.api.listarRevisionesHistoricas(informe.id).subscribe({
+          next: (revisiones) => { this.revisionesHistoricas = revisiones; this.cdr.markForCheck(); },
+          error: () => { this.revisionesHistoricas = []; this.cdr.markForCheck(); },
+        });
+        this.cdr.markForCheck();
+      },
+      error: () => { this.errorHistoricos = 'No se pudo abrir la transcripción del informe.'; this.cdr.markForCheck(); },
+    });
+  }
+
+  agregarResultadoHistorico(): void {
+    this.datosHistoricos.resultados.push({ parametro: '', valor: '', unidad: '', metodo: '', referencia: '' });
+  }
+
+  quitarResultadoHistorico(indice: number): void {
+    this.datosHistoricos.resultados.splice(indice, 1);
+    this.transcripcionVerificada = false;
+  }
+
+  guardarTranscripcionHistorica(): void {
+    const informe = this.editandoHistorico;
+    if (!informe || this.motivoTranscripcion.trim().length < 5 || this.guardandoHistorico) return;
+    if (this.transcripcionVerificada && !this.datosHistoricos.resultados.length) {
+      this.errorHistoricos = 'Agrega al menos un resultado antes de confirmar los datos.';
+      return;
+    }
+    this.guardandoHistorico = true;
+    this.errorHistoricos = '';
+    this.api.guardarTranscripcionHistorica(informe.id, this.datosHistoricos,
+      this.transcripcionVerificada, this.motivoTranscripcion.trim()).subscribe({
+      next: () => {
+        this.guardandoHistorico = false;
+        this.editandoHistorico = undefined;
+        this.aviso = 'Transcripción guardada con historial de cambios. El PDF original no se modificó.';
+        this.cargarHistoricos();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.guardandoHistorico = false;
+        this.errorHistoricos = 'No se pudo guardar la transcripción. Revisa los datos y vuelve a intentar.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  crearClienteHistorico(): void {
+    if (!this.nombreClienteHistorico.trim() || this.guardandoHistorico) return;
+    this.guardandoHistorico = true;
+    this.errorHistoricos = '';
+    this.api.crearClienteHistorico(this.nombreClienteHistorico.trim(), this.correoPortalHistorico.trim() || undefined)
+      .subscribe({
+        next: (cliente) => {
+          this.clienteHistoricoId = cliente.id;
+          this.nombreClienteHistorico = '';
+          this.correoPortalHistorico = '';
+          this.guardandoHistorico = false;
+          this.aviso = cliente.portalAsociado
+            ? 'Cliente registrado y vinculado a su cuenta de portal.'
+            : 'Cliente registrado. Puedes importar su informe original.';
+          this.cargarClientesHistoricos();
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.guardandoHistorico = false;
+          this.errorHistoricos = 'No se pudo registrar el cliente. Comprueba el nombre y la cuenta de portal.';
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  seleccionarPdfHistorico(evento: Event): void {
+    this.archivoHistorico = (evento.target as HTMLInputElement).files?.[0];
+  }
+
+  importarHistorico(): void {
+    if (!this.clienteHistoricoId || !this.numeroHistorico.trim() || !this.fechaHistorica
+      || !this.muestraHistorica.trim() || !this.archivoHistorico || this.guardandoHistorico) return;
+    this.guardandoHistorico = true;
+    this.errorHistoricos = '';
+    this.api.importarHistorico({
+      clienteId: this.clienteHistoricoId,
+      numeroOriginal: this.numeroHistorico.trim(),
+      fechaEmisionOriginal: this.fechaHistorica,
+      muestra: this.muestraHistorica.trim(),
+      archivo: this.archivoHistorico,
+    }).subscribe({
+      next: () => {
+        this.numeroHistorico = '';
+        this.fechaHistorica = '';
+        this.muestraHistorica = '';
+        this.archivoHistorico = undefined;
+        this.guardandoHistorico = false;
+        this.aviso = 'El informe original se importó con verificación de integridad.';
+        this.cargarHistoricos();
+      },
+      error: () => {
+        this.guardandoHistorico = false;
+        this.errorHistoricos = 'No se pudo importar el PDF. Verifica el cliente, los datos y que no exista ya en el historial.';
+        this.cdr.markForCheck();
+      },
     });
   }
 

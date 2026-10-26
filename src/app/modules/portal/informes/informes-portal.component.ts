@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { finalize } from 'rxjs';
-import { PortalInformeResumen } from '../../../core/models/portal.model';
+import { PortalInformeHistorico, PortalInformeResumen } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
 
 @Component({
@@ -12,6 +12,9 @@ export class InformesPortalComponent implements OnInit {
   private readonly portal = inject(PortalService);
   private readonly cdr = inject(ChangeDetectorRef);
   informes: PortalInformeResumen[] = [];
+  historicos: PortalInformeHistorico[] = [];
+  cargandoHistoricos = true;
+  errorHistoricos = '';
   cargando = true;
   descargandoId?: string;
   error = '';
@@ -24,6 +27,27 @@ export class InformesPortalComponent implements OnInit {
       .subscribe({
         next: (informes) => { this.informes = informes; this.cdr.markForCheck(); },
         error: () => { this.error = 'No pudimos cargar tus informes. Intenta nuevamente.'; this.cdr.markForCheck(); },
+      });
+    this.cargarHistoricos();
+  }
+
+  private cargarHistoricos(): void {
+    this.cargandoHistoricos = true; this.errorHistoricos = '';
+    this.portal.listarInformesHistoricos().pipe(finalize(() => { this.cargandoHistoricos = false; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: (informes) => { this.historicos = informes; this.cdr.markForCheck(); },
+        error: () => { this.errorHistoricos = 'No pudimos cargar los informes históricos.'; this.cdr.markForCheck(); },
+      });
+  }
+
+  descargarHistorico(informe: PortalInformeHistorico): void {
+    if (this.descargandoId) return;
+    this.descargandoId = informe.id;
+    this.portal.descargarInformeHistorico(informe.id)
+      .pipe(finalize(() => { this.descargandoId = undefined; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: (archivo) => this.descargarArchivo(archivo, `informe-historico-${informe.numeroOriginal}.pdf`),
+        error: () => { this.errorHistoricos = 'No pudimos descargar el PDF original.'; this.cdr.markForCheck(); },
       });
   }
 

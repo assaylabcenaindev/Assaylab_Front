@@ -25,4 +25,23 @@
       </button>
     </article>
   </div>
+
+  <section class="historical-reports">
+    <h2>Informes históricos</h2>
+    <p>PDF originales emitidos por el laboratorio antes de su registro en AssayLab.</p>
+    <p class="error" *ngIf="errorHistoricos" role="alert">{{ errorHistoricos }}</p>
+    <p class="loading" *ngIf="cargandoHistoricos">Consultando el archivo histórico…</p>
+    <div class="cards" *ngIf="!cargandoHistoricos && historicos.length">
+      <article *ngFor="let informe of historicos">
+        <span>Original histórico</span>
+        <h3>{{ informe.numeroOriginal }}</h3>
+        <p>Muestra: {{ informe.muestra }}</p>
+        <small>Emitido originalmente el {{ informe.fechaEmisionOriginal | date:'mediumDate' }}</small>
+        <button type="button" (click)="descargarHistorico(informe)" [disabled]="!!descargandoId">
+          {{ descargandoId === informe.id ? 'Descargando…' : 'Descargar PDF original' }}
+        </button>
+      </article>
+    </div>
+    <p class="empty" *ngIf="!cargandoHistoricos && !historicos.length && !errorHistoricos">No hay informes históricos asociados a tu cuenta.</p>
+  </section>
 </section>

@@ -7,6 +7,10 @@ header p:last-child { color: #667085; max-width: 680px; }
 article, .empty { background: #fff; border: 1px solid #dfe6c0; border-radius: 16px; padding: 1.25rem; }
 article span { background: #e9f3cb; border-radius: 999px; color: #496000; display: inline-block; font-size: .78rem; font-weight: 800; padding: .3rem .6rem; }
 article h2 { color: #26334c; margin: .75rem 0 .25rem; }
+article h3 { color: #26334c; margin: .75rem 0 .25rem; }
+.historical-reports { border-top: 1px solid #dfe6c0; margin-top: 2rem; padding-top: 1.5rem; }
+.historical-reports > h2 { color: #26334c; margin-bottom: .25rem; }
+.historical-reports > p { color: #667085; }
 article p, article small { color: #667085; display: block; margin: 0 0 .35rem; }
 button { background: #779300; border: 1px solid #779300; border-radius: 9px; color: #fff; cursor: pointer; font-weight: 700; margin-top: 1rem; padding: .7rem 1rem; }
 button.secondary { background: #fff; color: #5f7600; margin-top: 0; }

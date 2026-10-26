@@ -44,3 +44,10 @@ export interface PortalInformeResumen {
   emitidoEn: string;
   documentoDisponible: boolean;
 }
+
+export interface PortalInformeHistorico {
+  id: string;
+  numeroOriginal: string;
+  fechaEmisionOriginal: string;
+  muestra: string;
+}

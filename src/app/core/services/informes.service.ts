@@ -25,6 +25,53 @@ export interface InformeBandeja {
   motivoAnulacion?: string;
 }
 
+export interface InformeHistoricoResumen {
+  id: string;
+  numeroOriginal: string;
+  fechaEmisionOriginal: string;
+  muestra: string;
+  clienteId: string;
+  clienteNombre: string;
+  identificacionSimulada: boolean;
+  datosVerificados: boolean;
+  pdfSha256: string;
+}
+
+export interface InformeHistoricoDetalle {
+  id: string;
+  numeroOriginal: string;
+  fechaEmisionOriginal: string;
+  muestra: string;
+  clienteId: string;
+  datosTranscritosJson: string;
+  datosVerificados: boolean;
+  pdfSha256: string;
+}
+
+export interface ResultadoHistorico {
+  parametro: string;
+  valor: string;
+  unidad: string;
+  metodo: string;
+  referencia: string;
+}
+
+export interface DatosHistoricos {
+  observaciones: string;
+  resultados: ResultadoHistorico[];
+}
+
+export interface RevisionHistoricaResumen { creadaEn: string; motivo: string; }
+
+export interface ClienteHistoricoCreado {
+  id: string;
+  razonSocial: string;
+  identificacionSimulada: boolean;
+  portalAsociado: boolean;
+}
+
+export interface ClienteHistoricoOpcion { id: string; razonSocial: string; }
+
 export interface InformeRespuesta {
   id: string;
   ordenTrabajoId: string;
@@ -54,6 +101,48 @@ export class InformesService {
 
   listar(): Observable<InformeBandeja[]> {
     return this.http.get<InformeBandeja[]>('/api/v1/informes');
+  }
+
+  listarHistoricos(): Observable<InformeHistoricoResumen[]> {
+    return this.http.get<InformeHistoricoResumen[]>('/api/v1/informes-historicos');
+  }
+
+  descargarHistorico(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/informes-historicos/${encodeURIComponent(id)}/documento`, { responseType: 'blob' });
+  }
+
+  obtenerHistorico(id: string): Observable<InformeHistoricoDetalle> {
+    return this.http.get<InformeHistoricoDetalle>(`/api/v1/informes-historicos/${encodeURIComponent(id)}`);
+  }
+
+  listarRevisionesHistoricas(id: string): Observable<RevisionHistoricaResumen[]> {
+    return this.http.get<RevisionHistoricaResumen[]>(`/api/v1/informes-historicos/${encodeURIComponent(id)}/revisiones`);
+  }
+
+  guardarTranscripcionHistorica(id: string, datos: DatosHistoricos, verificados: boolean, motivo: string): Observable<void> {
+    return this.http.put<void>(`/api/v1/informes-historicos/${encodeURIComponent(id)}/transcripcion`, {
+      datosTranscritosJson: JSON.stringify(datos), verificados, motivo,
+    });
+  }
+
+  crearClienteHistorico(razonSocial: string, correoCuentaPortal?: string): Observable<ClienteHistoricoCreado> {
+    return this.http.post<ClienteHistoricoCreado>('/api/v1/clientes-historicos', { razonSocial, correoCuentaPortal });
+  }
+
+  listarClientesHistoricos(): Observable<ClienteHistoricoOpcion[]> {
+    return this.http.get<ClienteHistoricoOpcion[]>('/api/v1/clientes-historicos');
+  }
+
+  importarHistorico(datos: {
+    clienteId: string; numeroOriginal: string; fechaEmisionOriginal: string; muestra: string; archivo: File;
+  }): Observable<{ id: string; pdfSha256: string }> {
+    const formulario = new FormData();
+    formulario.append('clienteId', datos.clienteId);
+    formulario.append('numeroOriginal', datos.numeroOriginal);
+    formulario.append('fechaEmisionOriginal', datos.fechaEmisionOriginal);
+    formulario.append('muestra', datos.muestra);
+    formulario.append('archivo', datos.archivo);
+    return this.http.post<{ id: string; pdfSha256: string }>('/api/v1/informes-historicos', formulario);
   }
 
   crearVistaPrevia(ordenTrabajoId: string): Observable<InformeRespuesta> {

@@ -61,4 +61,86 @@
       </form>
     </article>
   </section>
+
+  <section class="reports-panel historical-panel" [attr.aria-busy]="cargandoHistoricos">
+    <div class="historical-heading">
+      <div>
+        <p class="eyebrow">Archivo del laboratorio</p>
+        <h2>Informes históricos</h2>
+        <p>Documentos originales emitidos antes de su registro en AssayLab. El PDF conserva su contenido y fecha de origen.</p>
+      </div>
+      <span class="historical-count" *ngIf="!cargandoHistoricos">{{ historicos.length }} informes</span>
+    </div>
+    <p class="message error" *ngIf="errorHistoricos" role="alert">{{ errorHistoricos }}</p>
+    <div class="historical-import" *ngIf="auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')">
+      <form (ngSubmit)="crearClienteHistorico()">
+        <h3>Registrar cliente del informe</h3>
+        <p>Si el documento no incluye identificación o correo verificable, AssayLab usa datos de demostración claramente identificados. El PDF original no cambia.</p>
+        <label for="historico-cliente">Nombre como aparece en el informe</label>
+        <input id="historico-cliente" name="nombreClienteHistorico" [(ngModel)]="nombreClienteHistorico" maxlength="250" required>
+        <label for="historico-correo">Cuenta de portal existente (opcional)</label>
+        <input id="historico-correo" name="correoPortalHistorico" type="email" [(ngModel)]="correoPortalHistorico" placeholder="cliente@example.invalid">
+        <button type="submit" [disabled]="guardandoHistorico || !nombreClienteHistorico.trim()">Registrar cliente</button>
+      </form>
+      <form (ngSubmit)="importarHistorico()">
+        <h3>Importar PDF original</h3>
+        <label for="historico-cliente-id">Cliente</label>
+        <select id="historico-cliente-id" name="clienteHistoricoId" [(ngModel)]="clienteHistoricoId" required>
+          <option value="">Selecciona un cliente</option>
+          <option *ngFor="let cliente of clientesHistoricos" [value]="cliente.id">{{ cliente.razonSocial }}</option>
+        </select>
+        <label for="historico-numero">Número original</label>
+        <input id="historico-numero" name="numeroHistorico" [(ngModel)]="numeroHistorico" maxlength="100" required>
+        <label for="historico-fecha">Fecha de emisión original</label>
+        <input id="historico-fecha" name="fechaHistorica" type="date" [(ngModel)]="fechaHistorica" required>
+        <label for="historico-muestra">Muestra</label>
+        <input id="historico-muestra" name="muestraHistorica" [(ngModel)]="muestraHistorica" maxlength="250" required>
+        <label for="historico-pdf">Informe PDF</label>
+        <input id="historico-pdf" type="file" accept="application/pdf,.pdf" (change)="seleccionarPdfHistorico($event)" required>
+        <button type="submit" [disabled]="guardandoHistorico || !clienteHistoricoId || !numeroHistorico.trim() || !fechaHistorica || !muestraHistorica.trim() || !archivoHistorico">Importar informe</button>
+      </form>
+    </div>
+    <p class="loading" *ngIf="cargandoHistoricos">Consultando el archivo histórico…</p>
+    <p class="empty" *ngIf="!cargandoHistoricos && !historicos.length && !errorHistoricos">Todavía no hay informes históricos importados.</p>
+    <article class="report-card" *ngFor="let informe of historicos">
+      <div>
+        <span class="status" data-state="Emitido">Original histórico</span>
+        <h3>{{ informe.numeroOriginal }}</h3>
+        <p>{{ informe.clienteNombre }} · {{ informe.muestra }}</p>
+        <small>Emitido originalmente el {{ informe.fechaEmisionOriginal | date:'mediumDate' }}</small>
+        <small *ngIf="!informe.datosVerificados">Transcripción pendiente de revisión; consulta el PDF original.</small>
+      </div>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="descargarHistorico(informe)" [disabled]="!!procesandoId">Abrir PDF original</button>
+        <button type="button" class="secondary" *ngIf="auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
+          (click)="editarHistorico(informe)" [disabled]="guardandoHistorico">Editar resultados</button>
+      </div>
+    </article>
+    <form class="historical-editor" *ngIf="editandoHistorico as informe" (ngSubmit)="guardarTranscripcionHistorica()">
+      <div class="historical-heading">
+        <div>
+          <h3>Resultados de {{ informe.numeroOriginal }}</h3>
+          <p>Transcribe los valores del PDF original. Las correcciones quedan registradas y el archivo emitido se conserva intacto.</p>
+        </div>
+        <button type="button" class="secondary" (click)="editandoHistorico = undefined">Cerrar</button>
+      </div>
+      <div class="historical-result" *ngFor="let resultado of datosHistoricos.resultados; let indice = index">
+        <label>Parámetro<input [name]="'parametro-' + indice" [(ngModel)]="resultado.parametro" maxlength="200" required></label>
+        <label>Valor<input [name]="'valor-' + indice" [(ngModel)]="resultado.valor" maxlength="100" required></label>
+        <label>Unidad<input [name]="'unidad-' + indice" [(ngModel)]="resultado.unidad" maxlength="60"></label>
+        <label>Método<input [name]="'metodo-' + indice" [(ngModel)]="resultado.metodo" maxlength="200"></label>
+        <label>Referencia<input [name]="'referencia-' + indice" [(ngModel)]="resultado.referencia" maxlength="200"></label>
+        <button type="button" class="danger-outline" (click)="quitarResultadoHistorico(indice)">Quitar</button>
+      </div>
+      <button type="button" class="secondary" (click)="agregarResultadoHistorico()">Añadir resultado</button>
+      <label>Observaciones del informe<textarea name="observacionesHistoricas" [(ngModel)]="datosHistoricos.observaciones" maxlength="5000"></textarea></label>
+      <label class="historical-check"><input type="checkbox" name="transcripcionVerificada" [(ngModel)]="transcripcionVerificada"> Confirmé estos datos frente al PDF original</label>
+      <label>Motivo del registro o corrección<input name="motivoTranscripcion" [(ngModel)]="motivoTranscripcion" minlength="5" maxlength="1000" required></label>
+      <button type="submit" [disabled]="guardandoHistorico || motivoTranscripcion.trim().length < 5">Guardar transcripción</button>
+      <div *ngIf="revisionesHistoricas.length">
+        <h4>Cambios anteriores</h4>
+        <p *ngFor="let revision of revisionesHistoricas">{{ revision.creadaEn | date:'medium' }} · {{ revision.motivo }}</p>
+      </div>
+    </form>
+  </section>
 </main>
