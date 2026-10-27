@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import {
-  ClienteHistoricoOpcion, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
+  ClienteHistoricoOpcion, ComplementosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
   InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
 } from '../../core/services/informes.service';
 
@@ -43,6 +43,8 @@ export class InformesComponent implements OnInit {
   cargando = true;
   procesandoId?: string;
   panelAccion?: { informeId: string; tipo: 'correccion' | 'anulacion' };
+  editandoInformeId?: string;
+  complementos: ComplementosInforme = this.complementosVacios();
   motivo = '';
   error = '';
   aviso = '';
@@ -241,6 +243,47 @@ export class InformesComponent implements OnInit {
       next: (respuesta) => abrirInforme(respuesta.id),
       error: () => this.fallar('No se pudo preparar la vista previa. Verifica que todos los resultados estén completos.'),
     });
+  }
+
+  editarComplementos(informe: InformeBandeja): void {
+    if (!informe.informeId || this.procesandoId) return;
+    this.iniciar(informe.informeId);
+    this.api.obtenerDatos(informe.informeId).subscribe({
+      next: ({ datos, snapshotSha256 }) => {
+        const vacios = this.complementosVacios();
+        this.complementos = Object.fromEntries(Object.keys(vacios).map(campo =>
+          [campo, datos[campo as keyof ComplementosInforme] ?? vacios[campo as keyof ComplementosInforme]])) as unknown as ComplementosInforme;
+        this.complementos.snapshotSha256 = snapshotSha256;
+        this.complementos.organolepticos = Array.isArray(datos.organolepticos)
+          ? datos.organolepticos.map(x => ({ ...x })) : [];
+        this.editandoInformeId = informe.informeId;
+        this.procesandoId = undefined;
+        this.cdr.markForCheck();
+      },
+      error: () => this.fallar('No se pudieron abrir los datos del informe.'),
+    });
+  }
+
+  agregarOrganoleptico(): void { this.complementos.organolepticos.push({ parametro: '', resultado: '' }); }
+  quitarOrganoleptico(indice: number): void { this.complementos.organolepticos.splice(indice, 1); }
+
+  guardarComplementos(): void {
+    const id = this.editandoInformeId;
+    if (!id || this.procesandoId) return;
+    this.iniciar(id);
+    this.api.guardarComplementos(id, this.complementos).subscribe({
+      next: () => {
+        this.editandoInformeId = undefined;
+        this.completar('Datos complementarios guardados. La vista previa se actualizó y el cambio quedó en el historial.');
+      },
+      error: () => this.fallar('No se pudieron guardar los datos. Si el informe cambió, ciérralo y vuelve a abrirlo.'),
+    });
+  }
+
+  private complementosVacios(): ComplementosInforme {
+    return { snapshotSha256: '', fechaHoraTomaMuestra: '', lugarTomaMuestra: '', responsableToma: '',
+      muestraTomadaPor: '', periodoEnsayo: '', temperaturaRecepcion: '', condicionRecepcion: '',
+      contenidoEncontrado: '', organolepticos: [], equivalencias: '', notas: '', notaDescargo: '', comentarios: '' };
   }
 
   enviarVistaPrevia(informe: InformeBandeja): void {

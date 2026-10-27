@@ -39,6 +39,25 @@ describe('InformesService', () => {
     http.expectOne('/api/v1/informes/inf-1/documento').flush(new Blob([], { type: 'application/pdf' }));
   });
 
+  it('envía la huella al guardar datos complementarios del informe', () => {
+    servicio.obtenerDatos('inf-1').subscribe((respuesta) => expect(respuesta.snapshotSha256).toBe('huella-anterior'));
+    const datos = http.expectOne('/api/v1/informes/inf-1/datos');
+    expect(datos.request.method).toBe('GET');
+    datos.flush({ datos: { organolepticos: [] }, snapshotSha256: 'huella-anterior' });
+
+    servicio.guardarComplementos('inf-1', {
+      snapshotSha256: 'huella-anterior', fechaHoraTomaMuestra: '', lugarTomaMuestra: '',
+      responsableToma: '', muestraTomadaPor: '', periodoEnsayo: '', temperaturaRecepcion: '',
+      condicionRecepcion: '', contenidoEncontrado: '', organolepticos: [{ parametro: 'Color', resultado: 'Blanco' }],
+      equivalencias: '', notas: '', notaDescargo: '', comentarios: '',
+    }).subscribe();
+    const guardar = http.expectOne('/api/v1/informes/inf-1/complementos');
+    expect(guardar.request.method).toBe('PUT');
+    expect(guardar.request.body.snapshotSha256).toBe('huella-anterior');
+    expect(guardar.request.body.organolepticos).toEqual([{ parametro: 'Color', resultado: 'Blanco' }]);
+    guardar.flush({ datos: { organolepticos: [] }, snapshotSha256: 'huella-nueva' });
+  });
+
   it('administra firma, autorización, corrección y anulación', () => {
     const archivo = new File([new Uint8Array([1, 2])], 'firma.png', { type: 'image/png' });
     servicio.registrarFirma(archivo).subscribe();

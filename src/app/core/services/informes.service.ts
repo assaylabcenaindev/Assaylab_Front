@@ -87,6 +87,28 @@ export interface InformeRespuesta {
   motivoAnulacion?: string;
 }
 
+export interface ComplementosInforme {
+  snapshotSha256: string;
+  fechaHoraTomaMuestra: string;
+  lugarTomaMuestra: string;
+  responsableToma: string;
+  muestraTomadaPor: string;
+  periodoEnsayo: string;
+  temperaturaRecepcion: string;
+  condicionRecepcion: string;
+  contenidoEncontrado: string;
+  organolepticos: { parametro: string; resultado: string }[];
+  equivalencias: string;
+  notas: string;
+  notaDescargo: string;
+  comentarios: string;
+}
+
+export interface DatosInformeEditable {
+  snapshotSha256: string;
+  datos: ComplementosInforme;
+}
+
 export interface FirmaUsuario {
   id: string;
   nombreArchivo: string;
@@ -149,6 +171,14 @@ export class InformesService {
     return this.http.post<InformeRespuesta>(
       `/api/v1/ot/${encodeURIComponent(ordenTrabajoId)}/informes/vista-previa`, {},
     );
+  }
+
+  obtenerDatos(informeId: string): Observable<DatosInformeEditable> {
+    return this.http.get<DatosInformeEditable>(`/api/v1/informes/${encodeURIComponent(informeId)}/datos`);
+  }
+
+  guardarComplementos(informeId: string, datos: ComplementosInforme): Observable<DatosInformeEditable> {
+    return this.http.put<DatosInformeEditable>(`/api/v1/informes/${encodeURIComponent(informeId)}/complementos`, datos);
   }
 
   vistaPrevia(informeId: string): Observable<Blob> {

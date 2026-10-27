@@ -22,6 +22,11 @@ export interface ConfiguracionPlantillaDocumento {
   piePagina: string;
   responsable?: string;
   cargoResponsable?: string;
+  descripcionLaboratorio?: string;
+  tituloComplementario?: string;
+  notaAcreditacion?: string;
+  codigoFormato?: string;
+  contactoPie?: string;
 }
 
 @Injectable({ providedIn: 'root' })

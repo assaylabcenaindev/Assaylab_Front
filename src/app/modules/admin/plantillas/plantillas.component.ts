@@ -30,6 +30,11 @@ export class PlantillasComponent implements OnInit {
     piePagina: ['Laboratorio CENAIN AssayLab Cía. Ltda. · Quito, Ecuador', Validators.required],
     responsable: ['Responsable técnico', Validators.required],
     cargoResponsable: ['Responsable del laboratorio', Validators.required],
+    descripcionLaboratorio: ['Análisis Físico - Químico y Microbiológico de Alimentos y Aguas. Servicios Profesionales'],
+    tituloComplementario: [''],
+    notaAcreditacion: [''],
+    codigoFormato: [''],
+    contactoPie: [''],
   });
 
   plantillas: PlantillaDocumentoRespuesta[] = [];
@@ -62,7 +67,7 @@ export class PlantillasComponent implements OnInit {
   crear(): void {
     this.formulario.markAllAsTouched();
     if (this.formulario.invalid || this.guardando) return;
-    const { nombre, tipo, ...configuracion } = this.formulario.getRawValue();
+    const { nombre, tipo, configuracion } = this.datosFormulario();
     this.guardando = true;
     this.error = '';
     this.aviso = '';
@@ -87,7 +92,7 @@ export class PlantillasComponent implements OnInit {
   previsualizar(): void {
     this.formulario.markAllAsTouched();
     if (this.formulario.invalid || this.previsualizando) return;
-    const { nombre, tipo, ...configuracion } = this.formulario.getRawValue();
+    const { nombre, tipo, configuracion } = this.datosFormulario();
     if (tipo === 'informeResultados') {
       this.error = 'La vista previa del informe se genera desde Informes de resultados con los datos reales de una orden.';
       return;
@@ -108,6 +113,15 @@ export class PlantillasComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private datosFormulario() {
+    const { nombre, tipo, descripcionLaboratorio, tituloComplementario, notaAcreditacion,
+      codigoFormato, contactoPie, ...base } = this.formulario.getRawValue();
+    const configuracion = tipo === 'informeResultados'
+      ? { ...base, descripcionLaboratorio, tituloComplementario, notaAcreditacion, codigoFormato, contactoPie }
+      : base;
+    return { nombre, tipo, configuracion };
   }
 
   cambiarTipo(): void {

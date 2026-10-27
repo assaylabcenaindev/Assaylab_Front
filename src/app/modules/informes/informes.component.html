@@ -44,6 +44,7 @@
       </div>
       <div class="actions">
         <button type="button" class="secondary" (click)="prepararVistaPrevia(informe)" [disabled]="!!procesandoId || informe.estado === 'Emitido'">{{ informe.informeId ? 'Abrir vista previa' : 'Preparar vista previa' }}</button>
+        <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision'" (click)="editarComplementos(informe)" [disabled]="!!procesandoId">Completar datos del informe</button>
         <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('VISTA_PREVIA_ENVIAR')" (click)="enviarVistaPrevia(informe)" [disabled]="!!procesandoId">Enviar vista previa</button>
         <button type="button" class="danger-outline" *ngIf="informe.estado === 'EnRevision'" (click)="abrirPanel(informe, 'correccion')" [disabled]="!!procesandoId">Solicitar corrección</button>
         <button type="button" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="autorizar(informe)" [disabled]="!!procesandoId || !firmaActiva">Autorizar</button>
@@ -51,6 +52,35 @@
         <button type="button" *ngIf="informe.documentoFinalId" (click)="descargar(informe)" [disabled]="!!procesandoId">Descargar PDF</button>
         <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular</button>
       </div>
+      <form class="report-details" *ngIf="editandoInformeId && editandoInformeId === informe.informeId" (ngSubmit)="guardarComplementos()">
+        <div class="historical-heading"><div><h3>Datos complementarios de {{ informe.numeroOrden }}</h3>
+          <p>Completa solo los datos respaldados por la recepción o el ensayo. Los resultados del analista se conservan en la orden de trabajo.</p></div>
+          <button type="button" class="secondary" (click)="editandoInformeId = undefined">Cerrar</button></div>
+        <div class="report-fields">
+          <label>Fecha y hora de toma de muestra<input name="fechaHoraTomaMuestra" [(ngModel)]="complementos.fechaHoraTomaMuestra" maxlength="100"></label>
+          <label>Lugar de toma<input name="lugarTomaMuestra" [(ngModel)]="complementos.lugarTomaMuestra" maxlength="250"></label>
+          <label>Responsable de la toma<input name="responsableToma" [(ngModel)]="complementos.responsableToma" maxlength="200"></label>
+          <label>Muestra tomada por<input name="muestraTomadaPor" [(ngModel)]="complementos.muestraTomadaPor" maxlength="200"></label>
+          <label>Periodo de ensayo<input name="periodoEnsayo" [(ngModel)]="complementos.periodoEnsayo" maxlength="100"></label>
+          <label>Temperatura de recepción<input name="temperaturaRecepcion" [(ngModel)]="complementos.temperaturaRecepcion" maxlength="100"></label>
+          <label>Condición de recepción<input name="condicionRecepcion" [(ngModel)]="complementos.condicionRecepcion" maxlength="500"></label>
+          <label>Contenido encontrado<input name="contenidoEncontrado" [(ngModel)]="complementos.contenidoEncontrado" maxlength="100"></label>
+        </div>
+        <h4>Características organolépticas</h4>
+        <div class="report-fields" *ngFor="let dato of complementos.organolepticos; let indice = index">
+          <label>Parámetro<input [name]="'organoleptico-parametro-' + indice" [(ngModel)]="dato.parametro" maxlength="100" required></label>
+          <label>Resultado<input [name]="'organoleptico-resultado-' + indice" [(ngModel)]="dato.resultado" maxlength="200" required></label>
+          <button type="button" class="danger-outline" (click)="quitarOrganoleptico(indice)">Quitar</button>
+        </div>
+        <button type="button" class="secondary" (click)="agregarOrganoleptico()" [disabled]="complementos.organolepticos.length >= 30">Añadir característica</button>
+        <div class="report-fields report-texts">
+          <label>Equivalencias<textarea name="equivalencias" [(ngModel)]="complementos.equivalencias" maxlength="2000"></textarea></label>
+          <label>Notas<textarea name="notas" [(ngModel)]="complementos.notas" maxlength="2000"></textarea></label>
+          <label>Nota de descargo<textarea name="notaDescargo" [(ngModel)]="complementos.notaDescargo" maxlength="2000"></textarea></label>
+          <label>Comentarios<textarea name="comentarios" [(ngModel)]="complementos.comentarios" maxlength="2000"></textarea></label>
+        </div>
+        <button type="submit" [disabled]="!!procesandoId">Guardar y actualizar vista previa</button>
+      </form>
       <form class="reason-form" *ngIf="panelAccion?.informeId === informe.informeId" (ngSubmit)="confirmarAccion(informe)">
         <label [for]="'motivo-' + informe.ordenTrabajoId">{{ panelAccion?.tipo === 'correccion' ? 'Motivo de la corrección' : 'Motivo de la anulación' }}</label>
         <textarea [id]="'motivo-' + informe.ordenTrabajoId" name="motivo" [(ngModel)]="motivo" minlength="5" maxlength="500" required></textarea>

@@ -29,6 +29,11 @@
         <label>Color primario <input formControlName="colorPrimario" placeholder="#17365D" /></label>
         <label>Pie de página <textarea formControlName="piePagina"></textarea></label>
         <ng-container *ngIf="formulario.controls.tipo.value === 'informeResultados'">
+          <label>Descripción del laboratorio en el encabezado <textarea formControlName="descripcionLaboratorio"></textarea></label>
+          <label>Título complementario, si aplica <input formControlName="tituloComplementario" /></label>
+          <label>Nota de acreditación vigente, si aplica <textarea formControlName="notaAcreditacion"></textarea></label>
+          <label>Código de formato vigente <input formControlName="codigoFormato" /></label>
+          <label>Contacto institucional vigente para el pie <textarea formControlName="contactoPie"></textarea></label>
           <label>Responsable predeterminado <input formControlName="responsable" /></label>
           <label>Cargo del responsable <input formControlName="cargoResponsable" /></label>
           <p class="integrity-note">La vista previa usa los resultados reales de una orden y se abre desde el módulo Informes de resultados.</p>
