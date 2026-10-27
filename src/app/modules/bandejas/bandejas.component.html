@@ -37,8 +37,26 @@
 
     <div class="empty-state" *ngIf="!cargando && !error && ordenesVisibles.length === 0">
       <i class="pi pi-inbox" aria-hidden="true"></i>
-      <h2>No hay órdenes en esta bandeja</h2>
-      <p>{{ vista === 'completadas' ? 'Las órdenes completas o enviadas a informe aparecerán aquí.' : 'Cuando exista trabajo disponible aparecerá aquí.' }}</p>
+      <ng-container [ngSwitch]="vista">
+        <ng-container *ngSwitchCase="'general'">
+          <h2>Todavía no hay órdenes de trabajo</h2>
+          <p>Una orden aparece después de registrar una solicitud, emitir su cotización, recibir la aprobación del cliente y confirmar el pago.</p>
+          <div class="empty-actions">
+            <a *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR')" routerLink="/solicitud">Registrar solicitud</a>
+            <a *ngIf="auth.tienePermiso('PROCESOS_CONSULTAR')" routerLink="/procesos">Ver procesos</a>
+            <a *ngIf="auth.tienePermiso('INFORME_REVISAR')" routerLink="/informes">Ver informes anteriores</a>
+          </div>
+        </ng-container>
+        <ng-container *ngSwitchCase="'editables'">
+          <h2>No tienes órdenes en tu bandeja</h2>
+          <p>Abre una orden disponible y agrégala a tu bandeja para registrar sus resultados.</p>
+          <button type="button" class="empty-switch" (click)="cambiarVista('general')">Ver disponibles</button>
+        </ng-container>
+        <ng-container *ngSwitchDefault>
+          <h2>No tienes órdenes completadas</h2>
+          <p>Las órdenes que completes o envíes a informe aparecerán aquí.</p>
+        </ng-container>
+      </ng-container>
     </div>
 
     <article class="order-card" *ngFor="let orden of ordenesVisibles">

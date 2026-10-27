@@ -17,7 +17,7 @@ type VistaBandeja = 'general' | 'editables' | 'completadas';
 })
 export class BandejasComponent implements OnInit {
   private readonly api = inject(OrdenesTrabajoService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   vista: VistaBandeja = 'general';

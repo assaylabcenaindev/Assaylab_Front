@@ -123,6 +123,21 @@ button:disabled { opacity: .6; cursor: wait; }
 
 .empty-state i { font-size: 34px; color: #879f00; }
 .empty-state h2, .empty-state p { margin: 0; }
+.empty-state p { max-width: 640px; }
+.empty-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.empty-actions a, .empty-switch {
+  border: 1px solid #bdca75;
+  border-radius: 7px;
+  padding: 9px 13px;
+  color: #465900;
+  background: #f2f6dc;
+  font: inherit;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.empty-actions a:hover, .empty-switch:hover { background: #e5efbc; }
+.empty-actions a:focus-visible, .empty-switch:focus-visible { outline: 3px solid #6d8600; outline-offset: 2px; }
 .spinner { width: 24px; height: 24px; border: 3px solid #dce5b2; border-top-color: #879f00; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
