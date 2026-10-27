@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "458aa429284cfdb7924116b04b82003c669a916b"
+    "commit": "1fbbd33fc1073ed151fc9438ab5f072504850b66"
   },
-  "sincronizado_utc": "2026-10-27T21:55:05Z",
+  "sincronizado_utc": "2026-10-27T22:08:17Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261022T1857Z-insumos-oficiales"
@@ -26,7 +26,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "2b3bf96411f84f4b874db163c6c0f7ebffd926ebef62ec9038d4ace820c43f96"
+      "sha256": "7f5022c4a834a7a3bd564270753c3e8776ceda97277191cb37b5f4f96c384625"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",

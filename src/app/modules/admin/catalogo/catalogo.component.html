@@ -4,18 +4,37 @@
   <p *ngIf="aviso" class="notice" role="status">{{ aviso }}</p>
   <p *ngIf="cargando">Cargando catálogo…</p>
 
+  <div class="panel" *ngIf="!cargando && puedeGestionarCatalogo && puedeGestionarPrecios">
+    <h2>Lista de análisis del laboratorio</h2>
+    <p>Importa precios base sin IVA. La versión queda pendiente de revisión y no cambia las cotizaciones vigentes.</p>
+    <label>Archivo Excel (.xlsx) <input type="file" accept=".xlsx" (change)="seleccionarArchivo($event)" /></label>
+    <button type="button" [disabled]="!archivoLista || guardando" (click)="previsualizarLista()">Revisar archivo</button>
+    <div *ngIf="vistaLista as vista">
+      <p>{{ vista.total }} análisis · {{ vista.conPrecioPositivo }} precios positivos · {{ vista.precioCero }} precios en cero · {{ vista.sinPrecio }} sin precio.</p>
+      <table><thead><tr><th>Fila</th><th>Código</th><th>Análisis</th><th>Precio sin IVA</th><th>Revisión</th></tr></thead><tbody>
+        <tr *ngFor="let fila of vista.filas" [class.pendiente]="fila.observaciones.length">
+          <td>{{ fila.fila }}</td><td>{{ fila.codigoVisible }}<small *ngIf="fila.codigo !== fila.codigoVisible"> → {{ fila.codigo }}</small></td>
+          <td>{{ fila.nombre }}</td><td>{{ fila.precioSinIva === null ? 'Pendiente' : (fila.precioSinIva | number:'1.2-4') }}</td>
+          <td>{{ fila.observaciones.join(' ') || 'Sin observaciones' }}</td>
+        </tr>
+      </tbody></table>
+      <button type="button" [disabled]="guardando" (click)="importarLista()">Guardar como lista pendiente</button>
+    </div>
+  </div>
+
   <div class="grid" *ngIf="!cargando">
     <div class="panel" *ngIf="puedeGestionarCatalogo">
-      <h2>Nuevo análisis</h2>
+      <h2>{{ editarId ? 'Completar análisis' : 'Nuevo análisis' }}</h2>
       <form [formGroup]="analisisForm" (ngSubmit)="guardarAnalisis()">
-        <label>Código <input formControlName="codigo" /></label>
+        <label>Código <input formControlName="codigo" [readOnly]="!!editarId" /></label>
         <label>Nombre <input formControlName="nombre" /></label>
-        <label>Tipo <select formControlName="tipo"><option *ngFor="let tipo of tipos" [value]="tipo">{{ tipo }}</option></select></label>
+        <label>Tipo <select formControlName="tipo"><option value="">Selecciona el tipo</option><option *ngFor="let tipo of tipos" [value]="tipo">{{ tipo }}</option></select></label>
         <label>Método / norma <input formControlName="metodoNorma" /></label>
         <label>Unidad <input formControlName="unidad" /></label>
         <label>Referencia <input formControlName="referencia" /></label>
         <label class="check"><input type="checkbox" formControlName="tieneFormula" /> Tiene fórmula</label>
-        <button type="submit" [disabled]="guardando">Guardar análisis</button>
+        <button type="submit" [disabled]="guardando">{{ editarId ? 'Guardar cambios' : 'Guardar análisis' }}</button>
+        <button type="button" *ngIf="editarId" (click)="cancelarEdicion()">Cancelar</button>
       </form>
     </div>
     <div class="panel" *ngIf="puedeGestionarPrecios && puedeGestionarCatalogo">
@@ -24,7 +43,7 @@
         <label>Nombre de versión <input formControlName="nombre" placeholder="Lista octubre 2026" /></label>
         <label>Vigente desde <input type="date" formControlName="vigenteDesde" /></label>
         <table><thead><tr><th>Análisis</th><th>Precio</th></tr></thead><tbody>
-          <tr *ngFor="let item of analisis"><td>{{ item.codigo }} — {{ item.nombre }}</td><td><input type="number" min="0.01" step="0.01" [value]="precios[item.id] ?? ''" (input)="precios[item.id] = +$any($event.target).value" aria-label="Precio" /></td></tr>
+          <tr *ngFor="let item of analisisActivos"><td>{{ item.codigo }} — {{ item.nombre }}</td><td><input type="number" min="0.01" step="0.01" [value]="precios[item.id] ?? ''" (input)="precios[item.id] = +$any($event.target).value" aria-label="Precio" /></td></tr>
         </tbody></table>
         <button type="submit" [disabled]="guardando">Crear lista</button>
       </form>
@@ -35,9 +54,20 @@
     </div>
   </div>
 
+  <div class="panel" *ngIf="!cargando && puedeGestionarCatalogo">
+    <h2>Análisis registrados</h2>
+    <label>Buscar por código o nombre <input [value]="busquedaAnalisis" (input)="busquedaAnalisis = $any($event.target).value" /></label>
+    <p>{{ analisis.length }} análisis registrados; {{ analisis.length - analisisActivos.length }} pendientes.</p>
+    <table><thead><tr><th>Código</th><th>Análisis</th><th>Tipo</th><th>Estado</th><th></th></tr></thead><tbody>
+      <tr *ngFor="let item of analisisVisibles"><td>{{ item.codigo }}</td><td>{{ item.nombre }}</td><td>{{ item.tipo }}</td>
+        <td>{{ item.activo ? 'Activo' : 'Pendiente de revisión técnica' }}</td>
+        <td><button type="button" (click)="editarAnalisis(item)">Editar</button></td></tr>
+    </tbody></table>
+  </div>
+
   <div class="panel" *ngIf="!cargando && puedeGestionarPrecios"><h2>Versiones registradas</h2>
     <table><thead><tr><th>Nombre</th><th>Vigencia</th><th>Precios</th><th>Estado</th><th></th></tr></thead><tbody>
-      <tr *ngFor="let lista of listas"><td>{{ lista.nombre }}</td><td>{{ lista.vigenteDesde }}</td><td>{{ lista.cantidadPrecios }}</td><td>{{ lista.activa ? 'Activa' : 'Histórica' }}</td><td><button type="button" *ngIf="!lista.activa" (click)="activarLista(lista)">Activar</button></td></tr>
+      <tr *ngFor="let lista of listas"><td>{{ lista.nombre.startsWith('Lista laboratorio sin IVA') ? 'Lista laboratorio sin IVA · versión ' + lista.nombre.slice(-8) : lista.nombre }}</td><td>{{ lista.vigenteDesde }}</td><td>{{ lista.cantidadPrecios }}</td><td>{{ lista.activa ? 'Activa' : lista.nombre.startsWith('Lista laboratorio sin IVA') ? 'Pendiente de revisión' : 'Histórica' }}</td><td><button type="button" *ngIf="!lista.activa && !lista.nombre.startsWith('Lista laboratorio sin IVA')" (click)="activarLista(lista)">Activar</button></td></tr>
       <tr *ngIf="listas.length === 0"><td colspan="5">No hay listas registradas.</td></tr>
     </tbody></table>
   </div>

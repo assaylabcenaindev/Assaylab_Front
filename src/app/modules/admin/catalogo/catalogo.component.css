@@ -7,3 +7,7 @@ input, select { border: 1px solid #bbb; border-radius: 4px; font: inherit; paddi
 button { background: #8da600; border: 0; border-radius: 5px; color: #fff; cursor: pointer; font: inherit; padding: .5rem .75rem; } button:disabled { cursor: wait; opacity: .6; }
 .alert { color: #b42318; } .notice { color: #276749; }
 table { border-collapse: collapse; margin: .8rem 0; width: 100%; } th, td { border-bottom: 1px solid #ddd; padding: .55rem; text-align: left; } td input { max-width: 120px; }
+.panel table { display: block; max-height: 28rem; overflow: auto; }
+.panel table th { position: sticky; top: 0; background: #f5f7ef; }
+.pendiente { background: #fff4d8; }
+small { display: block; color: #704b00; }

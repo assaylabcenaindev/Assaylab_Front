@@ -4,10 +4,22 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
 
-export type TipoAnalisis = 'Fisicoquimico' | 'Microbiologico';
+export type TipoAnalisis = 'Fisicoquimico' | 'Microbiologico' | 'SinClasificar';
 export interface AnalisisCatalogo {
   id: string; codigo: string; nombre: string; tipo: TipoAnalisis; metodoNorma: string;
-  unidad: string; referencia: string; tieneFormula: boolean; nota?: string; precioVigente?: number | null;
+  unidad: string; referencia: string; tieneFormula: boolean; nota?: string; precioVigente?: number | null; activo: boolean;
+}
+export interface FilaListaAnalisis {
+  fila: number; codigoVisible: string; codigo: string; nombre: string;
+  precioSinIva: number | null; observaciones: string[];
+}
+export interface VistaListaAnalisis {
+  sha256: string; total: number; conPrecioPositivo: number; sinPrecio: number;
+  precioCero: number; filas: FilaListaAnalisis[];
+}
+export interface ResultadoImportacion {
+  listaId: string; filas: number; analisisNuevos: number;
+  preciosCargados: number; sinPrecio: number; yaExistia: boolean;
 }
 export interface ListaPrecio {
   id: string; nombre: string; vigenteDesde: string; vigenteHasta?: string | null;
@@ -25,13 +37,17 @@ export class CatalogoComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   readonly tipos: TipoAnalisis[] = ['Fisicoquimico', 'Microbiologico'];
   readonly analisisForm = this.fb.nonNullable.group({
-    codigo: ['', Validators.required], nombre: ['', Validators.required], tipo: ['Fisicoquimico' as TipoAnalisis],
+    codigo: ['', Validators.required], nombre: ['', Validators.required], tipo: ['Fisicoquimico' as TipoAnalisis | '', Validators.required],
     metodoNorma: ['', Validators.required], unidad: ['', Validators.required], referencia: ['', Validators.required], tieneFormula: [false],
   });
   readonly listaForm = this.fb.nonNullable.group({ nombre: ['', Validators.required], vigenteDesde: [this.hoy(), Validators.required] });
   analisis: AnalisisCatalogo[] = [];
   listas: ListaPrecio[] = [];
   precios: Record<string, number | null> = {};
+  archivoLista: File | null = null;
+  vistaLista: VistaListaAnalisis | null = null;
+  editarId: string | null = null;
+  busquedaAnalisis = '';
   cargando = true;
   guardando = false;
   error = '';
@@ -58,15 +74,18 @@ export class CatalogoComponent implements OnInit {
   guardarAnalisis(): void {
     if (this.analisisForm.invalid) { this.analisisForm.markAllAsTouched(); return; }
     this.guardando = true; this.error = '';
-    this.http.post('/api/v1/catalogo/analisis', this.analisisForm.getRawValue()).subscribe({
-      next: () => { this.aviso = 'Análisis creado correctamente.'; this.analisisForm.reset({ codigo: '', nombre: '', tipo: 'Fisicoquimico', metodoNorma: '', unidad: '', referencia: '', tieneFormula: false }); this.guardando = false; this.cargar(); },
+    const peticion = this.editarId
+      ? this.http.put(`/api/v1/catalogo/analisis/${this.editarId}`, this.analisisForm.getRawValue())
+      : this.http.post('/api/v1/catalogo/analisis', this.analisisForm.getRawValue());
+    peticion.subscribe({
+      next: () => { this.aviso = this.editarId ? 'Análisis actualizado. Sigue pendiente hasta completar la revisión técnica.' : 'Análisis creado correctamente.'; this.cancelarEdicion(); this.guardando = false; this.cargar(); },
       error: () => { this.error = 'No se pudo guardar el análisis. Verifica que el código no esté repetido.'; this.guardando = false; this.cdr.markForCheck(); },
     });
   }
 
   guardarLista(): void {
-    if (this.listaForm.invalid || this.analisis.length === 0) { this.listaForm.markAllAsTouched(); return; }
-    const precios = this.analisis.map((a) => ({ analisisId: a.id, precio: this.precios[a.id] ?? 0 }));
+    if (this.listaForm.invalid || this.analisisActivos.length === 0) { this.listaForm.markAllAsTouched(); return; }
+    const precios = this.analisisActivos.map((a) => ({ analisisId: a.id, precio: this.precios[a.id] ?? 0 }));
     if (precios.some((p) => p.precio <= 0)) { this.error = 'Asigna un precio positivo a cada análisis antes de crear la lista.'; return; }
     this.guardando = true; this.error = '';
     this.http.post('/api/v1/catalogo/listas-precio', { ...this.listaForm.getRawValue(), precios }).subscribe({
@@ -88,6 +107,59 @@ export class CatalogoComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  seleccionarArchivo(evento: Event): void {
+    this.archivoLista = (evento.target as HTMLInputElement).files?.item(0) ?? null;
+    this.vistaLista = null;
+  }
+
+  previsualizarLista(): void {
+    if (!this.archivoLista) return;
+    this.guardando = true; this.error = '';
+    this.http.post<VistaListaAnalisis>('/api/v1/catalogo/lista-laboratorio/previsualizar', this.formularioArchivo()).subscribe({
+      next: (vista) => { this.vistaLista = vista; this.guardando = false; this.cdr.markForCheck(); },
+      error: (respuesta) => { this.error = respuesta.error?.title ?? 'No se pudo leer el Excel.'; this.guardando = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  importarLista(): void {
+    if (!this.archivoLista || !this.vistaLista || !this.puedeGestionarPrecios) return;
+    this.guardando = true; this.error = '';
+    this.http.post<ResultadoImportacion>('/api/v1/catalogo/lista-laboratorio/importar', this.formularioArchivo()).subscribe({
+      next: (resultado) => {
+        this.aviso = resultado.yaExistia ? 'Esta versión del Excel ya estaba importada.'
+          : `${resultado.filas} análisis revisados; ${resultado.analisisNuevos} nuevos pendientes y ${resultado.preciosCargados} precios sin IVA guardados en una lista sin activar.`;
+        this.guardando = false; this.vistaLista = null; this.archivoLista = null; this.cargar();
+      },
+      error: (respuesta) => { this.error = respuesta.error?.title ?? 'No se pudo importar la lista.'; this.guardando = false; this.cdr.markForCheck(); },
+    });
+  }
+
+  editarAnalisis(item: AnalisisCatalogo): void {
+    this.editarId = item.id;
+    this.analisisForm.setValue({ codigo: item.codigo, nombre: item.nombre,
+      tipo: item.tipo === 'SinClasificar' ? '' : item.tipo,
+      metodoNorma: item.metodoNorma, unidad: item.unidad, referencia: item.referencia,
+      tieneFormula: item.tieneFormula });
+  }
+
+  cancelarEdicion(): void {
+    this.editarId = null;
+    this.analisisForm.reset({ codigo: '', nombre: '', tipo: 'Fisicoquimico',
+      metodoNorma: '', unidad: '', referencia: '', tieneFormula: false });
+  }
+
+  private formularioArchivo(): FormData {
+    const datos = new FormData();
+    if (this.archivoLista) datos.append('archivo', this.archivoLista);
+    return datos;
+  }
+
+  get analisisActivos(): AnalisisCatalogo[] { return this.analisis.filter((item) => item.activo); }
+  get analisisVisibles(): AnalisisCatalogo[] {
+    const texto = this.busquedaAnalisis.trim().toLocaleLowerCase();
+    return this.analisis.filter((item) => !texto || `${item.codigo} ${item.nombre}`.toLocaleLowerCase().includes(texto));
   }
 
   private hoy(): string {
