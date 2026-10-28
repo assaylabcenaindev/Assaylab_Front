@@ -1,6 +1,7 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 
 export type EstadoInforme =
   | 'EnRevision'
@@ -201,7 +202,10 @@ export class InformesService {
   }
 
   obtenerFirmaActiva(): Observable<FirmaUsuario> {
-    return this.http.get<FirmaUsuario>('/api/v1/firmas/activa');
+    // La ausencia de una firma es un estado inicial válido, no un error visible.
+    return this.http.get<FirmaUsuario>('/api/v1/firmas/activa', {
+      context: new HttpContext().set(ERROR_SILENCIOSO, true),
+    });
   }
 
   registrarFirma(archivo: File): Observable<FirmaUsuario> {

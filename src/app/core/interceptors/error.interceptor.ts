@@ -26,7 +26,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       let severity: 'error' | 'warn' | 'info' = 'error';
 
       if (error instanceof HttpErrorResponse) {
-        messageService.clear();
+        if (!esSilencioso) messageService.clear();
         switch (error.status) {
           case 0:
             summary = 'Sin conexión';

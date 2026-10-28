@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { InformesService } from './informes.service';
+import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 
 describe('InformesService', () => {
   let servicio: InformesService;
@@ -37,6 +38,13 @@ describe('InformesService', () => {
 
     servicio.descargar('inf-1').subscribe((archivo) => expect(archivo.type).toBe('application/pdf'));
     http.expectOne('/api/v1/informes/inf-1/documento').flush(new Blob([], { type: 'application/pdf' }));
+  });
+
+  it('consulta la firma activa sin mostrar un error global cuando aún no existe', () => {
+    servicio.obtenerFirmaActiva().subscribe({ error: () => undefined });
+    const firma = http.expectOne('/api/v1/firmas/activa');
+    expect(firma.request.context.get(ERROR_SILENCIOSO)).toBeTrue();
+    firma.flush(null, { status: 404, statusText: 'No encontrado' });
   });
 
   it('envía la huella al guardar datos complementarios del informe', () => {

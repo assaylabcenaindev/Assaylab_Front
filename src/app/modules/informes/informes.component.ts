@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../core/services/auth.service';
 import {
   ClienteHistoricoOpcion, ComplementosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
@@ -14,10 +15,15 @@ import {
   templateUrl: './informes.component.html',
   styleUrl: './informes.component.css',
 })
-export class InformesComponent implements OnInit {
+export class InformesComponent implements OnInit, OnDestroy {
   private readonly api = inject(InformesService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly sanitizer = inject(DomSanitizer);
+  private urlPdf?: string;
+  private archivoPdf?: Blob;
   readonly auth = inject(AuthService);
+  vistaPdf?: SafeResourceUrl;
+  nombrePdf = 'informe.pdf';
 
   informes: InformeBandeja[] = [];
   historicos: InformeHistoricoResumen[] = [];
@@ -55,6 +61,25 @@ export class InformesComponent implements OnInit {
     if (this.auth.tienePermiso('INFORME_FIRMAR')) this.cargarFirma();
   }
 
+  ngOnDestroy(): void { this.liberarVistaPdf(); }
+
+  @HostListener('document:keydown.escape')
+  cerrarVistaPdf(): void {
+    this.liberarVistaPdf();
+    this.cdr.markForCheck();
+  }
+
+  descargarVistaPdf(): void {
+    if (this.archivoPdf) this.descargarArchivo(this.archivoPdf, this.nombrePdf);
+  }
+
+  private liberarVistaPdf(): void {
+    this.vistaPdf = undefined;
+    this.archivoPdf = undefined;
+    if (this.urlPdf) URL.revokeObjectURL(this.urlPdf);
+    this.urlPdf = undefined;
+  }
+
   cargar(): void {
     this.cargando = true;
     this.error = '';
@@ -86,7 +111,7 @@ export class InformesComponent implements OnInit {
     this.procesandoId = informe.id;
     this.api.descargarHistorico(informe.id).subscribe({
       next: (archivo) => {
-        this.abrir(archivo);
+        this.abrir(archivo, `informe-original-${informe.numeroOriginal}.pdf`);
         this.procesandoId = undefined;
         this.cdr.markForCheck();
       },
@@ -229,7 +254,7 @@ export class InformesComponent implements OnInit {
     this.error = '';
     const abrirInforme = (informeId: string) => this.api.vistaPrevia(informeId).subscribe({
       next: (archivo) => {
-        this.abrir(archivo);
+        this.abrir(archivo, `vista-previa-${informe.numeroOrden}.pdf`);
         this.procesandoId = undefined;
         this.cargar();
       },
@@ -391,10 +416,14 @@ export class InformesComponent implements OnInit {
     this.cdr.markForCheck();
   }
 
-  private abrir(archivo: Blob): void {
-    const url = URL.createObjectURL(archivo);
-    window.open(url, '_blank', 'noopener,noreferrer');
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  private abrir(archivo: Blob, nombre: string): void {
+    this.cerrarVistaPdf();
+    this.urlPdf = URL.createObjectURL(archivo);
+    this.archivoPdf = archivo;
+    this.nombrePdf = nombre;
+    // La URL blob se crea sólo con la respuesta PDF de la API autenticada.
+    this.vistaPdf = this.sanitizer.bypassSecurityTrustResourceUrl(this.urlPdf);
+    this.cdr.markForCheck();
   }
 
   private descargarArchivo(archivo: Blob, nombre: string): void {
@@ -403,6 +432,6 @@ export class InformesComponent implements OnInit {
     enlace.href = url;
     enlace.download = nombre;
     enlace.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

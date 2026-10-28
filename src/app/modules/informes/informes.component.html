@@ -187,3 +187,15 @@
     </form>
   </section>
 </main>
+<div class="pdf-overlay" *ngIf="vistaPdf" role="presentation">
+  <section class="pdf-dialog" role="dialog" aria-modal="true" aria-label="Vista previa del documento PDF">
+    <header class="pdf-dialog-header">
+      <h2>Vista previa del documento</h2>
+      <div class="pdf-dialog-actions">
+        <button type="button" class="secondary" (click)="descargarVistaPdf()">Descargar PDF</button>
+        <button type="button" class="secondary" (click)="cerrarVistaPdf()" autofocus>Cerrar vista previa</button>
+      </div>
+    </header>
+    <iframe title="Documento PDF" [src]="vistaPdf"></iframe>
+  </section>
+</div>
