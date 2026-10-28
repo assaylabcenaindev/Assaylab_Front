@@ -156,12 +156,15 @@ export class InformesComponent implements OnInit, OnDestroy {
 
   agregarResultadoHistorico(): void {
     this.datosHistoricos.resultados.push({ parametro: '', valor: '', unidad: '', metodo: '', referencia: '' });
+    this.marcarTranscripcionPendiente();
   }
 
   quitarResultadoHistorico(indice: number): void {
     this.datosHistoricos.resultados.splice(indice, 1);
-    this.transcripcionVerificada = false;
+    this.marcarTranscripcionPendiente();
   }
+
+  marcarTranscripcionPendiente(): void { this.transcripcionVerificada = false; }
 
   guardarTranscripcionHistorica(): void {
     const informe = this.editandoHistorico;
