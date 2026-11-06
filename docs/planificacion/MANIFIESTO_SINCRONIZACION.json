@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "6898256b1b57a001b33901ab0a74562d729562ca"
+    "commit": "a537b75bfdaa47c70648a8692c57a36dc2a21474"
   },
-  "sincronizado_utc": "2026-11-06T14:50:25Z",
+  "sincronizado_utc": "2026-11-06T16:28:08Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261106T1449Z-flujo-solicitud-cotizacion"
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "e47c3937d818da7db22c19fb51de0d1119f4665e926031b49d4febdf95241c6b"
+      "sha256": "f0ae15078e96da18d5595c3c5319c8f733b07755f337fdd0e747dbd7f5cb8925"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "63336c7b186886518942accd3f05250aaabe5d590bdabec3a20c28ce49faa24a"
+      "sha256": "b2253f22983caeb02a14b3fa17ee47aa4f06af249b2e63114439aca8bfafd7a8"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "fad72aa9ce83a4ea14b8142c33a12f55d603c9c6660ceaf173b074b278ef2fb3"
+      "sha256": "150547d668aeb716f7446fc3f8b1fa870a9215e65b0bca2afa4e25af2a7d9c76"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
