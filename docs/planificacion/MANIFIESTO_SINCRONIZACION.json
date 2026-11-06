@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "73cf001cfcc33e823b5a2487753348beb509d34c"
+    "commit": "29f2e185e264d9f264418fdcc24540fdb6dccd7e"
   },
-  "sincronizado_utc": "2026-11-06T16:59:51Z",
+  "sincronizado_utc": "2026-11-06T23:09:29Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261106T1659Z-ci-formato-backend"
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "af66dd5e8c85c6fc3cac21b7010a484a847623e439b04c8862af29a533f0d768"
+      "sha256": "a71dc9532628fa4c4c3073b0b42c8cfa9d9c6c2531c09bf58200acb6a911200a"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
