@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmacionDobleComponent } from '../../../shared/components/confirmacion-doble/confirmacion-doble.component';
 
 export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; precioVigente?: number | null; activo: boolean; }
 export interface FilaListaAnalisis { fila: number; codigoVisible: string; codigo: string; nombre: string; precioSinIva: number | null; observaciones: string[]; }
@@ -10,7 +11,7 @@ export interface VistaListaAnalisis { sha256: string; total: number; conPrecioPo
 export interface ResultadoImportacion { listaId: string; filas: number; analisisNuevos: number; preciosCargados: number; sinPrecio: number; yaExistia: boolean; }
 export interface ListaPrecio { id: string; nombre: string; vigenteDesde: string; vigenteHasta?: string | null; activa: boolean; cantidadPrecios: number; }
 
-@Component({ selector: 'app-catalogo', standalone: true, imports: [CommonModule, ReactiveFormsModule], templateUrl: './catalogo.component.html', styleUrl: './catalogo.component.css' })
+@Component({ selector: 'app-catalogo', standalone: true, imports: [CommonModule, ReactiveFormsModule, ConfirmacionDobleComponent], templateUrl: './catalogo.component.html', styleUrl: './catalogo.component.css' })
 export class CatalogoComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService); private readonly cdr = inject(ChangeDetectorRef);
@@ -18,6 +19,7 @@ export class CatalogoComponent implements OnInit {
   readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01)]] });
   pestana: 'lista' | 'crear' | 'importar' = 'lista'; analisis: AnalisisCatalogo[] = []; listas: ListaPrecio[] = [];
   archivoLista: File | null = null; vistaLista: VistaListaAnalisis | null = null; editarId: string | null = null; panelEdicionAbierto = false; confirmarEdicion = false;
+  retiroSeleccionado: AnalisisCatalogo | null = null;
   filtroCodigo = ''; filtroNombre = ''; precioMinimo: number | null = null; precioMaximo: number | null = null;
   pagina = 1; readonly porPagina = 25; cargando = true; guardando = false; error = ''; aviso = '';
   ngOnInit(): void { this.cargar(); }
@@ -32,6 +34,26 @@ export class CatalogoComponent implements OnInit {
   solicitarConfirmacionEdicion(): void { if (this.edicionForm.invalid) { this.edicionForm.markAllAsTouched(); return; } this.confirmarEdicion = true; }
   guardarEdicion(): void { if (!this.editarId || this.edicionForm.invalid) return; this.guardando = true; this.error = ''; this.http.put(`/api/v1/catalogo/analisis-basico/${this.editarId}`, this.edicionForm.getRawValue()).subscribe({ next: () => { this.aviso = 'Cambio guardado para procesos futuros. Los históricos conservaron sus datos originales.'; this.cerrarEdicion(); this.guardando = false; this.cargar(); }, error: respuesta => { this.error = respuesta.status === 409 ? 'Ese código ya pertenece a otro análisis.' : respuesta.error?.title ?? 'No se pudo actualizar el análisis.'; this.guardando = false; this.confirmarEdicion = false; this.cdr.markForCheck(); } }); }
   cerrarEdicion(): void { this.editarId = null; this.panelEdicionAbierto = false; this.confirmarEdicion = false; this.edicionForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 }); }
+  solicitarRetiro(item: AnalisisCatalogo): void { this.retiroSeleccionado = item; this.error = ''; }
+  cancelarRetiro(): void { if (!this.guardando) this.retiroSeleccionado = null; }
+  confirmarRetiro(): void {
+    if (!this.retiroSeleccionado || this.guardando) return;
+    const id = this.retiroSeleccionado.id;
+    this.guardando = true;
+    this.http.delete(`/api/v1/catalogo/analisis-basico/${id}`).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.retiroSeleccionado = null;
+        this.aviso = 'Análisis retirado de la Lista AssayLab. Cotizaciones, órdenes, resultados e informes históricos conservaron el código y precio utilizados.';
+        this.cargar();
+      },
+      error: respuesta => {
+        this.guardando = false;
+        this.error = respuesta.error?.title ?? 'No se pudo retirar el análisis.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
   seleccionarArchivo(evento: Event): void { this.archivoLista = (evento.target as HTMLInputElement).files?.item(0) ?? null; this.vistaLista = null; }
   previsualizarLista(): void { if (!this.archivoLista) return; this.guardando = true; this.error = ''; this.http.post<VistaListaAnalisis>('/api/v1/catalogo/lista-laboratorio/previsualizar', this.formularioArchivo()).subscribe({ next: vista => { this.vistaLista = vista; this.guardando = false; this.cdr.markForCheck(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo leer el Excel.'; this.guardando = false; this.cdr.markForCheck(); } }); }
   importarLista(): void { if (!this.archivoLista || !this.vistaLista || !this.puedeGestionarPrecios) return; this.guardando = true; this.error = ''; this.http.post<ResultadoImportacion>('/api/v1/catalogo/lista-laboratorio/importar', this.formularioArchivo()).subscribe({ next: resultado => { this.aviso = `${resultado.preciosCargados} precios sin IVA quedaron vigentes; ${resultado.sinPrecio} registros permanecen pendientes.`; this.guardando = false; this.vistaLista = null; this.archivoLista = null; this.pestana = 'lista'; this.cargar(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo importar la lista.'; this.guardando = false; this.cdr.markForCheck(); } }); }

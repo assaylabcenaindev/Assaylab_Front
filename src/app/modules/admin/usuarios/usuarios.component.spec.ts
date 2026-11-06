@@ -66,4 +66,25 @@ describe('UsuariosComponent', () => {
     solicitud.flush(null);
     http.expectOne('/api/v1/usuarios').flush([]);
   });
+
+  it('elimina el acceso solo después de la confirmación doble y conserva el mensaje histórico', () => {
+    const usuario = {
+      id: '0199b4aa-1000-7000-8000-000000000003',
+      nombre: 'Analista histórico',
+      email: 'historico@assaylab.local',
+      roles: ['ANALISTA'],
+      activo: true,
+      requiereCambioClave: false,
+    };
+    componente.solicitarRetiro(usuario);
+    http.expectNone(`/api/v1/usuarios/${usuario.id}/deshabilitar`);
+
+    componente.confirmarRetiro();
+
+    const solicitud = http.expectOne(`/api/v1/usuarios/${usuario.id}/deshabilitar`);
+    expect(solicitud.request.method).toBe('POST');
+    solicitud.flush(null);
+    http.expectOne('/api/v1/usuarios').flush([]);
+    expect(componente.aviso).toContain('históricos');
+  });
 });

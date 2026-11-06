@@ -86,6 +86,19 @@ describe('FormulasComponent', () => {
     expect(componente.aviso).toContain('versión nueva');
   });
 
+  it('retira una fórmula activa solo después de la confirmación doble', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const activa = { ...version, estado: 'activa' as const };
+    api.retirar.and.returnValue(of(undefined));
+    componente.solicitarRetiro(activa);
+    expect(api.retirar).not.toHaveBeenCalled();
+
+    componente.confirmarRetiro();
+
+    expect(api.retirar).toHaveBeenCalledOnceWith(activa.id);
+    expect(componente.aviso).toContain('históricos');
+  });
+
   it('limpia la comprobación anterior al cambiar de pestaña', () => {
     const componente = TestBed.createComponent(FormulasComponent).componentInstance;
     componente.prepararPrueba(version);

@@ -42,4 +42,18 @@ describe('CatalogoComponent', () => {
     expect(componente.panelEdicionAbierto).toBeTrue(); expect(componente.confirmarEdicion).toBeTrue(); componente.guardarEdicion();
     const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico/a1'); expect(solicitud.request.method).toBe('PUT'); solicitud.flush({ id: 'a1' }); http.expectOne('/api/v1/catalogo/analisis').flush([]); http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
   });
+  it('retira un análisis solo después de completar la confirmación doble', () => {
+    const item = { id: 'a1', codigo: 'A-1', nombre: 'pH', precioVigente: 10, activo: true };
+    componente.solicitarRetiro(item);
+    http.expectNone('/api/v1/catalogo/analisis-basico/a1');
+
+    componente.confirmarRetiro();
+
+    const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico/a1');
+    expect(solicitud.request.method).toBe('DELETE');
+    solicitud.flush(null);
+    http.expectOne('/api/v1/catalogo/analisis').flush([]);
+    http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
+    expect(componente.aviso).toContain('históricos');
+  });
 });

@@ -8,9 +8,10 @@ import {
   EditarUsuarioRequest,
   UsuarioAdministrable,
 } from '../../../core/models/auth.model';
+import { ConfirmacionDobleComponent } from '../../../shared/components/confirmacion-doble/confirmacion-doble.component';
 
 const ROLES = ['ADMIN', 'SECRETARIA', 'ANALISTA', 'DIRECCION_TECNICA', 'AUDITOR', 'CLIENTE'];
-@Component({ selector: 'app-usuarios', standalone: true, imports: [CommonModule, ReactiveFormsModule], templateUrl: './usuarios.component.html', styleUrls: ['./usuarios.component.css', './usuarios.feedback.css'] })
+@Component({ selector: 'app-usuarios', standalone: true, imports: [CommonModule, ReactiveFormsModule, ConfirmacionDobleComponent], templateUrl: './usuarios.component.html', styleUrls: ['./usuarios.component.css', './usuarios.feedback.css'] })
 export class UsuariosComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
@@ -24,6 +25,7 @@ export class UsuariosComponent implements OnInit {
   aviso = '';
   guardando = false;
   seleccionado: UsuarioAdministrable | null = null;
+  usuarioRetiro: UsuarioAdministrable | null = null;
   pestana: 'crear' | 'administrar' = 'administrar';
   busqueda = '';
   rolFiltro = '';
@@ -183,11 +185,24 @@ export class UsuariosComponent implements OnInit {
       'El servidor rechazó la operación. Revisa los datos e inténtalo nuevamente.';
   }
 
-  deshabilitar(usuario: UsuarioAdministrable): void {
-    if (!confirm(`¿Eliminar el acceso de ${usuario.email}? Sus solicitudes, cotizaciones, órdenes e informes históricos se conservarán.`)) return;
-    this.http.post(`/api/v1/usuarios/${usuario.id}/deshabilitar`, {}).subscribe({
-      next: () => { this.aviso = 'Acceso retirado. Los procesos e informes históricos se conservaron.'; this.cargar(); },
-      error: () => { this.error = 'No se pudo eliminar el acceso del usuario.'; this.cdr.markForCheck(); },
+  solicitarRetiro(usuario: UsuarioAdministrable): void { this.usuarioRetiro = usuario; this.error = ''; }
+  cancelarRetiro(): void { if (!this.guardando) this.usuarioRetiro = null; }
+  confirmarRetiro(): void {
+    if (!this.usuarioRetiro || this.guardando) return;
+    const id = this.usuarioRetiro.id;
+    this.guardando = true;
+    this.http.post(`/api/v1/usuarios/${id}/deshabilitar`, {}).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.usuarioRetiro = null;
+        this.aviso = 'Acceso eliminado. Las solicitudes, cotizaciones, órdenes, resultados e informes históricos se conservaron.';
+        this.cargar();
+      },
+      error: () => {
+        this.guardando = false;
+        this.error = 'No se pudo eliminar el acceso del usuario.';
+        this.cdr.markForCheck();
+      },
     });
   }
 }

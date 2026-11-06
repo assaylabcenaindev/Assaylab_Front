@@ -16,6 +16,7 @@ import {
   CalculoDerivadoFormula,
   VariableFormula,
 } from '../../../core/services/formulas.service';
+import { ConfirmacionDobleComponent } from '../../../shared/components/confirmacion-doble/confirmacion-doble.component';
 
 interface AnalisisFormula {
   id: string;
@@ -32,7 +33,7 @@ type PestanaFormula = 'crear' | 'editar';
 @Component({
   selector: 'app-formulas',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, ConfirmacionDobleComponent],
   templateUrl: './formulas.component.html',
   styleUrl: './formulas.component.css',
 })
@@ -69,6 +70,7 @@ export class FormulasComponent implements OnInit {
   cargando = true;
   guardando = false;
   procesandoId?: string;
+  formulaRetiro?: FormulaVersionRespuesta;
   error = '';
   aviso = '';
   pestana: PestanaFormula = 'crear';
@@ -201,6 +203,10 @@ export class FormulasComponent implements OnInit {
     return this.todasVersiones
       .filter((version) => version.analisisId === analisisId)
       .sort((a, b) => b.numeroVersion - a.numeroVersion);
+  }
+
+  versionActivaDe(analisisId: string): FormulaVersionRespuesta | undefined {
+    return this.versionesDe(analisisId).find((version) => version.estado === 'activa');
   }
 
   analisisConFormula(): AnalisisFormula[] {
@@ -1010,17 +1016,24 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  retirar(version: FormulaVersionRespuesta): void {
-    if (
-      version.estado !== 'activa' ||
-      this.procesandoId ||
-      !confirm(`¿Retirar la fórmula V${version.numeroVersion}?`)
-    )
-      return;
+  solicitarRetiro(version: FormulaVersionRespuesta): void {
+    if (version.estado !== 'activa' || this.procesandoId) return;
+    this.formulaRetiro = version;
+    this.error = '';
+  }
+
+  cancelarRetiro(): void {
+    if (!this.procesandoId) this.formulaRetiro = undefined;
+  }
+
+  confirmarRetiro(): void {
+    const version = this.formulaRetiro;
+    if (!version || version.estado !== 'activa' || this.procesandoId) return;
     this.procesandoId = version.id;
     this.api.retirar(version.id).subscribe({
       next: () => {
         this.procesandoId = undefined;
+        this.formulaRetiro = undefined;
         this.aviso = `Fórmula V${version.numeroVersion} retirada. Los resultados históricos no cambian.`;
         this.cargarVersiones(version.analisisId);
       },

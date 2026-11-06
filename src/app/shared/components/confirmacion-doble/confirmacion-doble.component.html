@@ -1,0 +1,21 @@
+<div *ngIf="abierto" class="doble-fondo" (click)="cancelar()">
+  <section class="doble-modal" role="alertdialog" aria-modal="true" aria-labelledby="doble-titulo" (click)="$event.stopPropagation()">
+    <button type="button" class="cerrar" aria-label="Cerrar confirmación" [disabled]="ocupado" (click)="cancelar()">×</button>
+    <span class="icono-alerta">!</span>
+    <ng-container *ngIf="paso === 1; else confirmacionFinal">
+      <p class="etapa">CONFIRMACIÓN 1 DE 2</p>
+      <h2 id="doble-titulo">{{ titulo }}</h2>
+      <p class="elemento">{{ elemento }}</p>
+      <p>{{ detalle }}</p>
+      <div class="proteccion"><strong>El historial no se elimina.</strong><span>Los documentos y registros ya generados conservarán sus datos originales.</span></div>
+      <div class="acciones"><button type="button" class="secundario" (click)="cancelar()">Cancelar</button><button type="button" class="peligro" (click)="continuar()">Continuar</button></div>
+    </ng-container>
+    <ng-template #confirmacionFinal>
+      <p class="etapa">CONFIRMACIÓN 2 DE 2</p>
+      <h2 id="doble-titulo">Escribe {{ palabra }}</h2>
+      <p>Esta confirmación evita retiros accidentales. La acción impedirá utilizar el elemento en procesos nuevos.</p>
+      <label>Palabra de confirmación<input autofocus [value]="textoConfirmacion" (input)="actualizarTexto($event)" [placeholder]="palabra" /></label>
+      <div class="acciones"><button type="button" class="secundario" [disabled]="ocupado" (click)="volver()">Volver</button><button type="button" class="peligro" [disabled]="!coincide || ocupado" (click)="confirmar()">{{ ocupado ? 'Procesando…' : accionFinal }}</button></div>
+    </ng-template>
+  </section>
+</div>

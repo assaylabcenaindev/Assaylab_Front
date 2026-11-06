@@ -290,6 +290,7 @@
 .formula-card p {
   margin: 0.1rem 0;
 }
+.acciones-tarjeta{display:flex;align-items:center;gap:.55rem}.retirar-formula{border:1px solid #c83c31;border-radius:.55rem;background:#fff4f3;color:#a62319;font-weight:800;padding:.65rem .8rem;cursor:pointer}.retirar-formula:hover{background:#ffe8e6}
 .codigo {
   background: #edf3dd;
   border-radius: 0.45rem;
