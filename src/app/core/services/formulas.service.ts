@@ -2,14 +2,43 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-export type EstadoFormula = 'borrador' | 'activa' | 'retirada';
-export type TipoVariableFormula = 'decimal' | 'entero';
+export type EstadoFormula = 'borrador' | 'validada' | 'aprobada' | 'activa' | 'retirada';
+export type TipoVariableFormula = 'decimal' | 'entero' | 'texto';
 
 export interface VariableFormula {
   nombre: string;
   etiqueta: string;
   unidad: string;
   tipo: TipoVariableFormula;
+}
+
+export interface ConstanteFormula {
+  nombre: string;
+  etiqueta: string;
+  unidad: string;
+  valor: number;
+}
+
+export interface DependenciaFormula {
+  analisisId: string;
+  nombre: string;
+  etiqueta: string;
+  unidad: string;
+}
+
+export interface CalculoDerivadoFormula {
+  nombre: string;
+  etiqueta: string;
+  unidad: string;
+  expresion: string;
+}
+
+export interface CasoPruebaFormula {
+  id?: string;
+  nombre: string;
+  valores: Record<string, string>;
+  resultadoEsperado: number | string;
+  tolerancia: number | string;
 }
 
 export interface FormulaVersionRespuesta {
@@ -22,7 +51,14 @@ export interface FormulaVersionRespuesta {
   estado: EstadoFormula;
   vigenteDesde?: string | null;
   vigenteHasta?: string | null;
+  validadaEn?: string | null;
+  aprobadaEn?: string | null;
+  aprobadaPorId?: string | null;
   variables: VariableFormula[];
+  constantes: ConstanteFormula[];
+  dependencias: DependenciaFormula[];
+  calculosDerivados: CalculoDerivadoFormula[];
+  casosPrueba: CasoPruebaFormula[];
 }
 
 export interface CrearFormulaVersionRequest {
@@ -31,12 +67,42 @@ export interface CrearFormulaVersionRequest {
   unidadResultado: string;
   escalaResultado: number;
   variables: VariableFormula[];
+  constantes: ConstanteFormula[];
+  dependencias: DependenciaFormula[];
+  calculosDerivados: CalculoDerivadoFormula[];
+  casosPrueba: CasoPruebaFormula[];
 }
 
 export interface ResultadoPruebaFormula {
   resultado: string;
   unidad: string;
   formulaVersionId: string;
+}
+
+export interface ResultadoSimulacionBorrador {
+  resultado: string;
+  unidad: string;
+  escala: number;
+}
+
+export interface ResultadoCargaFormatos {
+  creadas: string[];
+  omitidas: string[];
+  faltantes: string[];
+}
+
+export interface CasoValidacionFormula {
+  id: string;
+  nombre: string;
+  resultado: string;
+  esperado: string;
+  tolerancia: string;
+  aprobado: boolean;
+}
+
+export interface ResultadoValidacionFormula {
+  aprobada: boolean;
+  casos: CasoValidacionFormula[];
 }
 
 @Injectable({ providedIn: 'root' })
@@ -52,11 +118,34 @@ export class FormulasService {
     return this.http.post<FormulaVersionRespuesta>('/api/v1/formulas', solicitud);
   }
 
+  simular(
+    formula: CrearFormulaVersionRequest,
+    valores: Record<string, string>,
+  ): Observable<ResultadoSimulacionBorrador> {
+    return this.http.post<ResultadoSimulacionBorrador>('/api/v1/formulas/simular', { formula, valores });
+  }
+
+  cargarFormatosReales(): Observable<ResultadoCargaFormatos> {
+    return this.http.post<ResultadoCargaFormatos>('/api/v1/formulas/cargar-formatos-reales', {});
+  }
+
   probar(id: string, valores: Record<string, string>): Observable<ResultadoPruebaFormula> {
     return this.http.post<ResultadoPruebaFormula>(`/api/v1/formulas/${id}/probar`, { valores });
   }
 
   activar(id: string): Observable<void> {
     return this.http.post<void>(`/api/v1/formulas/${id}/activar`, {});
+  }
+
+  validar(id: string): Observable<ResultadoValidacionFormula> {
+    return this.http.post<ResultadoValidacionFormula>(`/api/v1/formulas/${id}/validar`, {});
+  }
+
+  aprobar(id: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/formulas/${id}/aprobar`, {});
+  }
+
+  retirar(id: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/formulas/${id}/retirar`, {});
   }
 }

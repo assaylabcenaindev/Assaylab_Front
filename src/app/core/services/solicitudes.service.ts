@@ -45,6 +45,7 @@ export interface SuperficieEntrada {
   diluciones?: string;
 }
 export interface ValidacionDesinfectanteEntrada { aplica: boolean; tiemposAccion?: string; }
+export interface OrganolepticosEntrada { color?: string; olor?: string; sabor?: string; textura?: string; aspecto?: string; estado?: string; apariencia?: string; }
 export interface MuestraEntrada {
   id?: string;
   nombre: string;
@@ -59,6 +60,19 @@ export interface MuestraEntrada {
   informacionSanitariaNutricional?: InformacionSanitariaNutricionalEntrada;
   superficie?: SuperficieEntrada;
   validacionDesinfectante?: ValidacionDesinfectanteEntrada;
+  descripcion?: string;
+  fechaHoraToma?: string;
+  lugarToma?: string;
+  muestraTomadaPor?: string;
+  fechaRecepcion?: string;
+  periodoEnsayoInicio?: string;
+  periodoEnsayoFin?: string;
+  condicionesRecepcion?: string;
+  temperaturaRecepcion?: string;
+  contenidoDeclarado?: string;
+  contenidoEncontrado?: string;
+  tipoEnvase?: string;
+  organolepticos?: OrganolepticosEntrada;
 }
 export interface SolicitudPayload {
   cliente: ClienteEntrada;
@@ -89,7 +103,7 @@ export interface SolicitudRespuesta {
 export interface PaginaSolicitudes { items: SolicitudRespuesta[]; pagina: number; tamano: number; total: number; }
 export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; version: number; }
 export interface CasoEstudio { id: string; codigo: string; nombre: string; }
-export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; tipo: string; metodoNorma: string; unidad: string; referencia: string; tieneFormula: boolean; nota?: string; precioVigente?: number | null; }
+export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; tipo: string; metodoNorma: string; unidad: string; referencia: string; tieneFormula: boolean; tipoResultado?: string; nota?: string; precioVigente?: number | null; }
 
 @Injectable({ providedIn: 'root' })
 export class SolicitudesService {

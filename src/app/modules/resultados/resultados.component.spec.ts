@@ -101,7 +101,10 @@ describe('ResultadosComponent', () => {
     fixture.componentInstance.valores['masa'] = '1.10';
     fixture.componentInstance.motivoCorreccion = 'Lectura verificada';
     fixture.componentInstance.corregir();
-    expect(api.corregir).toHaveBeenCalledWith('r-1', 'Lectura verificada', { masa: '1.10' }, '"2"');
+    expect(api.corregir).toHaveBeenCalledWith(
+      'r-1', 'Lectura verificada', { masa: '1.10' }, '"2"',
+      { origen: 'Formula', metodo: undefined },
+    );
     expect(fixture.componentInstance.formulario?.correcciones.length).toBe(1);
   });
 

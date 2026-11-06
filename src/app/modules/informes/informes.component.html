@@ -11,29 +11,69 @@
   <p class="message success" *ngIf="aviso" role="status">{{ aviso }}</p>
   <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
 
-  <section class="signature-panel" *ngIf="auth.tienePermiso('INFORME_FIRMAR')">
-    <div>
-      <p class="eyebrow">Firma institucional</p>
-      <h2>{{ firmaActiva ? 'Firma activa' : 'Registra tu firma antes de autorizar' }}</h2>
-      <p *ngIf="firmaActiva">{{ firmaActiva.nombreArchivo }} · actualizada {{ firmaActiva.creadaEn | date:'medium' }}</p>
-      <p *ngIf="!firmaActiva">La firma se guarda en un espacio privado y sólo se incorpora al informe final autorizado.</p>
-    </div>
-    <div class="signature-actions">
-      <label class="file-button" for="firma">Elegir imagen</label>
-      <input id="firma" type="file" accept="image/png,image/jpeg" (change)="seleccionarFirma($event)">
-      <span *ngIf="archivoFirma">{{ archivoFirma.name }}</span>
-      <button type="button" (click)="guardarFirma()" [disabled]="!archivoFirma || !!procesandoId">Guardar firma</button>
+  <nav class="module-tabs" aria-label="Secciones de informes de resultados">
+    <button type="button" [class.active]="vista === 'pendientes'" (click)="cambiarVista('pendientes')">
+      Aprobar informes finales <span>{{ informesPendientes.length }}</span>
+    </button>
+    <button type="button" *ngIf="auth.tienePermiso('INFORME_FIRMAR')"
+      [class.active]="vista === 'credenciales'" (click)="cambiarVista('credenciales')">Firma y sello</button>
+    <button type="button" [class.active]="vista === 'finales'" (click)="cambiarVista('finales')">
+      Todos los informes finales <span>{{ finalesFiltrados.length }}</span>
+    </button>
+  </nav>
+
+  <section class="credentials-panel" *ngIf="vista === 'credenciales' && auth.tienePermiso('INFORME_FIRMAR')">
+    <header>
+      <p class="eyebrow">Credenciales institucionales</p>
+      <h2>Firma y sello del informe final</h2>
+      <p>Ambas imágenes se incorporan únicamente al PDF final autorizado. La vista previa se muestra sin firma ni sello.</p>
+    </header>
+    <div class="credentials-grid">
+      <article class="credential-card">
+        <div>
+          <h3>Firma institucional</h3>
+          <p>Usa el bloque completo con la firma, nombre, cargo y razón social.</p>
+        </div>
+        <div class="credential-preview">
+          <img *ngIf="firmaImagenUrl" [src]="firmaImagenUrl" alt="Firma institucional activa">
+          <span *ngIf="!firmaImagenUrl">Todavía no hay una firma registrada</span>
+        </div>
+        <small *ngIf="firmaActiva">{{ firmaActiva.nombreArchivo }} · {{ firmaActiva.creadaEn | date:'medium' }}</small>
+        <div class="signature-actions">
+          <label class="file-button" for="firma">Elegir firma</label>
+          <input id="firma" type="file" accept="image/png,image/jpeg" (change)="seleccionarFirma($event)">
+          <span *ngIf="archivoFirma">{{ archivoFirma.name }}</span>
+          <button type="button" (click)="guardarFirma()" [disabled]="!archivoFirma || !!procesandoId">Guardar firma</button>
+        </div>
+      </article>
+      <article class="credential-card">
+        <div>
+          <h3>Sello institucional</h3>
+          <p>Registra por separado la imagen oficial del sello del laboratorio.</p>
+        </div>
+        <div class="credential-preview">
+          <img *ngIf="selloImagenUrl" [src]="selloImagenUrl" alt="Sello institucional activo">
+          <span *ngIf="!selloImagenUrl">Todavía no hay un sello registrado</span>
+        </div>
+        <small *ngIf="selloActivo">{{ selloActivo.nombreArchivo }} · {{ selloActivo.creadaEn | date:'medium' }}</small>
+        <div class="signature-actions">
+          <label class="file-button" for="sello">Elegir sello</label>
+          <input id="sello" type="file" accept="image/png,image/jpeg" (change)="seleccionarSello($event)">
+          <span *ngIf="archivoSello">{{ archivoSello.name }}</span>
+          <button type="button" (click)="guardarSello()" [disabled]="!archivoSello || !!procesandoId">Guardar sello</button>
+        </div>
+      </article>
     </div>
   </section>
 
-  <section class="reports-panel" [attr.aria-busy]="cargando">
+  <section class="reports-panel" *ngIf="vista === 'pendientes'" [attr.aria-busy]="cargando">
     <p class="loading" *ngIf="cargando">Consultando órdenes listas para informe…</p>
-    <div class="empty" *ngIf="!cargando && informes.length === 0">
+    <div class="empty" *ngIf="!cargando && informesPendientes.length === 0">
       <i class="pi pi-file-pdf" aria-hidden="true"></i>
       <h2>No hay órdenes listas para informe</h2>
       <p>Cuando una orden complete todos sus análisis y sea enviada a informe, aparecerá aquí.</p>
     </div>
-    <article class="report-card" *ngFor="let informe of informes">
+    <article class="report-card" *ngFor="let informe of informesPendientes">
       <div>
         <span class="status" [attr.data-state]="informe.estado || 'Pendiente'">{{ informe.informeId ? etiquetaEstado(informe.estado) : 'Pendiente de vista previa' }}</span>
         <h2>{{ informe.numeroOrden }}</h2>
@@ -47,7 +87,7 @@
         <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision'" (click)="editarComplementos(informe)" [disabled]="!!procesandoId">Completar datos del informe</button>
         <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('VISTA_PREVIA_ENVIAR')" (click)="enviarVistaPrevia(informe)" [disabled]="!!procesandoId">Enviar vista previa</button>
         <button type="button" class="danger-outline" *ngIf="informe.estado === 'EnRevision'" (click)="abrirPanel(informe, 'correccion')" [disabled]="!!procesandoId">Solicitar corrección</button>
-        <button type="button" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="autorizar(informe)" [disabled]="!!procesandoId || !firmaActiva">Autorizar</button>
+        <button type="button" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="autorizar(informe)" [disabled]="!!procesandoId || !firmaActiva || !selloActivo">Autorizar</button>
         <button type="button" *ngIf="informe.estado === 'Autorizado' && auth.tienePermiso('INFORME_FIRMAR')" (click)="emitir(informe)" [disabled]="!!procesandoId">Emitir informe final</button>
         <button type="button" *ngIf="informe.documentoFinalId" (click)="descargar(informe)" [disabled]="!!procesandoId">Descargar PDF</button>
         <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular</button>
@@ -57,6 +97,7 @@
           <p>Completa solo los datos respaldados por la recepción o el ensayo. Los resultados del analista se conservan en la orden de trabajo.</p></div>
           <button type="button" class="secondary" (click)="editandoInformeId = undefined">Cerrar</button></div>
         <div class="report-fields">
+          <label>Título complementario (opcional)<input name="tituloComplementario" [(ngModel)]="complementos.tituloComplementario" maxlength="150" placeholder="Ej. Certificado de control de calidad"></label>
           <label>Fecha y hora de toma de muestra<input name="fechaHoraTomaMuestra" [(ngModel)]="complementos.fechaHoraTomaMuestra" maxlength="100"></label>
           <label>Lugar de toma<input name="lugarTomaMuestra" [(ngModel)]="complementos.lugarTomaMuestra" maxlength="250"></label>
           <label>Responsable de la toma<input name="responsableToma" [(ngModel)]="complementos.responsableToma" maxlength="200"></label>
@@ -73,6 +114,29 @@
           <button type="button" class="danger-outline" (click)="quitarOrganoleptico(indice)">Quitar</button>
         </div>
         <button type="button" class="secondary" (click)="agregarOrganoleptico()" [disabled]="complementos.organolepticos.length >= 30">Añadir característica</button>
+        <section class="annex-editor">
+          <div class="historical-heading">
+            <div><h4>Anexos del informe</h4><p>Úsalos para información nutricional, composición u otras tablas adicionales respaldadas por el ensayo.</p></div>
+            <button type="button" class="secondary" (click)="agregarAnexo()" [disabled]="complementos.anexos.length >= 5">Añadir anexo</button>
+          </div>
+          <article class="annex-card" *ngFor="let anexo of complementos.anexos; let indiceAnexo = index">
+            <div class="report-fields">
+              <label>Título<input [name]="'anexo-titulo-' + indiceAnexo" [(ngModel)]="anexo.titulo" maxlength="150" required></label>
+              <label>Subtítulo<input [name]="'anexo-subtitulo-' + indiceAnexo" [(ngModel)]="anexo.subtitulo" maxlength="300"></label>
+            </div>
+            <div class="annex-row" *ngFor="let dato of anexo.datos; let indiceDato = index">
+              <label>Parámetro<input [name]="'anexo-etiqueta-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.etiqueta" maxlength="150" required></label>
+              <label>Valor<input [name]="'anexo-valor-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.valor" maxlength="250" required></label>
+              <label>Unidad<input [name]="'anexo-unidad-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.unidad" maxlength="50"></label>
+              <button type="button" class="danger-outline" (click)="quitarDatoAnexo(indiceAnexo, indiceDato)" [disabled]="anexo.datos.length === 1">Quitar fila</button>
+            </div>
+            <label>Notas del anexo<textarea [name]="'anexo-notas-' + indiceAnexo" [(ngModel)]="anexo.notas" maxlength="2000"></textarea></label>
+            <div class="annex-actions">
+              <button type="button" class="secondary" (click)="agregarDatoAnexo(indiceAnexo)" [disabled]="anexo.datos.length >= 80">Añadir fila</button>
+              <button type="button" class="danger-outline" (click)="quitarAnexo(indiceAnexo)">Quitar anexo</button>
+            </div>
+          </article>
+        </section>
         <div class="report-fields report-texts">
           <label>Equivalencias<textarea name="equivalencias" [(ngModel)]="complementos.equivalencias" maxlength="2000"></textarea></label>
           <label>Notas<textarea name="notas" [(ngModel)]="complementos.notas" maxlength="2000"></textarea></label>
@@ -92,61 +156,48 @@
     </article>
   </section>
 
-  <section class="reports-panel historical-panel" [attr.aria-busy]="cargandoHistoricos">
+  <section class="reports-panel historical-panel" *ngIf="vista === 'finales'" [attr.aria-busy]="cargando || cargandoHistoricos">
     <div class="historical-heading">
       <div>
         <p class="eyebrow">Archivo del laboratorio</p>
-        <h2>Informes históricos</h2>
-        <p>Documentos originales emitidos antes de su registro en AssayLab. El PDF conserva su contenido y fecha de origen.</p>
+        <h2>Todos los informes finales</h2>
+        <p>Consulta en un solo lugar los informes emitidos por AssayLab y los documentos históricos ya registrados.</p>
       </div>
-      <span class="historical-count" *ngIf="!cargandoHistoricos">{{ historicos.length }} informes</span>
+      <span class="historical-count" *ngIf="!cargando && !cargandoHistoricos">{{ finalesFiltrados.length }} informes</span>
     </div>
     <p class="message error" *ngIf="errorHistoricos" role="alert">{{ errorHistoricos }}</p>
-    <div class="historical-import" *ngIf="auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')">
-      <form (ngSubmit)="crearClienteHistorico()">
-        <h3>Registrar cliente del informe</h3>
-        <p>Si el documento no incluye identificación o correo verificable, AssayLab usa datos de demostración claramente identificados. El PDF original no cambia.</p>
-        <label for="historico-cliente">Nombre como aparece en el informe</label>
-        <input id="historico-cliente" name="nombreClienteHistorico" [(ngModel)]="nombreClienteHistorico" maxlength="250" required>
-        <label for="historico-correo">Cuenta de portal existente (opcional)</label>
-        <input id="historico-correo" name="correoPortalHistorico" type="email" [(ngModel)]="correoPortalHistorico" placeholder="cliente@example.invalid">
-        <button type="submit" [disabled]="guardandoHistorico || !nombreClienteHistorico.trim()">Registrar cliente</button>
-      </form>
-      <form (ngSubmit)="importarHistorico()">
-        <h3>Importar PDF original</h3>
-        <label for="historico-cliente-id">Cliente</label>
-        <select id="historico-cliente-id" name="clienteHistoricoId" [(ngModel)]="clienteHistoricoId" required>
-          <option value="">Selecciona un cliente</option>
-          <option *ngFor="let cliente of clientesHistoricos" [value]="cliente.id">{{ cliente.razonSocial }}</option>
-        </select>
-        <label for="historico-numero">Número original</label>
-        <input id="historico-numero" name="numeroHistorico" [(ngModel)]="numeroHistorico" maxlength="100" required>
-        <label for="historico-fecha">Fecha de emisión original</label>
-        <input id="historico-fecha" name="fechaHistorica" type="date" [(ngModel)]="fechaHistorica" required>
-        <label for="historico-muestra">Muestra</label>
-        <input id="historico-muestra" name="muestraHistorica" [(ngModel)]="muestraHistorica" maxlength="250" required>
-        <label for="historico-pdf">Informe PDF</label>
-        <input id="historico-pdf" type="file" accept="application/pdf,.pdf" (change)="seleccionarPdfHistorico($event)" required>
-        <button type="submit" [disabled]="guardandoHistorico || !clienteHistoricoId || !numeroHistorico.trim() || !fechaHistorica || !muestraHistorica.trim() || !archivoHistorico">Importar informe</button>
-      </form>
+    <div class="final-filters">
+      <label for="filtro-codigo">Código único
+        <input id="filtro-codigo" type="search" [(ngModel)]="filtroCodigoFinal" (ngModelChange)="filtrarFinales()" placeholder="Ej. AL-2026-00001">
+      </label>
+      <label for="filtro-correo">Correo del cliente
+        <input id="filtro-correo" type="search" [(ngModel)]="filtroCorreoFinal" (ngModelChange)="filtrarFinales()" placeholder="cliente@empresa.com">
+      </label>
+      <button type="button" class="secondary" (click)="limpiarFiltrosFinales()" [disabled]="!filtroCodigoFinal && !filtroCorreoFinal">Limpiar filtros</button>
     </div>
-    <p class="loading" *ngIf="cargandoHistoricos">Consultando el archivo histórico…</p>
-    <p class="empty" *ngIf="!cargandoHistoricos && !historicos.length && !errorHistoricos">Todavía no hay informes históricos importados.</p>
-    <article class="report-card" *ngFor="let informe of historicos">
+    <p class="loading" *ngIf="cargando || cargandoHistoricos">Consultando informes finales…</p>
+    <p class="empty" *ngIf="!cargando && !cargandoHistoricos && !finalesFiltrados.length && !errorHistoricos">No hay informes finales que coincidan con los filtros.</p>
+    <article class="report-card" *ngFor="let item of finalesPagina">
       <div>
-        <span class="status" data-state="Emitido">Original histórico</span>
-        <h3>{{ informe.numeroOriginal }}</h3>
-        <p>{{ informe.clienteNombre }} · {{ informe.muestra }}</p>
-        <small>Emitido originalmente el {{ informe.fechaEmisionOriginal | date:'mediumDate' }}</small>
-        <small *ngIf="!informe.datosVerificados">Transcripción pendiente de revisión; consulta el PDF original.</small>
+        <span class="status" data-state="Emitido">{{ item.origen }}</span>
+        <h3>{{ item.codigo }}</h3>
+        <p>{{ item.clienteNombre }} · {{ item.clienteEmail || 'Sin correo registrado' }}</p>
+        <small>{{ item.muestra }}<span *ngIf="item.fecha"> · {{ item.fecha | date:'mediumDate' }}</span></small>
+        <small *ngIf="item.informe?.estado === 'Anulado'" class="annulled">Informe anulado; el PDF se conserva para auditoría.</small>
+        <small *ngIf="item.historico && !item.historico.datosVerificados">Transcripción pendiente de revisión; consulta el PDF original.</small>
       </div>
       <div class="actions">
-        <button type="button" class="secondary" (click)="descargarHistorico(informe)" [disabled]="!!procesandoId">Abrir PDF original</button>
-        <button type="button" class="secondary" (click)="verHistorico(informe)" [disabled]="guardandoHistorico">Ver resultados</button>
-        <button type="button" class="secondary" *ngIf="auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
-          (click)="editarHistorico(informe)" [disabled]="guardandoHistorico">Editar resultados</button>
+        <button type="button" (click)="abrirInformeFinal(item)" [disabled]="!!procesandoId || (item.informe && !item.informe.documentoFinalId)">Abrir PDF final</button>
+        <button type="button" class="secondary" *ngIf="item.historico" (click)="verHistorico(item.historico)" [disabled]="guardandoHistorico">Ver resultados</button>
+        <button type="button" class="secondary" *ngIf="item.historico && auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
+          (click)="editarHistorico(item.historico)" [disabled]="guardandoHistorico">Editar resultados</button>
       </div>
     </article>
+    <nav class="pagination" *ngIf="!cargando && !cargandoHistoricos && finalesFiltrados.length" aria-label="Paginación de informes finales">
+      <button type="button" class="secondary" (click)="cambiarPaginaFinales(paginaFinales - 1)" [disabled]="paginaFinales === 1">Anterior</button>
+      <span>Página {{ paginaFinales }} de {{ totalPaginasFinales }} · 20 por página</span>
+      <button type="button" class="secondary" (click)="cambiarPaginaFinales(paginaFinales + 1)" [disabled]="paginaFinales === totalPaginasFinales">Siguiente</button>
+    </nav>
     <form class="historical-editor" *ngIf="editandoHistorico as informe" (ngSubmit)="guardarTranscripcionHistorica()">
       <div class="historical-heading">
         <div>

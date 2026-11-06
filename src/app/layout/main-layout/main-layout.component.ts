@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject, OnInit } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
-import { ToastModule } from 'primeng/toast';
 import { filter } from 'rxjs/operators';
 import { UsuarioSesion } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -11,7 +10,7 @@ import { SidebarComponent, SidebarMenuItem } from '../components/sidebar/sidebar
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, CommonModule, ToastModule],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, CommonModule],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.css'],
 })
@@ -25,8 +24,7 @@ export class MainLayoutComponent implements OnInit {
   menuItems: (SidebarMenuItem & { permiso?: string; permisos?: string[] })[] = [
     { label: 'Dashboard', icon: 'pi-home', route: '/dashboard', active: false },
     { label: 'Solicitud', icon: 'pi-file-edit', route: '/solicitud', permisos: ['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'], active: false },
-    { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permiso: 'COTIZACION_EMITIR', active: false },
-    { label: 'Procesos', icon: 'pi-list-check', route: '/procesos', permiso: 'PROCESOS_CONSULTAR', active: false },
+    { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permisos: ['COTIZACION_EMITIR', 'PROCESOS_CONSULTAR'], active: false },
     { label: 'Órdenes de trabajo', icon: 'pi-briefcase', route: '/ordenes-analista', permiso: 'OT_BANDEJA', active: false },
     { label: 'Informes de resultados', icon: 'pi-file-pdf', route: '/informes', permiso: 'INFORME_REVISAR', active: false },
     { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },

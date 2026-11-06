@@ -55,7 +55,7 @@ export class ProcesosComponent implements OnInit {
       },
       error: () => {
         this.cargando = false;
-        this.error = 'No se pudieron consultar los procesos.';
+        this.error = 'No se pudieron consultar las cotizaciones en seguimiento.';
         this.cdr.markForCheck();
       },
     });

@@ -7,7 +7,7 @@ import { ToastModule } from 'primeng/toast';
   imports: [ToastModule],
   template: `<p-toast
     appendTo="body"
-    position="bottom-right"
+    position="center"
   ></p-toast> `,
 })
 export class ToastComponent {}

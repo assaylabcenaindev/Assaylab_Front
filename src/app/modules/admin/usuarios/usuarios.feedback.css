@@ -1,0 +1,10 @@
+.field-error {
+  margin: .65rem 0;
+  color: #b42318;
+  font-weight: 700;
+}
+
+.primary:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}

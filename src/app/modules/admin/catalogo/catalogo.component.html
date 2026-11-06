@@ -1,74 +1,48 @@
 <section class="catalogo">
-  <header><div><h1>Catálogo y listas de precios</h1><p>Administra análisis y crea versiones de precios sin modificar listas anteriores.</p></div></header>
-  <p *ngIf="error" class="alert" role="alert">{{ error }}</p>
-  <p *ngIf="aviso" class="notice" role="status">{{ aviso }}</p>
-  <p *ngIf="cargando">Cargando catálogo…</p>
+  <header><p class="eyebrow">ADMINISTRACIÓN COMERCIAL</p><h1>Catálogo y precios</h1><p>Gestiona la Lista AssayLab sin alterar cotizaciones ni informes anteriores.</p></header>
+  <p *ngIf="error" class="alert" role="alert">{{ error }}</p><p *ngIf="aviso" class="notice" role="status">{{ aviso }}</p>
+  <nav class="tabs" aria-label="Secciones del catálogo">
+    <button type="button" [class.active]="pestana === 'lista'" (click)="pestana = 'lista'">Lista AssayLab</button>
+    <button type="button" [class.active]="pestana === 'crear'" (click)="pestana = 'crear'; analisisForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 })">Nuevo análisis</button>
+    <button type="button" [class.active]="pestana === 'importar'" (click)="pestana = 'importar'">Importar Excel</button>
+  </nav>
+  <p *ngIf="cargando" class="loading">Cargando catálogo…</p>
 
-  <div class="panel" *ngIf="!cargando && puedeGestionarCatalogo && puedeGestionarPrecios">
-    <h2>Lista de análisis del laboratorio</h2>
-    <p>Importa precios base sin IVA. La versión queda pendiente de revisión y no cambia las cotizaciones vigentes.</p>
-    <label>Archivo Excel (.xlsx) <input type="file" accept=".xlsx" (change)="seleccionarArchivo($event)" /></label>
-    <button type="button" [disabled]="!archivoLista || guardando" (click)="previsualizarLista()">Revisar archivo</button>
-    <div *ngIf="vistaLista as vista">
-      <p>{{ vista.total }} análisis · {{ vista.conPrecioPositivo }} precios positivos · {{ vista.precioCero }} precios en cero · {{ vista.sinPrecio }} sin precio.</p>
-      <table><thead><tr><th>Fila</th><th>Código</th><th>Análisis</th><th>Precio sin IVA</th><th>Revisión</th></tr></thead><tbody>
-        <tr *ngFor="let fila of vista.filas" [class.pendiente]="fila.observaciones.length">
-          <td>{{ fila.fila }}</td><td>{{ fila.codigoVisible }}<small *ngIf="fila.codigo !== fila.codigoVisible"> → {{ fila.codigo }}</small></td>
-          <td>{{ fila.nombre }}</td><td>{{ fila.precioSinIva === null ? 'Pendiente' : (fila.precioSinIva | number:'1.2-4') }}</td>
-          <td>{{ fila.observaciones.join(' ') || 'Sin observaciones' }}</td>
-        </tr>
-      </tbody></table>
-      <button type="button" [disabled]="guardando" (click)="importarLista()">Guardar como lista pendiente</button>
+  <div *ngIf="!cargando && pestana === 'lista'" class="panel">
+    <div class="panel-title"><div><h2>Lista AssayLab</h2><p>{{ listaActiva?.nombre || 'Lista vigente' }} · Valores unitarios sin IVA</p></div><button type="button" class="primary" (click)="pestana = 'crear'; analisisForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 })">Agregar análisis</button></div>
+    <div class="filters">
+      <label>Buscar por código o descripción<input [value]="filtroCodigo" (input)="filtroCodigo = $any($event.target).value; aplicarFiltros()" placeholder="Ej. sodio, ZnCuant, humedad" /></label>
+      <label>Solo descripción (opcional)<input [value]="filtroNombre" (input)="filtroNombre = $any($event.target).value; aplicarFiltros()" placeholder="Afinar por nombre" /></label>
+      <label>Precio mínimo<input type="number" min="0" step="0.01" [value]="precioMinimo ?? ''" (input)="precioMinimo = $any($event.target).value === '' ? null : +$any($event.target).value; aplicarFiltros()" /></label>
+      <label>Precio máximo<input type="number" min="0" step="0.01" [value]="precioMaximo ?? ''" (input)="precioMaximo = $any($event.target).value === '' ? null : +$any($event.target).value; aplicarFiltros()" /></label>
+      <button type="button" class="secondary" (click)="limpiarFiltros()">Limpiar</button>
     </div>
+    <div class="summary"><div><strong>{{ analisisFiltrados.length }}</strong><span>análisis encontrados</span></div><div><strong>{{ valorTotalFiltrado | currency:'USD':'symbol':'1.2-2' }}</strong><span>suma de valores unitarios</span></div><div><strong>{{ pagina }} / {{ totalPaginas }}</strong><span>página actual</span></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Valor unitario sin IVA</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+      <tr *ngFor="let item of analisisPagina"><td class="code">{{ item.codigo }}</td><td>{{ item.nombre }}</td><td>{{ item.precioVigente === null || item.precioVigente === undefined ? 'Pendiente' : (item.precioVigente | currency:'USD':'symbol':'1.2-2') }}</td><td><span class="status" [class.pending]="!item.activo || item.precioVigente === null || item.precioVigente === undefined">{{ item.activo && item.precioVigente !== null && item.precioVigente !== undefined ? 'Disponible' : 'Pendiente' }}</span></td><td><button type="button" class="link" (click)="abrirEdicion(item)">Editar</button></td></tr>
+      <tr *ngIf="analisisPagina.length === 0"><td colspan="5" class="empty">No existen análisis con esos filtros.</td></tr>
+    </tbody></table></div>
+    <div class="pagination"><span>Mostrando {{ analisisPagina.length }} de {{ analisisFiltrados.length }}</span><div><button type="button" class="secondary" [disabled]="pagina === 1" (click)="irPagina(pagina - 1)">Anterior</button><button type="button" class="secondary" [disabled]="pagina === totalPaginas" (click)="irPagina(pagina + 1)">Siguiente</button></div></div>
   </div>
 
-  <div class="grid" *ngIf="!cargando">
-    <div class="panel" *ngIf="puedeGestionarCatalogo">
-      <h2>{{ editarId ? 'Completar análisis' : 'Nuevo análisis' }}</h2>
-      <form [formGroup]="analisisForm" (ngSubmit)="guardarAnalisis()">
-        <label>Código <input formControlName="codigo" [readOnly]="!!editarId" /></label>
-        <label>Nombre <input formControlName="nombre" /></label>
-        <label>Tipo <select formControlName="tipo"><option value="">Selecciona el tipo</option><option *ngFor="let tipo of tipos" [value]="tipo">{{ tipo }}</option></select></label>
-        <label>Método / norma <input formControlName="metodoNorma" /></label>
-        <label>Unidad <input formControlName="unidad" /></label>
-        <label>Referencia <input formControlName="referencia" /></label>
-        <label class="check"><input type="checkbox" formControlName="tieneFormula" /> Tiene fórmula</label>
-        <button type="submit" [disabled]="guardando">{{ editarId ? 'Guardar cambios' : 'Guardar análisis' }}</button>
-        <button type="button" *ngIf="editarId" (click)="cancelarEdicion()">Cancelar</button>
-      </form>
-    </div>
-    <div class="panel" *ngIf="puedeGestionarPrecios && puedeGestionarCatalogo">
-      <h2>Nueva lista de precios</h2>
-      <form [formGroup]="listaForm" (ngSubmit)="guardarLista()">
-        <label>Nombre de versión <input formControlName="nombre" placeholder="Lista octubre 2026" /></label>
-        <label>Vigente desde <input type="date" formControlName="vigenteDesde" /></label>
-        <table><thead><tr><th>Análisis</th><th>Precio</th></tr></thead><tbody>
-          <tr *ngFor="let item of analisisActivos"><td>{{ item.codigo }} — {{ item.nombre }}</td><td><input type="number" min="0.01" step="0.01" [value]="precios[item.id] ?? ''" (input)="precios[item.id] = +$any($event.target).value" aria-label="Precio" /></td></tr>
-        </tbody></table>
-        <button type="submit" [disabled]="guardando">Crear lista</button>
-      </form>
-    </div>
-    <div class="panel" *ngIf="puedeGestionarPrecios && !puedeGestionarCatalogo">
-      <h2>Listas de precios</h2>
-      <p>Consulta las versiones existentes y activa la lista que corresponda.</p>
-    </div>
+  <div *ngIf="!cargando && pestana === 'crear'" class="panel form-panel">
+    <h2>Nuevo análisis</h2><p>Registra la información comercial. Las fórmulas y parámetros técnicos se configuran en su módulo.</p>
+    <form [formGroup]="analisisForm" (ngSubmit)="guardarAnalisis()"><label>Código<input formControlName="codigo" placeholder="Ej. ZnCuant" /></label><label>Descripción<input formControlName="descripcion" placeholder="Ej. Zinc cuantitativo" /></label><label>Valor unitario sin IVA<input type="number" min="0.01" step="0.01" formControlName="valorUnitarioSinIva" /></label><div class="actions"><button type="submit" class="primary" [disabled]="guardando">Crear análisis</button><button type="button" class="secondary" (click)="pestana = 'lista'">Cancelar</button></div></form>
   </div>
 
-  <div class="panel" *ngIf="!cargando && puedeGestionarCatalogo">
-    <h2>Análisis registrados</h2>
-    <label>Buscar por código o nombre <input [value]="busquedaAnalisis" (input)="busquedaAnalisis = $any($event.target).value" /></label>
-    <p>{{ analisis.length }} análisis registrados; {{ analisis.length - analisisActivos.length }} pendientes.</p>
-    <table><thead><tr><th>Código</th><th>Análisis</th><th>Tipo</th><th>Estado</th><th></th></tr></thead><tbody>
-      <tr *ngFor="let item of analisisVisibles"><td>{{ item.codigo }}</td><td>{{ item.nombre }}</td><td>{{ item.tipo }}</td>
-        <td>{{ item.activo ? 'Activo' : 'Pendiente de revisión técnica' }}</td>
-        <td><button type="button" (click)="editarAnalisis(item)">Editar</button></td></tr>
-    </tbody></table>
+  <div *ngIf="!cargando && pestana === 'importar'" class="panel">
+    <h2>Importar Lista AssayLab desde Excel</h2><p>El archivo debe contener código, descripción y valor unitario sin IVA. La importación crea una nueva versión vigente.</p><label>Archivo Excel (.xlsx)<input type="file" accept=".xlsx" (change)="seleccionarArchivo($event)" /></label><button type="button" class="primary import-button" [disabled]="!archivoLista || guardando" (click)="previsualizarLista()">Revisar archivo</button>
+    <div *ngIf="vistaLista as vista" class="preview"><p><strong>{{ vista.total }}</strong> análisis · {{ vista.conPrecioPositivo }} con precio · {{ vista.precioCero + vista.sinPrecio }} pendientes.</p><div class="table-wrap"><table><thead><tr><th>Fila</th><th>Código</th><th>Descripción</th><th>Precio sin IVA</th><th>Revisión</th></tr></thead><tbody><tr *ngFor="let fila of vista.filas" [class.row-pending]="fila.observaciones.length"><td>{{ fila.fila }}</td><td>{{ fila.codigo }}</td><td>{{ fila.nombre }}</td><td>{{ fila.precioSinIva === null ? 'Pendiente' : (fila.precioSinIva | currency:'USD') }}</td><td>{{ fila.observaciones.join(' ') || 'Correcto' }}</td></tr></tbody></table></div><button type="button" class="primary" [disabled]="guardando" (click)="importarLista()">Aplicar como lista vigente</button></div>
   </div>
 
-  <div class="panel" *ngIf="!cargando && puedeGestionarPrecios"><h2>Versiones registradas</h2>
-    <table><thead><tr><th>Nombre</th><th>Vigencia</th><th>Precios</th><th>Estado</th><th></th></tr></thead><tbody>
-      <tr *ngFor="let lista of listas"><td>{{ lista.nombre.startsWith('Lista laboratorio sin IVA') ? 'Lista laboratorio sin IVA · versión ' + lista.nombre.slice(-8) : lista.nombre }}</td><td>{{ lista.vigenteDesde }}</td><td>{{ lista.cantidadPrecios }}</td><td>{{ lista.activa ? 'Activa' : lista.nombre.startsWith('Lista laboratorio sin IVA') ? 'Pendiente de revisión' : 'Histórica' }}</td><td><button type="button" *ngIf="!lista.activa && !lista.nombre.startsWith('Lista laboratorio sin IVA')" (click)="activarLista(lista)">Activar</button></td></tr>
-      <tr *ngIf="listas.length === 0"><td colspan="5">No hay listas registradas.</td></tr>
-    </tbody></table>
+  <div *ngIf="panelEdicionAbierto" class="modal-backdrop" (click)="cerrarEdicion()">
+    <section class="edit-modal" role="dialog" aria-modal="true" aria-labelledby="titulo-edicion" (click)="$event.stopPropagation()">
+      <button type="button" class="modal-close" aria-label="Cerrar" (click)="cerrarEdicion()">×</button>
+      <ng-container *ngIf="!confirmarEdicion; else confirmacion">
+        <p class="eyebrow">ACTUALIZAR CATÁLOGO</p><h2 id="titulo-edicion">Editar análisis</h2><p>Modifica los datos que se usarán desde la próxima cotización.</p>
+        <form [formGroup]="edicionForm" (ngSubmit)="solicitarConfirmacionEdicion()"><label>Código<input formControlName="codigo" /></label><label>Descripción<input formControlName="descripcion" /></label><label>Valor unitario sin IVA<input type="number" min="0.01" step="0.01" formControlName="valorUnitarioSinIva" /></label><div class="history-warning"><strong>Protección del histórico</strong><span>Este cambio se aplicará únicamente a cotizaciones, órdenes e informes futuros. Los documentos históricos mantendrán el código, nombre y precio originales.</span></div><div class="actions"><button type="button" class="secondary" (click)="cerrarEdicion()">Cancelar</button><button type="submit" class="primary">Revisar cambio</button></div></form>
+      </ng-container>
+      <ng-template #confirmacion><div class="confirm-icon">!</div><h2 id="titulo-edicion">Confirma la actualización</h2><p>Vas a crear una nueva versión comercial con estos datos:</p><dl class="change-summary"><div><dt>Código</dt><dd>{{ edicionForm.value.codigo }}</dd></div><div><dt>Descripción</dt><dd>{{ edicionForm.value.descripcion }}</dd></div><div><dt>Valor sin IVA</dt><dd>{{ edicionForm.value.valorUnitarioSinIva | currency:'USD' }}</dd></div></dl><p class="history-warning"><strong>Los históricos no se modificarán.</strong><span>Solo los procesos creados después de guardar usarán esta información.</span></p><div class="actions"><button type="button" class="secondary" (click)="confirmarEdicion = false">Volver a editar</button><button type="button" class="primary" [disabled]="guardando" (click)="guardarEdicion()">Sí, guardar nueva versión</button></div></ng-template>
+    </section>
   </div>
 </section>

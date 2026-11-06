@@ -22,11 +22,16 @@ describe('DashboardUsuariosComponent', () => {
     });
     const fixture = TestBed.createComponent(DashboardUsuariosComponent);
     fixture.detectChanges();
-    const contenido = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const pagina = fixture.nativeElement as HTMLElement;
+    const contenido = pagina.textContent ?? '';
     expect(contenido).toContain('Crear solicitud');
     expect(contenido).toContain('¿Qué necesitas hacer?');
     expect(contenido).not.toContain('funciones habilitadas');
     expect(contenido).not.toContain('Roles activos');
     expect(contenido).not.toContain('Permisos otorgados');
+    expect(pagina.querySelector<HTMLImageElement>('.hero-image')?.getAttribute('src'))
+      .toBe('/img/dashboard-laboratorio-v1.png');
+    expect(pagina.querySelector<HTMLImageElement>('.hero-brand-card img')?.getAttribute('src'))
+      .toBe('/img/assaylab-logo.png');
   });
 });

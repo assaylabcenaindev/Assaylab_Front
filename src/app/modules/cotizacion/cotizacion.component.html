@@ -7,6 +7,11 @@
     </div>
   </header>
 
+  <nav class="workflow-tabs" aria-label="Secciones de cotización">
+    <a href="/cotizacion" class="active">Generar cotización</a>
+    <a href="/cotizacion/seguimiento">En espera de respuesta o pago</a>
+  </nav>
+
   <div class="prototype-notice">
     Verifica los precios, descuentos, impuestos y condiciones vigentes antes de emitir la cotización.
   </div>
@@ -102,14 +107,19 @@
 
         <div class="add-analysis" *ngIf="esBorrador">
           <label>
-            Agregar análisis del caso de estudio
+            Buscar por código o nombre
+            <input type="search" [value]="filtroAnalisis" (input)="filtroAnalisis = $any($event.target).value" placeholder="Ej. SODIO o Humedad" autocomplete="off">
+          </label>
+          <label>
+            Análisis disponibles
             <select [value]="analisisNuevoId" (change)="analisisNuevoId = $any($event.target).value">
               <option value="">Seleccionar análisis</option>
-              <option *ngFor="let analisis of catalogoDisponible" [value]="analisis.id" [disabled]="analisis.precioVigente == null">
-                {{ analisis.codigo }} — {{ analisis.nombre }}
+              <option *ngFor="let analisis of catalogoFiltrado" [value]="analisis.id" [disabled]="analisis.precioVigente == null">
+                {{ analisis.codigo }} — {{ analisis.nombre }} — {{ analisis.precioVigente | currency:'USD':'symbol':'1.2-2' }}
                 {{ analisis.precioVigente == null ? '(sin precio vigente)' : '' }}
               </option>
             </select>
+            <small>{{ catalogoFiltrado.length }} resultado(s). El precio mostrado no incluye IVA.</small>
           </label>
           <button type="button" class="secondary-btn" (click)="agregarAnalisis()">Agregar ítem</button>
         </div>

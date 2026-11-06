@@ -72,25 +72,24 @@ export const routes: Routes = [
   },
   {
     path: 'cotizacion',
-    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('COTIZACION_EMITIR')],
-    data: { permiso: 'COTIZACION_EMITIR' },
+    canActivate: [authGuard, usuarioInternoGuard, cualquieraPermisoGuard(['COTIZACION_EMITIR', 'PROCESOS_CONSULTAR'])],
+    data: { permisos: ['COTIZACION_EMITIR', 'PROCESOS_CONSULTAR'] },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
-    children: [{
-      path: '',
-      loadComponent: () => import('./modules/cotizacion/cotizacion.component').then((m) => m.CotizacionComponent),
-    }],
+    children: [
+      {
+        path: '',
+        canActivate: [permisoGuard('COTIZACION_EMITIR')],
+        loadComponent: () => import('./modules/cotizacion/cotizacion.component').then((m) => m.CotizacionComponent),
+      },
+      {
+        path: 'seguimiento',
+        canActivate: [permisoGuard('PROCESOS_CONSULTAR')],
+        loadComponent: () => import('./modules/procesos/procesos.component').then((m) => m.ProcesosComponent),
+      },
+    ],
   },
   { path: 'versiones-cotizacion', redirectTo: '/cotizacion', pathMatch: 'full' },
-  {
-    path: 'procesos',
-    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('PROCESOS_CONSULTAR')],
-    data: { permiso: 'PROCESOS_CONSULTAR' },
-    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
-    children: [{
-      path: '',
-      loadComponent: () => import('./modules/procesos/procesos.component').then((m) => m.ProcesosComponent),
-    }],
-  },
+  { path: 'procesos', redirectTo: '/cotizacion/seguimiento', pathMatch: 'full' },
   {
     path: 'administracion/usuarios', canActivate: [authGuard, usuarioInternoGuard, permisoGuard('USUARIOS_GESTIONAR')],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
@@ -148,8 +147,8 @@ export const routes: Routes = [
     }],
   },
   { path: 'registro-resultados', redirectTo: '/ordenes-analista', pathMatch: 'full' },
-  { path: 'confirmacion-pago', redirectTo: '/procesos', pathMatch: 'full' },
-  { path: 'pago-orden', redirectTo: '/procesos', pathMatch: 'full' },
+  { path: 'confirmacion-pago', redirectTo: '/cotizacion/seguimiento', pathMatch: 'full' },
+  { path: 'pago-orden', redirectTo: '/cotizacion/seguimiento', pathMatch: 'full' },
   { path: 'correcciones-tecnicas', redirectTo: '/ordenes-analista', pathMatch: 'full' },
   {
     path: 'informes',

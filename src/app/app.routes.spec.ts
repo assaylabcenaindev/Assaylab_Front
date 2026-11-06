@@ -2,8 +2,9 @@ import { routes } from './app.routes';
 
 describe('Rutas del producto', () => {
   it('envía pago y correcciones a sus pantallas operativas', () => {
-    expect(routes.find((item) => item.path === 'pago-orden')?.redirectTo).toBe('/procesos');
-    expect(routes.find((item) => item.path === 'confirmacion-pago')?.redirectTo).toBe('/procesos');
+    expect(routes.find((item) => item.path === 'pago-orden')?.redirectTo).toBe('/cotizacion/seguimiento');
+    expect(routes.find((item) => item.path === 'confirmacion-pago')?.redirectTo).toBe('/cotizacion/seguimiento');
+    expect(routes.find((item) => item.path === 'procesos')?.redirectTo).toBe('/cotizacion/seguimiento');
     expect(routes.find((item) => item.path === 'correcciones-tecnicas')?.redirectTo).toBe('/ordenes-analista');
   });
 

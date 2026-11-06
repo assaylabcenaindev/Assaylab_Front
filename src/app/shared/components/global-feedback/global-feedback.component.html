@@ -1,0 +1,19 @@
+<section class="feedback-center" aria-live="polite" aria-atomic="false">
+  <article
+    *ngFor="let notice of visibleNotices(); trackBy: trackById"
+    class="feedback-notice"
+    [class.error]="notice.kind === 'error'"
+    [class.success]="notice.kind === 'success'"
+    [class.warning]="notice.kind === 'warning'"
+    [attr.role]="notice.kind === 'error' ? 'alertdialog' : 'status'"
+  >
+    <span class="feedback-icon" aria-hidden="true">
+      {{ notice.kind === 'error' ? '!' : notice.kind === 'success' ? '✓' : 'i' }}
+    </span>
+    <div class="feedback-copy">
+      <strong>{{ notice.title }}</strong>
+      <p>{{ notice.message }}</p>
+    </div>
+    <button type="button" (click)="close(notice.id)" aria-label="Cerrar notificación">&times;</button>
+  </article>
+</section>

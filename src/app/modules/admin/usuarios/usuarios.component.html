@@ -1,49 +1,30 @@
-<section class="usuarios">
-  <header>
-    <div>
-      <h1>Administración de usuarios</h1>
-      <p>Crear, asignar roles, editar o deshabilitar cuentas. No existe eliminación.</p>
-    </div>
-    <button type="button" (click)="nuevo()">Nuevo usuario</button>
-  </header>
+<main class="usuarios">
+  <header class="page-header"><p class="eyebrow">Seguridad y accesos</p><h1>Administración de usuarios</h1><p>Crea cuentas, asigna responsabilidades y retira accesos sin alterar el historial.</p></header>
+  <nav class="tabs" aria-label="Administración de usuarios">
+    <button type="button" [class.active]="pestana === 'administrar'" (click)="administrar()"><span>1</span><strong>Buscar usuarios</strong><small>Consultar, editar o retirar acceso</small></button>
+    <button type="button" [class.active]="pestana === 'crear'" (click)="nuevo()"><span>2</span><strong>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</strong><small>{{ seleccionado ? 'Actualizar datos y responsabilidades' : 'Registrar una nueva cuenta' }}</small></button>
+  </nav>
+  <div class="notice error" *ngIf="error" role="alert">{{ error }}</div><div class="notice success" *ngIf="aviso" role="status">{{ aviso }}</div>
 
-  <p *ngIf="error" role="alert">{{ error }}</p>
-  <div class="panel">
+  <section class="panel" *ngIf="pestana === 'crear'">
+    <div class="panel-title"><div><p class="eyebrow">{{ seleccionado ? 'Edición de acceso' : 'Nueva cuenta' }}</p><h2>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</h2></div><button type="button" class="secondary" (click)="administrar()">Volver al listado</button></div>
     <form [formGroup]="formulario" (ngSubmit)="guardar()">
-      <h2>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</h2>
-      <label>Nombre <input formControlName="nombre" autocomplete="name" /></label>
-      <label>Correo <input type="email" formControlName="email" [readonly]="seleccionado" autocomplete="email" /></label>
-      <label *ngIf="!seleccionado">
-        Clave inicial
-        <input type="password" formControlName="claveInicial" autocomplete="new-password" />
-        <small>Al menos 12 caracteres, mayúscula, minúscula, número y símbolo.</small>
-      </label>
-      <fieldset>
-        <legend>Roles</legend>
-        <label *ngFor="let rol of roles">
-          <input type="checkbox" [checked]="formulario.controls.roles.value.includes(rol)" (change)="alternarRol(rol, $any($event.target).checked)" />
-          {{ rol }}
-        </label>
-      </fieldset>
-      <label *ngIf="seleccionado"><input type="checkbox" formControlName="activo" /> Cuenta activa</label>
-      <button type="submit">Guardar</button>
+      <div class="form-grid"><label>Nombre completo <input formControlName="nombre" autocomplete="name" /></label><label>Correo institucional <input type="email" formControlName="email" [readonly]="!!seleccionado" autocomplete="email" /></label><label class="wide" *ngIf="!seleccionado">Clave inicial <input type="password" formControlName="claveInicial" autocomplete="new-password" /><small>Es temporal. La persona recibirá un enlace seguro para definir su propia contraseña.</small></label></div>
+      <fieldset><legend>Responsabilidades y permisos</legend><p>Selecciona al menos un rol.</p><div class="role-grid"><label *ngFor="let rol of roles"><input type="checkbox" [checked]="formulario.controls.roles.value.includes(rol)" (change)="alternarRol(rol, $any($event.target).checked)" /><span>{{ etiquetaRol(rol) }}</span></label></div></fieldset>
+      <label class="active-check" *ngIf="seleccionado"><input type="checkbox" formControlName="activo" /> La cuenta puede iniciar sesión</label>
+      <div class="security-note"><i class="pi pi-envelope"></i><div><strong>Notificación segura por correo</strong><p>Se envía un enlace para establecer la contraseña. Las contraseñas nunca se incluyen en el mensaje. Los clientes reciben la guía cuando se habilita su proceso en el portal.</p></div></div>
+      <p class="field-error" *ngIf="formulario.controls.roles.touched && formulario.controls.roles.value.length === 0">Selecciona al menos un rol.</p>
+      <button type="submit" class="primary" [disabled]="guardando">{{ guardando ? 'Guardando…' : (seleccionado ? 'Guardar cambios' : 'Crear usuario y enviar instrucciones') }}</button>
     </form>
-  </div>
+  </section>
 
-  <p *ngIf="cargando">Cargando usuarios…</p>
-  <table *ngIf="!cargando">
-    <thead><tr><th>Nombre</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead>
-    <tbody>
-      <tr *ngFor="let usuario of usuarios">
-        <td>{{ usuario.nombre }}</td>
-        <td>{{ usuario.email }}</td>
-        <td>{{ usuario.roles.join(', ') }}</td>
-        <td>{{ usuario.activo ? 'Activo' : 'Deshabilitado' }}</td>
-        <td>
-          <button (click)="editar(usuario)">Editar</button>
-          <button *ngIf="usuario.activo" (click)="deshabilitar(usuario)">Deshabilitar</button>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-</section>
+  <section class="panel" *ngIf="pestana === 'administrar'">
+    <div class="panel-title"><div><p class="eyebrow">Directorio de acceso</p><h2>Buscar y administrar usuarios</h2><p>Se muestran hasta 20 usuarios por página.</p></div><button type="button" class="primary" (click)="nuevo()">Nuevo usuario</button></div>
+    <div class="filters"><label>Nombre o correo <input #buscar type="search" [value]="busqueda" (input)="actualizarBusqueda(buscar.value)" placeholder="Ej. analista@assaylab.com" /></label><label>Rol <select #rol [value]="rolFiltro" (change)="actualizarRol(rol.value)"><option value="">Todos los roles</option><option *ngFor="let item of roles" [value]="item">{{ etiquetaRol(item) }}</option></select></label></div>
+    <div class="summary"><strong>{{ usuariosFiltrados.length }}</strong><span>usuarios encontrados</span><span>Página {{ pagina }} de {{ totalPaginas }}</span></div>
+    <p *ngIf="cargando" class="empty">Cargando usuarios…</p>
+    <div class="table-wrap" *ngIf="!cargando && usuariosPagina.length"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions"><button type="button" class="link" (click)="editar(usuario)">Editar</button><button type="button" class="danger" *ngIf="usuario.activo" (click)="deshabilitar(usuario)">Retirar acceso</button></td></tr></tbody></table></div>
+    <p class="empty" *ngIf="!cargando && !usuariosPagina.length">No hay usuarios que coincidan con los filtros.</p>
+    <footer class="pagination"><span>Mostrando {{ usuariosPagina.length }} de {{ usuariosFiltrados.length }}</span><div><button type="button" class="secondary" [disabled]="pagina === 1" (click)="cambiarPagina(-1)">Anterior</button><button type="button" class="secondary" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(1)">Siguiente</button></div></footer>
+  </section>
+</main>

@@ -57,7 +57,7 @@ describe('InformesService', () => {
       snapshotSha256: 'huella-anterior', fechaHoraTomaMuestra: '', lugarTomaMuestra: '',
       responsableToma: '', muestraTomadaPor: '', periodoEnsayo: '', temperaturaRecepcion: '',
       condicionRecepcion: '', contenidoEncontrado: '', organolepticos: [{ parametro: 'Color', resultado: 'Blanco' }],
-      equivalencias: '', notas: '', notaDescargo: '', comentarios: '',
+      equivalencias: '', notas: '', notaDescargo: '', comentarios: '', tituloComplementario: '', anexos: [],
     }).subscribe();
     const guardar = http.expectOne('/api/v1/informes/inf-1/complementos');
     expect(guardar.request.method).toBe('PUT');
@@ -72,8 +72,10 @@ describe('InformesService', () => {
     const firma = http.expectOne('/api/v1/firmas');
     expect(firma.request.body instanceof FormData).toBeTrue(); firma.flush({ id: 'f-1' });
 
-    servicio.autorizar('inf-1', 'f-1').subscribe();
-    http.expectOne('/api/v1/informes/inf-1/autorizar').flush(null);
+    servicio.autorizar('inf-1', 'f-1', 's-1').subscribe();
+    const autorizar = http.expectOne('/api/v1/informes/inf-1/autorizar');
+    expect(autorizar.request.body).toEqual({ firmaId: 'f-1', selloId: 's-1' });
+    autorizar.flush(null);
     servicio.solicitarCorreccion('inf-1', 'Revisar unidad').subscribe();
     http.expectOne('/api/v1/informes/inf-1/solicitar-correccion').flush(null);
     servicio.anular('inf-1', 'Documento reemplazado').subscribe();

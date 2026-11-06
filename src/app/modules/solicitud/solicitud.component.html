@@ -15,9 +15,17 @@
   <p class="feedback success" *ngIf="aviso">{{ aviso }}</p>
   <p class="feedback error" *ngIf="error">{{ error }}</p>
 
+  <nav class="request-steps" aria-label="Pasos de la solicitud">
+    <button type="button" *ngFor="let paso of pasos" [class.active]="pasoActual === paso.numero"
+      [class.completed]="pasoActual > paso.numero" (click)="irAlPaso(paso.numero)">
+      <span>{{ pasoActual > paso.numero ? '✓' : paso.numero }}</span>
+      <strong>{{ paso.titulo }}</strong>
+    </button>
+  </nav>
+
   <form class="request-form" [formGroup]="formulario" (ngSubmit)="guardarBorrador()">
-    <section class="form-section" formGroupName="cliente">
-      <h2>1. Datos para facturación</h2>
+    <section class="form-section step-section" formGroupName="cliente" *ngIf="pasoActual === 1">
+      <div class="step-title-row"><h2>1. Datos para facturación</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre datos para facturación" data-help="Identifica a la persona o empresa responsable del pago y de la factura. Estos datos son comerciales y pueden ser distintos de los que aparecerán en el informe final.">ⓘ</button></div>
       <div class="form-grid">
         <label>RUC / cédula *
           <input formControlName="identificacion" inputmode="numeric" [readonly]="!!editando" aria-describedby="identificacion-ayuda">
@@ -29,14 +37,14 @@
         <label>Celular<input formControlName="celular"></label>
         <label class="wide">Dirección<input formControlName="direccion"></label>
       </div>
+      <div class="step-actions"><span></span><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: datos del informe →</button></div>
     </section>
 
-    <section class="form-section" formGroupName="datosInforme">
+    <section class="form-section step-section" formGroupName="datosInforme" *ngIf="pasoActual === 2">
       <div class="section-heading">
-        <h2>2. Datos independientes para el informe</h2>
+        <div class="step-title-row"><h2>2. Datos del cliente que aparecerán en el informe</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre datos del informe" data-help="Estos datos aparecerán en el certificado final. El correo del informe recibirá las notificaciones y el documento emitido. Pueden ser distintos de los datos de facturación.">ⓘ</button></div>
         <button type="button" class="link-btn" (click)="copiarFacturacionAlInforme()">Copiar desde facturación</button>
       </div>
-      <p class="muted">La copia es puntual; después puedes modificar este bloque sin cambiar la facturación.</p>
       <div class="form-grid">
         <label>Empresa / razón social<input formControlName="razonSocial"></label>
         <label>Destinatario<input formControlName="destinatario"></label>
@@ -45,19 +53,21 @@
         <label>Teléfono<input formControlName="telefono"></label>
         <label class="wide">Dirección<input formControlName="direccion"></label>
       </div>
+      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: servicio →</button></div>
     </section>
 
-    <section class="form-section">
-      <h2>3. Servicio y oferta</h2>
+    <section class="form-section step-section" *ngIf="pasoActual === 3">
+      <div class="step-title-row"><h2>3. Servicio y oferta</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre servicio y oferta" data-help="Describe el tipo general de ensayo solicitado. El número de oferta es opcional y solo se completa cuando ya existe una referencia comercial anterior.">ⓘ</button></div>
       <div class="form-grid">
-        <label>Tipo de servicio<input [formControl]="formulario.controls.tipoServicio" placeholder="Tipo de ensayo solicitado"></label>
-        <label>Número de oferta de servicios<input [formControl]="formulario.controls.numeroOfertaServicios" placeholder="Referencia de la oferta"></label>
+        <label>Tipo de servicio<input [formControl]="formulario.controls.tipoServicio" placeholder="Ej. Análisis físico-químico de alimentos"></label>
+        <label>Número de oferta de servicios (opcional)<input [formControl]="formulario.controls.numeroOfertaServicios" placeholder="Solo si ya existe una oferta"></label>
       </div>
+      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: muestras →</button></div>
     </section>
 
-    <section class="form-section">
+    <section class="form-section step-section" *ngIf="pasoActual === 4">
       <div class="section-heading">
-        <h2>4. Muestras</h2>
+        <div class="step-title-row"><h2>4. Muestras</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre muestras" data-help="Registra una ficha por cada muestra solicitada. Completa ahora lo declarado por el cliente; la recepción física y el período de ensayo se registran después.">ⓘ</button></div>
         <button type="button" class="secondary-btn compact" (click)="agregarMuestra()">+ Agregar muestra</button>
       </div>
       <div formArrayName="muestras" class="samples">
@@ -68,11 +78,11 @@
           </div>
           <div class="form-grid">
             <label>Nombre<input formControlName="nombre"></label>
-            <label>Matriz<input formControlName="matriz"></label>
+            <label><span class="label-title">Matriz <button type="button" class="field-info" aria-label="Ayuda sobre matriz" data-help="Tipo general de material al que pertenece la muestra, por ejemplo: alimentos, agua, cosmético o superficie.">?</button></span><input formControlName="matriz"></label>
             <label>Marca<input formControlName="marca"></label>
             <label>Lote<input formControlName="lote"></label>
             <label>Cantidad enviada<input formControlName="cantidad"></label>
-            <label>Conservación
+            <label><span class="label-title">Conservación <button type="button" class="field-info" aria-label="Ayuda sobre conservación" data-help="Condición en la que la muestra fue transportada o debe mantenerse: ambiente, refrigeración o congelación.">?</button></span>
               <select formControlName="conservacion">
                 <option value="">Sin especificar</option>
                 <option value="ambiente">Ambiente</option>
@@ -85,6 +95,52 @@
             <p class="field-error wide" *ngIf="muestra.hasError('fechasIncoherentes')">La elaboración no puede ser posterior al vencimiento.</p>
             <label class="wide">Observaciones<textarea formControlName="observaciones"></textarea></label>
           </div>
+
+          <section class="report-data">
+            <div class="subsection-heading">
+              <div><p class="eyebrow">Datos aportados por el cliente</p><div class="step-title-row compact-title"><h4>Identificación y procedencia de la muestra</h4><button type="button" class="info-trigger" aria-label="Ayuda sobre procedencia" data-help="Estos datos pueden registrarse al crear la solicitud si el cliente ya los conoce. Si todavía no constan, pueden quedar vacíos y completarse cuando la muestra llegue.">ⓘ</button></div></div>
+              <span>Disponibles antes de cotizar</span>
+            </div>
+            <p class="helper-note">Aquí no se ingresan resultados de laboratorio. Registra únicamente lo declarado por el cliente o lo indicado en la etiqueta.</p>
+            <div class="form-grid">
+              <label class="wide">Descripción de la muestra<input formControlName="descripcion" placeholder="Ej. Panela molida CANAPÉ"></label>
+              <label><span class="label-title">Fecha y hora de toma <button type="button" class="field-info" aria-label="Ayuda sobre fecha de toma" data-help="Momento en que la muestra fue recolectada. Déjalo vacío cuando el documento indique que no consta.">?</button></span><input type="datetime-local" formControlName="fechaHoraToma"></label>
+              <label><span class="label-title">Lugar de toma <button type="button" class="field-info" aria-label="Ayuda sobre lugar de toma" data-help="Sitio donde se recolectó la muestra. Escribe “No consta” cuando esa información no fue entregada.">?</button></span><input formControlName="lugarToma" placeholder="Escribe No consta si así fue reportado"></label>
+              <label><span class="label-title">Muestra tomada por <button type="button" class="field-info" aria-label="Ayuda sobre quién tomó la muestra" data-help="Persona o entidad que realizó físicamente la recolección. Escribe Cliente si el cliente la trajo; personal del laboratorio solo si este efectuó el muestreo. No es el analista que procesa la orden.">?</button></span><input formControlName="muestraTomadaPor"></label>
+              <label><span class="label-title">Tipo de envase <button type="button" class="field-info" aria-label="Ayuda sobre envase" data-help="Recipiente o empaque en el que llegó la muestra, por ejemplo funda plástica, frasco o botella.">?</button></span><input formControlName="tipoEnvase" placeholder="Ej. Funda plástica"></label>
+              <label><span class="label-title">Contenido declarado <button type="button" class="field-info" aria-label="Ayuda sobre contenido declarado" data-help="Cantidad que el cliente afirma haber enviado según su documentación o rotulado.">?</button></span><input formControlName="contenidoDeclarado" placeholder="Ej. 4 unidades de 100 g c/u"></label>
+            </div>
+          </section>
+
+          <details class="operational-trace">
+            <summary>
+              <span><strong>Recepción y ejecución del laboratorio</strong><small>Se completa después de aceptar la cotización, cuando la muestra ingresa y se ejecutan los ensayos.</small></span>
+              <span class="phase-badge">Etapa posterior</span>
+            </summary>
+            <p class="workflow-note"><strong>Solicitud normal:</strong> deja estos campos vacíos por ahora. <strong>Importación histórica:</strong> ábrelos y registra las fechas y observaciones del informe original.</p>
+            <div class="form-grid">
+              <label><span class="label-title">Fecha de recepción <button type="button" class="field-info" aria-label="Ayuda sobre recepción" data-help="Día en que el laboratorio recibió formalmente la muestra. Se registra al ingresar la muestra, no al preparar la solicitud comercial.">?</button></span><input type="date" formControlName="fechaRecepcion"></label>
+              <label><span class="label-title">Contenido encontrado <button type="button" class="field-info" aria-label="Ayuda sobre contenido encontrado" data-help="Cantidad que el laboratorio verificó físicamente al recibir la muestra.">?</button></span><input formControlName="contenidoEncontrado" placeholder="Ej. 4 unidades de 100 g c/u"></label>
+              <label class="wide"><span class="label-title">Condiciones ambientales de recepción <button type="button" class="field-info" aria-label="Ayuda sobre condiciones de recepción" data-help="Estado ambiental observado cuando ingresó la muestra. Se completa durante la recepción física.">?</button></span><input formControlName="condicionesRecepcion"></label>
+              <label><span class="label-title">Temperatura de recepción <button type="button" class="field-info" aria-label="Ayuda sobre temperatura" data-help="Temperatura o condición térmica registrada al recibir la muestra.">?</button></span><input formControlName="temperaturaRecepcion" placeholder="Ej. Ambiente"></label>
+              <label><span class="label-title">Inicio del período de ensayo <button type="button" class="field-info" aria-label="Ayuda sobre inicio de ensayo" data-help="Primera fecha en que el laboratorio comenzó las pruebas. La registra el laboratorio cuando inicia la orden de trabajo.">?</button></span><input type="date" formControlName="periodoEnsayoInicio"></label>
+              <label><span class="label-title">Fin del período de ensayo <button type="button" class="field-info" aria-label="Ayuda sobre fin de ensayo" data-help="Fecha en que finalizaron todos los ensayos. Solo se conoce al concluir el trabajo.">?</button></span><input type="date" formControlName="periodoEnsayoFin"></label>
+            </div>
+
+          <fieldset formGroupName="organolepticos" class="organoleptic-fieldset">
+            <legend><span class="label-title">Características organolépticas informadas <button type="button" class="field-info" aria-label="Ayuda sobre características organolépticas" data-help="Propiedades percibidas por los sentidos, como color, olor, sabor, textura, aspecto o estado. Registra únicamente las que fueron observadas o informadas.">?</button></span></legend>
+            <p class="helper-note">Selecciona solo las características que correspondan. Las demás pueden quedar como “No reportado”.</p>
+            <div class="organoleptic-grid">
+              <label *ngFor="let campo of camposOrganolepticos">{{ campo.etiqueta }}
+                <select [formControlName]="campo.clave">
+                  <option value="">No reportado</option>
+                  <option *ngFor="let opcion of opcionesOrganolepticas" [value]="opcion">{{ opcion }}</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+
+          </details>
 
           <fieldset formGroupName="informacionSanitariaNutricional">
             <legend><label class="check"><input type="checkbox" formControlName="aplica"> Información sanitaria, estabilidad o nutricional</label></legend>
@@ -116,15 +172,20 @@
           </fieldset>
         </article>
       </div>
+      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: análisis →</button></div>
     </section>
 
-    <section class="form-section">
-      <h2>5. Caso de estudio y análisis</h2>
+    <section class="form-section step-section" *ngIf="pasoActual === 5">
+      <div class="step-title-row"><h2>5. Análisis solicitados</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre análisis solicitados" data-help="Marca únicamente los análisis solicitados por el cliente. En esta etapa no se ingresan resultados, métodos ni valores de referencia; esos datos corresponden al trabajo posterior del analista.">ⓘ</button></div>
       <label>Caso de estudio
         <select [formControl]="formulario.controls.casoEstudioId" (change)="cambiarCaso()">
           <option value="">Seleccionar caso</option>
           <option *ngFor="let caso of casos" [value]="caso.id">{{ caso.codigo }} — {{ caso.nombre }}</option>
         </select>
+      </label>
+      <label class="analysis-search">Buscar análisis por código o nombre
+        <input type="search" placeholder="Ej. Humedad, sodio o SODIO" [(ngModel)]="busquedaAnalisis" [ngModelOptions]="{standalone: true}">
+        <small>{{ analisisFiltrados.length }} resultado(s) · {{ seleccionados.length }} seleccionado(s)</small>
       </label>
       <div class="analysis-groups" *ngIf="analisis.length; else sinAnalisis">
         <div class="analysis-group" *ngIf="analisisFisicoquimicos.length">
@@ -141,12 +202,14 @@
             <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
           </label>
         </div>
+        <p class="empty-filter" *ngIf="busquedaAnalisis && !analisisFiltrados.length">No hay análisis cuyo código o nombre coincida con “{{ busquedaAnalisis }}”.</p>
       </div>
       <ng-template #sinAnalisis><p class="muted">Selecciona un caso para consultar sus análisis disponibles.</p></ng-template>
+      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: entrega →</button></div>
     </section>
 
-    <section class="form-section" formGroupName="entrega">
-      <h2>6. Entrega del informe</h2>
+    <section class="form-section step-section" formGroupName="entrega" *ngIf="pasoActual === 6">
+      <div class="step-title-row"><h2>6. Entrega del informe</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre entrega del informe" data-help="En la solicitud solo se define la forma prevista de entrega. Los responsables y las fechas pueden quedar vacíos hasta que el informe realmente sea emitido y entregado.">ⓘ</button></div>
       <div class="form-grid">
         <label>Forma de entrega
           <select formControlName="formaInforme"><option value="">Sin especificar</option><option value="fisico">Físico</option><option value="digital">Digital</option><option value="fisicoYDigital">Físico y digital</option></select>
@@ -156,6 +219,7 @@
         <label>Fecha de envío<input type="date" formControlName="fechaEnvio"></label>
         <label>Fecha de recepción<input type="date" formControlName="fechaRecepcion"></label>
       </div>
+      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><span></span></div>
     </section>
 
     <section class="missing-panel" *ngIf="faltantes.length">

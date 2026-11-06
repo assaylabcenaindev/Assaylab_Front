@@ -8,6 +8,19 @@ import {
   InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
 } from '../../core/services/informes.service';
 
+type VistaInformes = 'pendientes' | 'credenciales' | 'finales';
+type InformeFinalVista = {
+  id: string;
+  codigo: string;
+  clienteNombre: string;
+  clienteEmail: string;
+  muestra: string;
+  fecha?: string;
+  origen: 'AssayLab' | 'Archivo histórico';
+  informe?: InformeBandeja;
+  historico?: InformeHistoricoResumen;
+};
+
 @Component({
   selector: 'app-informes',
   standalone: true,
@@ -24,6 +37,7 @@ export class InformesComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   vistaPdf?: SafeResourceUrl;
   nombrePdf = 'informe.pdf';
+  vista: VistaInformes = 'pendientes';
 
   informes: InformeBandeja[] = [];
   historicos: InformeHistoricoResumen[] = [];
@@ -45,7 +59,15 @@ export class InformesComponent implements OnInit, OnDestroy {
   transcripcionVerificada = false;
   motivoTranscripcion = '';
   firmaActiva?: FirmaUsuario;
+  selloActivo?: FirmaUsuario;
   archivoFirma?: File;
+  archivoSello?: File;
+  firmaImagenUrl?: string;
+  selloImagenUrl?: string;
+  filtroCodigoFinal = '';
+  filtroCorreoFinal = '';
+  paginaFinales = 1;
+  readonly tamanoPaginaFinales = 20;
   cargando = true;
   procesandoId?: string;
   panelAccion?: { informeId: string; tipo: 'correccion' | 'anulacion' };
@@ -57,11 +79,78 @@ export class InformesComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.cargar();
-    if (this.auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')) this.cargarClientesHistoricos();
-    if (this.auth.tienePermiso('INFORME_FIRMAR')) this.cargarFirma();
+    if (this.auth.tienePermiso('INFORME_FIRMAR')) {
+      this.cargarFirma();
+      this.cargarSello();
+    }
   }
 
-  ngOnDestroy(): void { this.liberarVistaPdf(); }
+  ngOnDestroy(): void {
+    this.liberarVistaPdf();
+    this.liberarImagenesInstitucionales();
+  }
+
+  get informesPendientes(): InformeBandeja[] {
+    return this.informes.filter((informe) => informe.estado !== 'Emitido' && informe.estado !== 'Anulado');
+  }
+
+  get finalesFiltrados(): InformeFinalVista[] {
+    const generados = this.informes
+      .filter((informe) => informe.estado === 'Emitido' || informe.estado === 'Anulado')
+      .map((informe): InformeFinalVista => ({
+        id: informe.informeId ?? informe.ordenTrabajoId,
+        codigo: informe.numeroOrden,
+        clienteNombre: informe.clienteNombre,
+        clienteEmail: informe.clienteEmail,
+        muestra: `${informe.cantidadAnalisis} análisis`,
+        fecha: informe.emitidoEn,
+        origen: 'AssayLab',
+        informe,
+      }));
+    const historicos = this.historicos.map((informe): InformeFinalVista => ({
+      id: informe.id,
+      codigo: informe.numeroOriginal,
+      clienteNombre: informe.clienteNombre,
+      clienteEmail: informe.clienteEmail,
+      muestra: informe.muestra,
+      fecha: informe.fechaEmisionOriginal,
+      origen: 'Archivo histórico',
+      historico: informe,
+    }));
+    const codigo = this.filtroCodigoFinal.trim().toLocaleLowerCase();
+    const correo = this.filtroCorreoFinal.trim().toLocaleLowerCase();
+    return [...generados, ...historicos]
+      .filter((informe) => (!codigo || informe.codigo.toLocaleLowerCase().includes(codigo))
+        && (!correo || informe.clienteEmail.toLocaleLowerCase().includes(correo)))
+      .sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
+  }
+
+  get finalesPagina(): InformeFinalVista[] {
+    const inicio = (this.paginaFinales - 1) * this.tamanoPaginaFinales;
+    return this.finalesFiltrados.slice(inicio, inicio + this.tamanoPaginaFinales);
+  }
+
+  get totalPaginasFinales(): number {
+    return Math.max(1, Math.ceil(this.finalesFiltrados.length / this.tamanoPaginaFinales));
+  }
+
+  cambiarVista(vista: VistaInformes): void {
+    this.vista = vista;
+    this.error = '';
+    this.errorHistoricos = '';
+  }
+
+  filtrarFinales(): void { this.paginaFinales = 1; }
+
+  limpiarFiltrosFinales(): void {
+    this.filtroCodigoFinal = '';
+    this.filtroCorreoFinal = '';
+    this.paginaFinales = 1;
+  }
+
+  cambiarPaginaFinales(pagina: number): void {
+    this.paginaFinales = Math.min(Math.max(1, pagina), this.totalPaginasFinales);
+  }
 
   @HostListener('document:keydown.escape')
   cerrarVistaPdf(): void {
@@ -251,6 +340,33 @@ export class InformesComponent implements OnInit, OnDestroy {
     });
   }
 
+  reconstruirProcesosHistoricos(): void {
+    if (this.guardandoHistorico || !this.auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')) return;
+    if (!confirm(
+      'Se creará un proceso histórico por cada informe importado. '
+      + 'Los registros quedarán identificados como reconstrucción documental y no representarán pagos nuevos. ¿Continuar?',
+    )) return;
+    this.guardandoHistorico = true;
+    this.errorHistoricos = '';
+    this.api.reconstruirProcesosHistoricos().subscribe({
+      next: (resultado) => {
+        this.guardandoHistorico = false;
+        const nuevos = resultado.reconstruidos.filter(x => !x.yaExistia).length;
+        const existentes = resultado.reconstruidos.filter(x => x.yaExistia).length;
+        this.aviso = `Procesos históricos: ${nuevos} reconstruidos y ${existentes} ya existentes.`;
+        this.errorHistoricos = resultado.errores.length
+          ? `${resultado.errores.length} informe(s) requieren revisión antes de reconstruirse.` : '';
+        this.cargar();
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.guardandoHistorico = false;
+        this.errorHistoricos = 'No se pudieron reconstruir los procesos históricos. Revisa que los resultados estén transcritos.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   prepararVistaPrevia(informe: InformeBandeja): void {
     if (this.procesandoId) return;
     this.procesandoId = informe.ordenTrabajoId;
@@ -284,6 +400,13 @@ export class InformesComponent implements OnInit, OnDestroy {
         this.complementos.snapshotSha256 = snapshotSha256;
         this.complementos.organolepticos = Array.isArray(datos.organolepticos)
           ? datos.organolepticos.map(x => ({ ...x })) : [];
+        this.complementos.anexos = Array.isArray(datos.anexos)
+          ? datos.anexos.map(anexo => ({
+            ...anexo,
+            subtitulo: anexo.subtitulo ?? '',
+            notas: anexo.notas ?? '',
+            datos: Array.isArray(anexo.datos) ? anexo.datos.map(dato => ({ ...dato, unidad: dato.unidad ?? '' })) : [],
+          })) : [];
         this.editandoInformeId = informe.informeId;
         this.procesandoId = undefined;
         this.cdr.markForCheck();
@@ -294,6 +417,14 @@ export class InformesComponent implements OnInit, OnDestroy {
 
   agregarOrganoleptico(): void { this.complementos.organolepticos.push({ parametro: '', resultado: '' }); }
   quitarOrganoleptico(indice: number): void { this.complementos.organolepticos.splice(indice, 1); }
+  agregarAnexo(): void {
+    this.complementos.anexos.push({ titulo: '', subtitulo: '', notas: '', datos: [{ etiqueta: '', valor: '', unidad: '' }] });
+  }
+  quitarAnexo(indice: number): void { this.complementos.anexos.splice(indice, 1); }
+  agregarDatoAnexo(indice: number): void {
+    this.complementos.anexos[indice].datos.push({ etiqueta: '', valor: '', unidad: '' });
+  }
+  quitarDatoAnexo(anexo: number, dato: number): void { this.complementos.anexos[anexo].datos.splice(dato, 1); }
 
   guardarComplementos(): void {
     const id = this.editandoInformeId;
@@ -311,7 +442,8 @@ export class InformesComponent implements OnInit, OnDestroy {
   private complementosVacios(): ComplementosInforme {
     return { snapshotSha256: '', fechaHoraTomaMuestra: '', lugarTomaMuestra: '', responsableToma: '',
       muestraTomadaPor: '', periodoEnsayo: '', temperaturaRecepcion: '', condicionRecepcion: '',
-      contenidoEncontrado: '', organolepticos: [], equivalencias: '', notas: '', notaDescargo: '', comentarios: '' };
+      contenidoEncontrado: '', organolepticos: [], equivalencias: '', notas: '', notaDescargo: '', comentarios: '',
+      tituloComplementario: '', anexos: [] };
   }
 
   enviarVistaPrevia(informe: InformeBandeja): void {
@@ -324,11 +456,11 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   autorizar(informe: InformeBandeja): void {
-    if (!informe.informeId || !this.firmaActiva || this.procesandoId) return;
+    if (!informe.informeId || !this.firmaActiva || !this.selloActivo || this.procesandoId) return;
     this.iniciar(informe.informeId);
-    this.api.autorizar(informe.informeId, this.firmaActiva.id).subscribe({
+    this.api.autorizar(informe.informeId, this.firmaActiva.id, this.selloActivo.id).subscribe({
       next: () => this.completar(`Informe ${informe.numeroOrden} autorizado para emisión.`),
-      error: () => this.fallar('No se pudo autorizar el informe con la firma activa.'),
+      error: () => this.fallar('No se pudo autorizar el informe con la firma y el sello activos.'),
     });
   }
 
@@ -387,10 +519,35 @@ export class InformesComponent implements OnInit, OnDestroy {
         this.archivoFirma = undefined;
         this.procesandoId = undefined;
         this.aviso = 'Firma institucional actualizada. La anterior quedó desactivada.';
-        this.cdr.markForCheck();
+        this.cargarFirmaImagen();
       },
       error: () => this.fallar('No se pudo guardar la firma. Usa una imagen PNG o JPEG de hasta 2 MB.'),
     });
+  }
+
+  seleccionarSello(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    this.archivoSello = input.files?.[0];
+  }
+
+  guardarSello(): void {
+    if (!this.archivoSello || this.procesandoId) return;
+    this.iniciar('sello');
+    this.api.registrarSello(this.archivoSello).subscribe({
+      next: (sello) => {
+        this.selloActivo = sello;
+        this.archivoSello = undefined;
+        this.procesandoId = undefined;
+        this.aviso = 'Sello institucional actualizado. El anterior quedó desactivado.';
+        this.cargarSelloImagen();
+      },
+      error: () => this.fallar('No se pudo guardar el sello. Usa una imagen PNG o JPEG de hasta 2 MB.'),
+    });
+  }
+
+  abrirInformeFinal(item: InformeFinalVista): void {
+    if (item.informe) this.descargar(item.informe);
+    else if (item.historico) this.descargarHistorico(item.historico);
   }
 
   etiquetaEstado(estado?: EstadoInforme): string {
@@ -402,9 +559,46 @@ export class InformesComponent implements OnInit, OnDestroy {
 
   private cargarFirma(): void {
     this.api.obtenerFirmaActiva().subscribe({
-      next: (firma) => { this.firmaActiva = firma; this.cdr.markForCheck(); },
-      error: () => { this.firmaActiva = undefined; this.cdr.markForCheck(); },
+      next: (firma) => { this.firmaActiva = firma; this.cargarFirmaImagen(); },
+      error: () => { this.firmaActiva = undefined; this.reemplazarImagenInstitucional('firma'); },
     });
+  }
+
+  private cargarSello(): void {
+    this.api.obtenerSelloActivo().subscribe({
+      next: (sello) => { this.selloActivo = sello; this.cargarSelloImagen(); },
+      error: () => { this.selloActivo = undefined; this.reemplazarImagenInstitucional('sello'); },
+    });
+  }
+
+  private cargarFirmaImagen(): void {
+    this.api.obtenerFirmaImagen().subscribe({
+      next: (imagen) => this.reemplazarImagenInstitucional('firma', imagen),
+      error: () => this.reemplazarImagenInstitucional('firma'),
+    });
+  }
+
+  private cargarSelloImagen(): void {
+    this.api.obtenerSelloImagen().subscribe({
+      next: (imagen) => this.reemplazarImagenInstitucional('sello', imagen),
+      error: () => this.reemplazarImagenInstitucional('sello'),
+    });
+  }
+
+  private reemplazarImagenInstitucional(tipo: 'firma' | 'sello', imagen?: Blob): void {
+    const anterior = tipo === 'firma' ? this.firmaImagenUrl : this.selloImagenUrl;
+    if (anterior) URL.revokeObjectURL(anterior);
+    const nueva = imagen ? URL.createObjectURL(imagen) : undefined;
+    if (tipo === 'firma') this.firmaImagenUrl = nueva;
+    else this.selloImagenUrl = nueva;
+    this.cdr.markForCheck();
+  }
+
+  private liberarImagenesInstitucionales(): void {
+    if (this.firmaImagenUrl) URL.revokeObjectURL(this.firmaImagenUrl);
+    if (this.selloImagenUrl) URL.revokeObjectURL(this.selloImagenUrl);
+    this.firmaImagenUrl = undefined;
+    this.selloImagenUrl = undefined;
   }
 
   private iniciar(id: string): void { this.procesandoId = id; this.error = ''; this.aviso = ''; }

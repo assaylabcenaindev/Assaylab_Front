@@ -7,54 +7,39 @@ import { AuthService } from '../../../core/services/auth.service';
 
 describe('CatalogoComponent', () => {
   let fixture: ComponentFixture<CatalogoComponent>; let componente: CatalogoComponent; let http: HttpTestingController;
-  let permisos = new Set(['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR']);
   beforeEach(() => {
-    permisos = new Set(['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR']);
-    TestBed.configureTestingModule({ imports: [CatalogoComponent], providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { tienePermiso: (permiso: string) => permisos.has(permiso) } }] });
+    TestBed.configureTestingModule({ imports: [CatalogoComponent], providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { tienePermiso: () => true } }] });
     fixture = TestBed.createComponent(CatalogoComponent); componente = fixture.componentInstance; http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
-  it('carga análisis y listas desde los contratos de catálogo', () => {
+  function cargar(): void {
     componente.cargar();
-    http.expectOne('/api/v1/catalogo/analisis').flush([{ id: 'a1', codigo: 'A-1', nombre: 'pH', tipo: 'Fisicoquimico', metodoNorma: 'N', unidad: 'u', referencia: 'r', tieneFormula: false, activo: true }]);
-    http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
-    expect(componente.analisis.length).toBe(1); expect(componente.cargando).toBeFalse();
+    http.expectOne('/api/v1/catalogo/analisis').flush([
+      { id: 'a1', codigo: 'A-1', nombre: 'pH', precioVigente: 10, activo: true },
+      { id: 'a2', codigo: 'B-2', nombre: 'Zinc', precioVigente: 35, activo: true }
+    ]);
+    http.expectOne('/api/v1/catalogo/listas-precio').flush([{ id: 'l1', nombre: 'Lista AssayLab', vigenteDesde: '2026-10-30', activa: true, cantidadPrecios: 2 }]);
+  }
+  it('carga la lista vigente con sus precios', () => { cargar(); expect(componente.analisis.length).toBe(2); expect(componente.listaActiva?.nombre).toBe('Lista AssayLab'); });
+  it('filtra por código, nombre y rango de precio', () => { cargar(); componente.filtroNombre = 'zinc'; componente.precioMinimo = 30; componente.precioMaximo = 40; expect(componente.analisisFiltrados.map(x => x.id)).toEqual(['a2']); });
+  it('la búsqueda principal encuentra coincidencias tanto en código como en descripción', () => {
+    componente.analisis = [
+      { id: 's1', codigo: 'Sodio', nombre: 'Sodio', precioVigente: 25, activo: true },
+      { id: 's2', codigo: 'ClSo-Vol', nombre: 'Cloruro de Sodio/Sodio por Volumetría', precioVigente: 15, activo: true },
+      { id: 'x1', codigo: 'ZnCuant', nombre: 'Zinc cuantitativo', precioVigente: 35, activo: true },
+    ];
+    componente.filtroCodigo = 'sodio';
+    expect(componente.analisisFiltrados.map(x => x.id)).toEqual(['s1', 's2']);
   });
-  it('abandona la vista de carga al completar las respuestas en modo zoneless', async () => {
-    fixture.detectChanges();
-    http.expectOne('/api/v1/catalogo/analisis').flush([{ id: 'a1', codigo: 'A-1', nombre: 'pH', tipo: 'Fisicoquimico', metodoNorma: 'N', unidad: 'u', referencia: 'r', tieneFormula: false, activo: true }]);
-    http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const contenido = fixture.nativeElement.textContent as string;
-    expect(contenido).not.toContain('Cargando catálogo');
-    expect(contenido).toContain('Nuevo análisis');
-    expect(contenido).toContain('pH');
+  it('pagina el catálogo sin saturar la vista', () => { componente.analisis = Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, codigo: `C-${i}`, nombre: `Análisis ${i}`, precioVigente: i + 1, activo: true })); expect(componente.analisisPagina.length).toBe(25); componente.irPagina(2); expect(componente.analisisPagina.length).toBe(5); });
+  it('crea un análisis sólo con código, descripción y precio sin IVA', () => {
+    componente.analisisForm.setValue({ codigo: 'ACIDEZ', descripcion: 'Acidez', valorUnitarioSinIva: 15 }); componente.guardarAnalisis();
+    const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico'); expect(solicitud.request.method).toBe('POST'); expect(solicitud.request.body).toEqual({ codigo: 'ACIDEZ', descripcion: 'Acidez', valorUnitarioSinIva: 15 }); solicitud.flush({ id: 'a3' });
+    http.expectOne('/api/v1/catalogo/analisis').flush([]); http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
   });
-  it('rechaza crear una lista con precios faltantes', () => {
-    componente.analisis = [{ id: 'a1', codigo: 'A-1', nombre: 'pH', tipo: 'Fisicoquimico', metodoNorma: 'N', unidad: 'u', referencia: 'r', tieneFormula: false, activo: true }];
-    componente.listaForm.setValue({ nombre: 'Lista', vigenteDesde: '2026-10-03' }); componente.precios['a1'] = 0; componente.guardarLista();
-    expect(componente.error).toContain('precio positivo'); http.expectNone('/api/v1/catalogo/listas-precio');
-  });
-  it('no exige precio a un análisis pendiente al crear una lista comercial', () => {
-    const base = { codigo: 'A-1', nombre: 'pH', tipo: 'Fisicoquimico' as const,
-      metodoNorma: 'N', unidad: 'u', referencia: 'r', tieneFormula: false };
-    componente.analisis = [{ ...base, id: 'a1', activo: true },
-      { ...base, id: 'a2', codigo: 'P-2', activo: false }];
-    componente.listaForm.setValue({ nombre: 'Lista', vigenteDesde: '2026-10-27' });
-    componente.precios['a1'] = 12;
-    componente.guardarLista();
-    const peticion = http.expectOne('/api/v1/catalogo/listas-precio');
-    expect(peticion.request.body.precios).toEqual([{ analisisId: 'a1', precio: 12 }]);
-    peticion.flush({ id: 'lista-1' });
-    http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
-  });
-  it('separa las capacidades de catálogo y precios por permiso', () => {
-    permisos = new Set(['CATALOGO_GESTIONAR']);
-    expect(componente.puedeGestionarCatalogo).toBeTrue();
-    expect(componente.puedeGestionarPrecios).toBeFalse();
-    componente.cargar();
-    http.expectOne('/api/v1/catalogo/analisis').flush([]);
-    http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
+  it('edita en un panel y exige confirmación antes de versionar', () => {
+    componente.abrirEdicion({ id: 'a1', codigo: 'A-1', nombre: 'pH', precioVigente: 10, activo: true }); componente.edicionForm.patchValue({ valorUnitarioSinIva: 12 }); componente.solicitarConfirmacionEdicion();
+    expect(componente.panelEdicionAbierto).toBeTrue(); expect(componente.confirmarEdicion).toBeTrue(); componente.guardarEdicion();
+    const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico/a1'); expect(solicitud.request.method).toBe('PUT'); solicitud.flush({ id: 'a1' }); http.expectOne('/api/v1/catalogo/analisis').flush([]); http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
   });
 });

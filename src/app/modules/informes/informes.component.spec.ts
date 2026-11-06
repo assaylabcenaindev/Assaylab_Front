@@ -9,6 +9,7 @@ describe('InformesComponent', () => {
   const historico: InformeHistoricoResumen = {
     id: 'historico-1', numeroOriginal: 'HIST-001', fechaEmisionOriginal: '2026-01-01',
     muestra: 'Muestra de prueba', clienteId: 'cliente-1', clienteNombre: 'Cliente de prueba',
+    clienteEmail: 'cliente@example.com',
     identificacionSimulada: true, datosVerificados: true, pdfSha256: 'abc',
   };
 
@@ -37,7 +38,12 @@ describe('InformesComponent', () => {
     }).compileComponents();
 
     const fixture = TestBed.createComponent(InformesComponent);
+    fixture.componentInstance.vista = 'finales';
     fixture.detectChanges();
+    const contenido = fixture.nativeElement.textContent as string;
+    expect(contenido).toContain('Todos los informes finales');
+    expect(contenido).not.toContain('Registrar cliente del informe');
+    expect(contenido).not.toContain('Importar PDF original');
     fixture.componentInstance.editarHistorico(historico);
     await fixture.whenStable();
     fixture.detectChanges();

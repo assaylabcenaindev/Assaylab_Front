@@ -41,6 +41,16 @@ export class SolicitudComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private cargaAnalisis = 0;
   private casoAnterior = '';
+  readonly camposOrganolepticos = [
+    { clave: 'color', etiqueta: 'Color' }, { clave: 'olor', etiqueta: 'Olor' },
+    { clave: 'sabor', etiqueta: 'Sabor' }, { clave: 'textura', etiqueta: 'Textura' },
+    { clave: 'aspecto', etiqueta: 'Aspecto' }, { clave: 'estado', etiqueta: 'Estado' },
+    { clave: 'apariencia', etiqueta: 'Apariencia' },
+  ];
+  readonly opcionesOrganolepticas = [
+    'Característico', 'Característica', 'Blanda', 'Homogéneo', 'Homogénea',
+    'Sólido', 'Semisólido', 'Líquido',
+  ];
 
   readonly formulario = this.fb.nonNullable.group({
     cliente: this.fb.nonNullable.group({
@@ -77,6 +87,7 @@ export class SolicitudComponent implements OnInit {
   analisis: AnalisisCatalogo[] = [];
   solicitudes: SolicitudRespuesta[] = [];
   filtro = '';
+  busquedaAnalisis = '';
   cargando = false;
   cargandoSolicitud = false;
   guardando = false;
@@ -84,13 +95,36 @@ export class SolicitudComponent implements OnInit {
   error = '';
   faltantes: string[] = [];
   editando?: SolicitudRespuesta;
+  pasoActual = 1;
+  readonly pasos = [
+    { numero: 1, titulo: 'Facturación', descripcion: 'Quién paga y recibe la factura.' },
+    { numero: 2, titulo: 'Datos del informe', descripcion: 'Quién aparecerá en el certificado final.' },
+    { numero: 3, titulo: 'Servicio', descripcion: 'Tipo de trabajo y referencia comercial.' },
+    { numero: 4, titulo: 'Muestras', descripcion: 'Identificación inicial y trazabilidad posterior.' },
+    { numero: 5, titulo: 'Análisis', descripcion: 'Pruebas solicitadas al laboratorio.' },
+    { numero: 6, titulo: 'Entrega', descripcion: 'Cómo se entregará el informe cuando esté terminado.' },
+  ];
 
   get muestras(): FormArray { return this.formulario.controls.muestras; }
   get seleccionados(): string[] { return this.formulario.controls.analisisIds.value; }
-  get analisisMicrobiologicos(): AnalisisCatalogo[] { return this.analisis.filter((x) => x.tipo.toUpperCase().includes('MICRO')); }
-  get analisisFisicoquimicos(): AnalisisCatalogo[] { return this.analisis.filter((x) => !x.tipo.toUpperCase().includes('MICRO')); }
+  get analisisFiltrados(): AnalisisCatalogo[] {
+    const termino = this.normalizarTexto(this.busquedaAnalisis);
+    if (!termino) return this.analisis;
+    return this.analisis.filter((x) =>
+      this.normalizarTexto(`${x.codigo} ${x.nombre}`).includes(termino));
+  }
+  get analisisMicrobiologicos(): AnalisisCatalogo[] { return this.analisisFiltrados.filter((x) => x.tipo.toUpperCase().includes('MICRO')); }
+  get analisisFisicoquimicos(): AnalisisCatalogo[] { return this.analisisFiltrados.filter((x) => !x.tipo.toUpperCase().includes('MICRO')); }
   get faltantesLegibles(): string[] { return this.faltantes.map((x) => this.etiquetaFaltante(x)); }
   get puedeEditar(): boolean { return this.auth.tienePermiso('SOLICITUD_EDITAR'); }
+
+  irAlPaso(paso: number): void {
+    this.pasoActual = Math.min(6, Math.max(1, paso));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  continuarPaso(): void { this.irAlPaso(this.pasoActual + 1); }
+  regresarPaso(): void { this.irAlPaso(this.pasoActual - 1); }
 
   ngOnInit(): void {
     this.api.casos().subscribe({
@@ -112,6 +146,24 @@ export class SolicitudComponent implements OnInit {
       fechaElaboracion: [valor?.fechaElaboracion ?? ''],
       fechaVencimiento: [valor?.fechaVencimiento ?? ''],
       conservacion: [valor?.conservacion ?? ''],
+      descripcion: [valor?.descripcion ?? ''],
+      fechaHoraToma: [valor?.fechaHoraToma ?? ''],
+      lugarToma: [valor?.lugarToma ?? ''],
+      muestraTomadaPor: [valor?.muestraTomadaPor ?? 'Cliente'],
+      fechaRecepcion: [valor?.fechaRecepcion ?? ''],
+      periodoEnsayoInicio: [valor?.periodoEnsayoInicio ?? ''],
+      periodoEnsayoFin: [valor?.periodoEnsayoFin ?? ''],
+      condicionesRecepcion: [valor?.condicionesRecepcion ?? ''],
+      temperaturaRecepcion: [valor?.temperaturaRecepcion ?? ''],
+      contenidoDeclarado: [valor?.contenidoDeclarado ?? ''],
+      contenidoEncontrado: [valor?.contenidoEncontrado ?? ''],
+      tipoEnvase: [valor?.tipoEnvase ?? ''],
+      organolepticos: this.fb.nonNullable.group({
+        color: [valor?.organolepticos?.color ?? ''], olor: [valor?.organolepticos?.olor ?? ''],
+        sabor: [valor?.organolepticos?.sabor ?? ''], textura: [valor?.organolepticos?.textura ?? ''],
+        aspecto: [valor?.organolepticos?.aspecto ?? ''], estado: [valor?.organolepticos?.estado ?? ''],
+        apariencia: [valor?.organolepticos?.apariencia ?? ''],
+      }),
       informacionSanitariaNutricional: this.fb.nonNullable.group({
         aplica: [valor?.informacionSanitariaNutricional?.aplica ?? false],
         tipoEmpaque: [valor?.informacionSanitariaNutricional?.tipoEmpaque ?? ''],
@@ -161,6 +213,7 @@ export class SolicitudComponent implements OnInit {
       return;
     }
     this.casoAnterior = nuevo;
+    this.busquedaAnalisis = '';
     this.formulario.controls.analisisIds.setValue([]);
     this.cargarAnalisis(nuevo);
   }
@@ -308,7 +361,14 @@ export class SolicitudComponent implements OnInit {
           fechaElaboracion: muestra.fechaElaboracion,
           fechaVencimiento: muestra.fechaVencimiento,
           conservacion: muestra.conservacion,
+          descripcion: muestra.descripcion, fechaHoraToma: muestra.fechaHoraToma, lugarToma: muestra.lugarToma,
+          muestraTomadaPor: muestra.muestraTomadaPor, fechaRecepcion: muestra.fechaRecepcion,
+          periodoEnsayoInicio: muestra.periodoEnsayoInicio, periodoEnsayoFin: muestra.periodoEnsayoFin,
+          condicionesRecepcion: muestra.condicionesRecepcion, temperaturaRecepcion: muestra.temperaturaRecepcion,
+          contenidoDeclarado: muestra.contenidoDeclarado, contenidoEncontrado: muestra.contenidoEncontrado,
+          tipoEnvase: muestra.tipoEnvase,
         }),
+        organolepticos: this.limpiarObjeto(muestra.organolepticos),
         informacionSanitariaNutricional: this.limpiarObjeto(muestra.informacionSanitariaNutricional),
         superficie: this.limpiarObjeto(muestra.superficie),
         validacionDesinfectante: this.limpiarObjeto(muestra.validacionDesinfectante),
@@ -322,6 +382,9 @@ export class SolicitudComponent implements OnInit {
   }
 
   private opcional(valor: string): string | undefined { return valor.trim() || undefined; }
+  private normalizarTexto(valor: string): string {
+    return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
+  }
   private agregarListado(solicitud: SolicitudRespuesta): void { this.solicitudes = [solicitud, ...this.solicitudes.filter((x) => x.id !== solicitud.id)]; }
 
   private etiquetaFaltante(clave: string): string {

@@ -42,6 +42,7 @@ export class CotizacionComponent implements OnInit {
   historial: CotizacionRespuesta[] = [];
   cotizacion?: CotizacionRespuesta;
   analisisNuevoId = '';
+  filtroAnalisis = '';
   motivoNuevaVersion = '';
   cargando = false;
   guardando = false;
@@ -60,6 +61,11 @@ export class CotizacionComponent implements OnInit {
   get catalogoDisponible(): AnalisisCatalogo[] {
     const usados = new Set(this.lineas.controls.map((control) => control.get('analisisId')?.value as string));
     return this.catalogo.filter((analisis) => !usados.has(analisis.id));
+  }
+  get catalogoFiltrado(): AnalisisCatalogo[] {
+    const texto = this.filtroAnalisis.trim().toLocaleLowerCase();
+    return this.catalogoDisponible.filter((analisis) =>
+      !texto || `${analisis.codigo} ${analisis.nombre}`.toLocaleLowerCase().includes(texto));
   }
   get esBorrador(): boolean { return this.cotizacion?.estado === 'borrador'; }
   get esEmitida(): boolean { return this.cotizacion?.estado === 'emitida'; }
@@ -92,6 +98,7 @@ export class CotizacionComponent implements OnInit {
     this.error = '';
     this.catalogo = [];
     this.analisisNuevoId = '';
+    this.filtroAnalisis = '';
     const solicitud = this.solicitudSeleccionada;
     if (!solicitud?.casoEstudioId) {
       this.cdr.markForCheck();
@@ -147,6 +154,7 @@ export class CotizacionComponent implements OnInit {
     this.historial = [];
     this.catalogo = [];
     this.analisisNuevoId = '';
+    this.filtroAnalisis = '';
     this.motivoNuevaVersion = '';
     this.claveEmision = undefined;
     this.claveNuevaVersion = undefined;

@@ -1,14 +1,14 @@
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
+import { FeedbackService } from '../services/feedback.service';
 
 export const ERROR_SILENCIOSO = new HttpContextToken<boolean>(() => false);
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
-  const messageService = inject(MessageService);
+  const feedback = inject(FeedbackService);
   const authService = inject(AuthService);
   const esSilencioso = req.context.get(ERROR_SILENCIOSO);
   const esOperacionDeAcceso = [
@@ -26,7 +26,6 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       let severity: 'error' | 'warn' | 'info' = 'error';
 
       if (error instanceof HttpErrorResponse) {
-        if (!esSilencioso) messageService.clear();
         switch (error.status) {
           case 0:
             summary = 'Sin conexión';
@@ -79,7 +78,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       if (summary && !esSilencioso) {
-        messageService.add({ severity, summary, detail, life: 6000 });
+        feedback.show({
+          kind: severity === 'warn' ? 'warning' : severity,
+          title: summary,
+          message: detail,
+        });
       }
       return throwError(() => error);
     })

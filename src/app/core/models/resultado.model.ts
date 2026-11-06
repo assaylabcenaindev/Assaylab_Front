@@ -1,6 +1,16 @@
 export type TipoCampoResultado = 'decimal' | 'entero' | 'texto';
 export type TipoCapturaResultado = 'formula' | 'directa';
 
+export interface PresentacionResultado {
+  origen: string;
+  operador?: string | null;
+  incertidumbre?: string | null;
+  simbolo?: string | null;
+  observacion?: string | null;
+  metodo?: string | null;
+  referencia?: string | null;
+}
+
 export interface CampoResultado {
   clave: string;
   etiqueta: string;
@@ -40,6 +50,7 @@ export interface FormularioResultado {
   resultadoCalculado?: { valor: string; unidad: string } | null;
   editadoPor?: { id: string; nombre: string } | null;
   editadoEn?: string | null;
+  presentacion?: PresentacionResultado;
   correcciones: CorreccionResultado[];
 }
 

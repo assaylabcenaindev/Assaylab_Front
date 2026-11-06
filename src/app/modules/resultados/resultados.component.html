@@ -50,6 +50,54 @@
         <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
       </div>
 
+      <section class="report-presentation">
+        <div class="section-heading">
+          <div>
+            <h3>Presentación en el informe</h3>
+            <p>Estos datos quedan congelados con el resultado y no cambian si después se actualiza el catálogo.</p>
+          </div>
+          <span class="origin">{{ estadoLegible(presentacion.origen) }}</span>
+        </div>
+        <div class="fields-grid compact">
+          <label>
+            <span>Operador</span>
+            <select name="operador" [(ngModel)]="presentacion.operador" [disabled]="resultadoCompletado && !modoCorreccion">
+              <option value="">Valor exacto</option>
+              <option value="<">Menor que (&lt;)</option>
+              <option value=">">Mayor que (&gt;)</option>
+              <option value="≤">Menor o igual (≤)</option>
+              <option value="≥">Mayor o igual (≥)</option>
+            </select>
+          </label>
+          <label>
+            <span>Incertidumbre</span>
+            <input name="incertidumbre" maxlength="100" [(ngModel)]="presentacion.incertidumbre"
+              [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. ± 0.02" />
+          </label>
+          <label>
+            <span>Símbolo o marca</span>
+            <input name="simbolo" maxlength="50" [(ngModel)]="presentacion.simbolo"
+              [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. *" />
+          </label>
+          <label>
+            <span>Método aplicado</span>
+            <input name="metodo" maxlength="250" [(ngModel)]="presentacion.metodo"
+              [disabled]="resultadoCompletado && !modoCorreccion" />
+          </label>
+          <label class="wide">
+            <span>Valor o norma de referencia</span>
+            <input name="referencia" maxlength="500" [(ngModel)]="presentacion.referencia"
+              [disabled]="resultadoCompletado && !modoCorreccion" />
+          </label>
+          <label class="wide">
+            <span>Observación del resultado</span>
+            <textarea name="observacion" rows="2" maxlength="1000" [(ngModel)]="presentacion.observacion"
+              [disabled]="resultadoCompletado && !modoCorreccion"
+              placeholder="Solo cuando sea necesario aclarar el resultado"></textarea>
+          </label>
+        </div>
+      </section>
+
       <p class="last-edit" *ngIf="f.editadoPor">
         Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | date: 'medium' }}
       </p>

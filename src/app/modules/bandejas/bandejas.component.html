@@ -13,13 +13,13 @@
 
   <nav class="tabs" aria-label="Bandejas de órdenes">
     <button type="button" [class.active]="vista === 'general'" (click)="cambiarVista('general')">
-      Disponibles <span>{{ general.length }}</span>
+      Disponibles para tomar <span>{{ general.length }}</span>
     </button>
     <button type="button" [class.active]="vista === 'editables'" (click)="cambiarVista('editables')">
-      En mi bandeja <span>{{ editables.length }}</span>
+      Mis análisis <span>{{ editables.length }}</span>
     </button>
     <button type="button" [class.active]="vista === 'completadas'" (click)="cambiarVista('completadas')">
-      Completadas <span>{{ completadas.length }}</span>
+      Finalizadas <span>{{ completadas.length }}</span>
     </button>
   </nav>
 

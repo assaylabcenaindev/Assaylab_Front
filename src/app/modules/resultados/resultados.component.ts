@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormularioResultado } from '../../core/models/resultado.model';
+import { FormularioResultado, PresentacionResultado } from '../../core/models/resultado.model';
 import { ResultadosService } from '../../core/services/resultados.service';
 
 @Component({
@@ -21,6 +21,7 @@ export class ResultadosComponent implements OnInit {
   otAnalisisId = '';
   formulario?: FormularioResultado;
   valores: Record<string, string> = {};
+  presentacion: PresentacionResultado = { origen: 'Manual' };
   etag = '';
   cargando = true;
   guardando = false;
@@ -78,7 +79,13 @@ export class ResultadosComponent implements OnInit {
     this.aviso = '';
     this.conflicto = false;
     this.api
-      .guardar(this.formulario.resultadoId, this.valores, this.etag, this.formulario.formula?.id)
+      .guardar(
+        this.formulario.resultadoId,
+        this.valores,
+        this.etag,
+        this.formulario.formula?.id,
+        this.presentacion,
+      )
       .subscribe({
         next: ({ formulario, etag }) => {
           this.actualizar(formulario, etag);
@@ -129,6 +136,7 @@ export class ResultadosComponent implements OnInit {
       this.motivoCorreccion.trim(),
       this.valores,
       this.etag,
+      this.presentacion,
     ).subscribe({
       next: ({ formulario, etag }) => {
         this.actualizar(formulario, etag);
@@ -161,6 +169,12 @@ export class ResultadosComponent implements OnInit {
     this.valores = Object.fromEntries(
       formulario.campos.map((campo) => [campo.clave, campo.valor ?? '']),
     );
+    this.presentacion = {
+      ...(formulario.presentacion ?? {
+        origen: formulario.tipoCaptura === 'formula' ? 'Formula' : 'Manual',
+        metodo: formulario.analisis.metodoNorma,
+      }),
+    };
     this.cargando = false;
     this.conflicto = false;
     this.cdr.markForCheck();

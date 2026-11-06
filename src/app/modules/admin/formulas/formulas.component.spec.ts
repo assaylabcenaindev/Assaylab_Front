@@ -17,10 +17,16 @@ describe('FormulasComponent', () => {
       { nombre: 'masa', etiqueta: 'Masa', unidad: 'g', tipo: 'decimal' },
       { nombre: 'volumen', etiqueta: 'Volumen', unidad: 'mL', tipo: 'decimal' },
     ],
+    constantes: [],
+    calculosDerivados: [],
+    dependencias: [],
+    casosPrueba: [],
   };
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<FormulasService>('FormulasService', ['listar', 'crear', 'probar', 'activar']);
+    api = jasmine.createSpyObj<FormulasService>('FormulasService', [
+      'listar', 'crear', 'probar', 'validar', 'aprobar', 'activar', 'retirar',
+    ]);
     api.listar.and.returnValue(of([version]));
     TestBed.configureTestingModule({
       imports: [FormulasComponent],
@@ -78,5 +84,195 @@ describe('FormulasComponent', () => {
     expect(componente.formulario.controls.expresion.value).toBe('masa / volumen');
     expect(componente.variables.getRawValue()).toEqual(version.variables);
     expect(componente.aviso).toContain('versión nueva');
+  });
+
+  it('limpia la comprobación anterior al cambiar de pestaña', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    componente.prepararPrueba(version);
+
+    componente.cambiarPestana('crear');
+
+    expect(componente.versionPrueba).toBeUndefined();
+    expect(componente.resultadoPrueba).toBe('');
+    expect(componente.editorAbierto).toBeFalse();
+  });
+
+  it('filtra fórmulas configuradas por código o nombre y limita la lista a 20', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    componente.analisis = Array.from({ length: 25 }, (_, indice) => ({
+      id: `analisis-${indice}`,
+      codigo: `COD-${indice}`,
+      nombre: indice === 24 ? 'Porcentaje de cenizas' : `Análisis ${indice}`,
+      unidad: '%',
+      tieneFormula: true,
+      activo: true,
+    }));
+    componente.todasVersiones = componente.analisis.map((item, indice) => ({
+      ...version,
+      id: `formula-${indice}`,
+      analisisId: item.id,
+    }));
+
+    expect(componente.analisisConFormulaFiltrados().length).toBe(20);
+    componente.filtroEdicion = 'cenizas';
+    expect(componente.analisisConFormulaFiltrados().map((item) => item.codigo)).toEqual(['COD-24']);
+  });
+
+  it('inserta un campo calculado exactamente en la selección del editor', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    componente.agregarCalculoDerivado();
+    const control = componente.calculosDerivados.at(0).get('expresion')!;
+    const editor = document.createElement('textarea');
+    document.body.appendChild(editor);
+    editor.value = 'humedad + fibra';
+    editor.focus();
+    componente.registrarCursor(editor);
+    editor.setSelectionRange(10, 15);
+    control.setValue(editor.value);
+
+    componente.agregarTokenCalculo(0, 'cenizas', editor);
+
+    expect(control.value).toBe('humedad + cenizas');
+    editor.remove();
+  });
+
+  it('reemplaza un operador en el cursor sin duplicar espacios', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const editor = document.createElement('textarea');
+    document.body.appendChild(editor);
+    editor.value = 'humedad + cenizas';
+    editor.focus();
+    componente.registrarCursor(editor);
+    editor.setSelectionRange(8, 9);
+    componente.formulario.controls.expresion.setValue(editor.value);
+
+    componente.agregarToken('*', editor);
+
+    expect(componente.formulario.controls.expresion.value).toBe('humedad * cenizas');
+    editor.remove();
+  });
+
+  it('agrega al final cuando el usuario no ubicó el cursor en la expresión', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const editor = document.createElement('textarea');
+    editor.value = 'humedad';
+    editor.setSelectionRange(0, 0);
+    componente.formulario.controls.expresion.setValue(editor.value);
+
+    componente.agregarToken('+', editor);
+
+    expect(componente.formulario.controls.expresion.value).toBe('humedad +');
+  });
+
+  it('borra el operador inmediatamente anterior al cursor', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const editor = document.createElement('textarea');
+    document.body.appendChild(editor);
+    editor.value = 'pesoCaja / / pesoMuestra';
+    componente.formulario.controls.expresion.setValue(editor.value);
+    editor.focus();
+    componente.registrarCursor(editor);
+    const cursor = editor.value.lastIndexOf('/') + 1;
+    editor.setSelectionRange(cursor, cursor);
+
+    componente.borrarTokenEnCursor(editor);
+
+    expect(componente.formulario.controls.expresion.value).toBe('pesoCaja / pesoMuestra');
+    editor.remove();
+  });
+
+  it('borra al final cuando el usuario no ubicó el cursor', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const editor = document.createElement('textarea');
+    editor.value = 'pesoCaja + pesoMuestra';
+    editor.setSelectionRange(0, 0);
+    componente.formulario.controls.expresion.setValue(editor.value);
+
+    componente.borrarTokenEnCursor(editor);
+
+    expect(componente.formulario.controls.expresion.value).toBe('pesoCaja +');
+  });
+
+  it('mantiene y ejecuta el botón de campo durante la secuencia física del clic', async () => {
+    const fixture = TestBed.createComponent(FormulasComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/catalogo/analisis').flush([]);
+    const componente = fixture.componentInstance;
+    componente.editorAbierto = true;
+    componente.pasoEditor = 4;
+    componente.variables.at(0).patchValue({
+      nombre: 'pesoCaja',
+      etiqueta: 'Peso de caja',
+      unidad: 'g',
+      tipo: 'decimal',
+    });
+    componente.agregarCalculoDerivado();
+    fixture.detectChanges();
+    const tarjeta = fixture.nativeElement.querySelector('.calculo-derivado') as HTMLElement;
+    const editor = tarjeta.querySelector('textarea') as HTMLTextAreaElement;
+    const botonCampo = [...tarjeta.querySelectorAll('button')]
+      .find((boton: Element) => boton.textContent?.trim() === 'Peso de caja') as HTMLButtonElement;
+
+    editor.focus();
+    editor.setSelectionRange(0, 0);
+    botonCampo.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(botonCampo.isConnected).toBeTrue();
+    botonCampo.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+    botonCampo.click();
+
+    expect(componente.calculosDerivados.at(0).get('expresion')?.value).toBe('pesoCaja');
+  });
+
+  it('muestra y ejecuta borrar y limpiar en cada variable calculada', () => {
+    const fixture = TestBed.createComponent(FormulasComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/catalogo/analisis').flush([]);
+    const componente = fixture.componentInstance;
+    componente.editorAbierto = true;
+    componente.pasoEditor = 4;
+    componente.agregarCalculoDerivado();
+    const control = componente.calculosDerivados.at(0).get('expresion')!;
+    control.setValue('humedad + cenizas');
+    fixture.detectChanges();
+    const tarjeta = fixture.nativeElement.querySelector('.calculo-derivado') as HTMLElement;
+    const editor = tarjeta.querySelector('textarea') as HTMLTextAreaElement;
+    const borrar = tarjeta.querySelector(
+      'button[aria-label="Borrar elemento anterior"]',
+    ) as HTMLButtonElement;
+    const limpiar = [...tarjeta.querySelectorAll('button')].find(
+      (boton) => boton.textContent?.trim() === 'Limpiar',
+    ) as HTMLButtonElement;
+
+    editor.focus();
+    editor.setSelectionRange(editor.value.length, editor.value.length);
+    borrar.click();
+    expect(control.value).toBe('humedad +');
+
+    limpiar.click();
+    expect(control.value).toBe('');
+  });
+
+  it('muestra un cursor nativo y bloquea la edición manual de la expresión', () => {
+    const fixture = TestBed.createComponent(FormulasComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/v1/catalogo/analisis').flush([]);
+    fixture.componentInstance.editorAbierto = true;
+    fixture.componentInstance.pasoEditor = 4;
+    fixture.detectChanges();
+    const editor = fixture.nativeElement.querySelector(
+      'textarea[formControlName="expresion"]',
+    ) as HTMLTextAreaElement;
+    const intento = new InputEvent('beforeinput', {
+      bubbles: true,
+      cancelable: true,
+      data: 'texto manual',
+      inputType: 'insertText',
+    });
+
+    expect(editor.readOnly).toBeFalse();
+    expect(editor.getAttribute('aria-readonly')).toBe('true');
+    expect(editor.dispatchEvent(intento)).toBeFalse();
+    expect(editor.value).toBe('');
   });
 });

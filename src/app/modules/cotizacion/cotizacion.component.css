@@ -53,6 +53,10 @@ h2 { margin-bottom: 6px; font-size: 20px; }
 h3 { margin-bottom: 10px; font-size: 14px; }
 .page-header p { margin-bottom: 0; color: var(--muted); }
 
+.workflow-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--soft); }
+.workflow-tabs a { flex: 1 1 230px; padding: 11px 14px; border-radius: 8px; color: var(--primary-dark); font-weight: 800; text-align: center; text-decoration: none; }
+.workflow-tabs a.active { color: #fff; background: var(--primary); }
+
 .prototype-badge,
 .server-badge {
   border-radius: 999px;

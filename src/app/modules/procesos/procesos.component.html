@@ -2,10 +2,15 @@
   <header>
     <div>
       <p class="eyebrow">Seguimiento comercial</p>
-      <h1>Procesos</h1>
-      <p>Consulta el estado de cada solicitud y continúa sus acciones comerciales.</p>
+      <h1>Cotizaciones en seguimiento</h1>
+      <p>Consulta las cotizaciones que esperan respuesta o pago y continúa sus acciones comerciales.</p>
     </div>
   </header>
+
+  <nav class="workflow-tabs" aria-label="Secciones de cotización">
+    <a href="/cotizacion">Generar cotización</a>
+    <a href="/cotizacion/seguimiento" class="active">En espera de respuesta o pago</a>
+  </nav>
 
   <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar(1)">
     <label>Cliente<input formControlName="nombre" placeholder="Nombre o razón social" /></label>
@@ -40,13 +45,13 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="vacio">{{ cargando ? 'Consultando procesos…' : 'No se encontraron procesos con esos filtros.' }}</td></tr>
+          <tr><td colspan="6" class="vacio">{{ cargando ? 'Consultando cotizaciones…' : 'No se encontraron cotizaciones con esos filtros.' }}</td></tr>
         }
       </tbody>
     </table>
   </div>
 
-  <footer class="paginacion"><span>{{ total }} procesos</span><div><button class="secundario" [disabled]="!hayAnterior" (click)="buscar(page - 1)">Anterior</button><span>Página {{ page }}</span><button class="secundario" [disabled]="!haySiguiente" (click)="buscar(page + 1)">Siguiente</button></div></footer>
+  <footer class="paginacion"><span>{{ total }} cotizaciones</span><div><button class="secundario" [disabled]="!hayAnterior" (click)="buscar(page - 1)">Anterior</button><span>Página {{ page }}</span><button class="secundario" [disabled]="!haySiguiente" (click)="buscar(page + 1)">Siguiente</button></div></footer>
 
   @if (seleccionado) {
     <div class="dialogo-fondo" role="dialog" aria-modal="true" aria-labelledby="titulo-version">

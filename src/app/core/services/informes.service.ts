@@ -14,6 +14,8 @@ export interface InformeBandeja {
   ordenTrabajoId: string;
   informeId?: string;
   numeroOrden: string;
+  clienteNombre: string;
+  clienteEmail: string;
   enviadaAInformeEn?: string;
   cantidadAnalisis: number;
   numeroVersion?: number;
@@ -33,6 +35,7 @@ export interface InformeHistoricoResumen {
   muestra: string;
   clienteId: string;
   clienteNombre: string;
+  clienteEmail: string;
   identificacionSimulada: boolean;
   datosVerificados: boolean;
   pdfSha256: string;
@@ -73,6 +76,25 @@ export interface ClienteHistoricoCreado {
 
 export interface ClienteHistoricoOpcion { id: string; razonSocial: string; }
 
+export interface ReconstruccionHistoricaResultado {
+  informeHistoricoId: string;
+  numeroOriginal: string;
+  solicitudId: string;
+  ordenTrabajoId: string;
+  informeResultadosId?: string;
+  analisisReconstruidos: number;
+  analisisCatalogo: number;
+  analisisHistoricosCreados: number;
+  yaExistia: boolean;
+  estado: string;
+}
+
+export interface ReconstruccionHistoricaLote {
+  total: number;
+  reconstruidos: ReconstruccionHistoricaResultado[];
+  errores: { informeHistoricoId: string; error: string }[];
+}
+
 export interface InformeRespuesta {
   id: string;
   ordenTrabajoId: string;
@@ -103,6 +125,13 @@ export interface ComplementosInforme {
   notas: string;
   notaDescargo: string;
   comentarios: string;
+  tituloComplementario: string;
+  anexos: {
+    titulo: string;
+    subtitulo: string;
+    notas: string;
+    datos: { etiqueta: string; valor: string; unidad: string }[];
+  }[];
 }
 
 export interface DatosInformeEditable {
@@ -168,6 +197,10 @@ export class InformesService {
     return this.http.post<{ id: string; pdfSha256: string }>('/api/v1/informes-historicos', formulario);
   }
 
+  reconstruirProcesosHistoricos(): Observable<ReconstruccionHistoricaLote> {
+    return this.http.post<ReconstruccionHistoricaLote>('/api/v1/informes-historicos/reconstruir-procesos', {});
+  }
+
   crearVistaPrevia(ordenTrabajoId: string): Observable<InformeRespuesta> {
     return this.http.post<InformeRespuesta>(
       `/api/v1/ot/${encodeURIComponent(ordenTrabajoId)}/informes/vista-previa`, {},
@@ -214,9 +247,35 @@ export class InformesService {
     return this.http.post<FirmaUsuario>('/api/v1/firmas', formulario);
   }
 
-  autorizar(informeId: string, firmaId?: string): Observable<void> {
+  obtenerFirmaImagen(): Observable<Blob> {
+    return this.http.get('/api/v1/firmas/activa/imagen', {
+      responseType: 'blob', context: new HttpContext().set(ERROR_SILENCIOSO, true),
+    });
+  }
+
+  obtenerSelloActivo(): Observable<FirmaUsuario> {
+    return this.http.get<FirmaUsuario>('/api/v1/sellos/activo', {
+      context: new HttpContext().set(ERROR_SILENCIOSO, true),
+    });
+  }
+
+  obtenerSelloImagen(): Observable<Blob> {
+    return this.http.get('/api/v1/sellos/activo/imagen', {
+      responseType: 'blob', context: new HttpContext().set(ERROR_SILENCIOSO, true),
+    });
+  }
+
+  registrarSello(archivo: File): Observable<FirmaUsuario> {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo);
+    return this.http.post<FirmaUsuario>('/api/v1/sellos', formulario);
+  }
+
+  autorizar(informeId: string, firmaId?: string, selloId?: string): Observable<void> {
     return this.http.post<void>(
-      `/api/v1/informes/${encodeURIComponent(informeId)}/autorizar`, { firmaId: firmaId || null },
+      `/api/v1/informes/${encodeURIComponent(informeId)}/autorizar`, {
+        firmaId: firmaId || null, selloId: selloId || null,
+      },
     );
   }
 

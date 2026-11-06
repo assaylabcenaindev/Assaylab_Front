@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { FeedbackService } from '../../../core/services/feedback.service';
 import {
   CrearUsuarioRequest,
   EditarUsuarioRequest,
@@ -9,17 +10,25 @@ import {
 } from '../../../core/models/auth.model';
 
 const ROLES = ['ADMIN', 'SECRETARIA', 'ANALISTA', 'DIRECCION_TECNICA', 'AUDITOR', 'CLIENTE'];
-@Component({ selector: 'app-usuarios', standalone: true, imports: [CommonModule, ReactiveFormsModule], templateUrl: './usuarios.component.html', styleUrl: './usuarios.component.css' })
+@Component({ selector: 'app-usuarios', standalone: true, imports: [CommonModule, ReactiveFormsModule], templateUrl: './usuarios.component.html', styleUrls: ['./usuarios.component.css', './usuarios.feedback.css'] })
 export class UsuariosComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly feedback = inject(FeedbackService);
 
   readonly roles = ROLES;
   usuarios: UsuarioAdministrable[] = [];
   cargando = true;
   error = '';
+  aviso = '';
+  guardando = false;
   seleccionado: UsuarioAdministrable | null = null;
+  pestana: 'crear' | 'administrar' = 'administrar';
+  busqueda = '';
+  rolFiltro = '';
+  pagina = 1;
+  readonly porPagina = 20;
   readonly formulario = this.fb.nonNullable.group({
     nombre: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
@@ -65,26 +74,61 @@ export class UsuariosComponent implements OnInit {
       activo: usuario.activo,
     });
     this.formulario.controls.claveInicial.disable();
+    this.pestana = 'crear';
+    this.aviso = '';
+    queueMicrotask(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   }
 
   nuevo(): void {
     this.seleccionado = null;
     this.formulario.controls.claveInicial.enable();
     this.formulario.reset({ nombre: '', email: '', roles: [], claveInicial: '', activo: true });
+    this.pestana = 'crear';
+    this.aviso = '';
   }
+
+  administrar(): void { this.pestana = 'administrar'; this.seleccionado = null; this.pagina = 1; }
+
+  actualizarBusqueda(valor: string): void { this.busqueda = valor; this.pagina = 1; }
+  actualizarRol(valor: string): void { this.rolFiltro = valor; this.pagina = 1; }
+
+  get usuariosFiltrados(): UsuarioAdministrable[] {
+    const termino = this.busqueda.trim().toLocaleLowerCase();
+    return this.usuarios.filter((usuario) =>
+      (!termino || usuario.nombre.toLocaleLowerCase().includes(termino) || usuario.email.toLocaleLowerCase().includes(termino)) &&
+      (!this.rolFiltro || usuario.roles.includes(this.rolFiltro)));
+  }
+
+  get usuariosPagina(): UsuarioAdministrable[] {
+    const inicio = (this.pagina - 1) * this.porPagina;
+    return this.usuariosFiltrados.slice(inicio, inicio + this.porPagina);
+  }
+
+  get totalPaginas(): number { return Math.max(1, Math.ceil(this.usuariosFiltrados.length / this.porPagina)); }
+  cambiarPagina(delta: number): void { this.pagina = Math.min(this.totalPaginas, Math.max(1, this.pagina + delta)); }
+  etiquetaRol(rol: string): string { return rol.replaceAll('_', ' '); }
 
   alternarRol(rol: string, marcado: boolean): void {
     const actuales = this.formulario.controls.roles.value;
     this.formulario.controls.roles.setValue(
       marcado ? [...actuales, rol] : actuales.filter((actual) => actual !== rol),
     );
+    this.formulario.controls.roles.markAsTouched();
+    this.formulario.controls.roles.updateValueAndValidity();
   }
 
   guardar(): void {
-    if (this.formulario.invalid) {
+    this.error = '';
+    this.aviso = '';
+    if (this.formulario.invalid || this.formulario.controls.roles.value.length === 0) {
       this.formulario.markAllAsTouched();
+      this.error = this.mensajeValidacion();
+      this.feedback.error(this.error, 'No se puede crear la cuenta');
+      this.cdr.markForCheck();
       return;
     }
+    if (this.guardando) return;
+    this.guardando = true;
 
     const valor = this.formulario.getRawValue();
     const solicitud = this.seleccionado
@@ -102,17 +146,48 @@ export class UsuariosComponent implements OnInit {
 
     solicitud.subscribe({
       next: () => {
-        this.nuevo();
+        this.guardando = false;
+        this.aviso = this.seleccionado
+          ? 'Usuario actualizado. Los cambios aplican desde ahora; el historial se conserva.'
+          : 'Usuario creado. Se enviaron instrucciones seguras al correo registrado.';
+        this.feedback.success(this.aviso, this.seleccionado ? 'Usuario actualizado' : 'Usuario creado');
+        this.seleccionado = null;
+        this.formulario.controls.claveInicial.enable();
+        this.formulario.reset({ nombre: '', email: '', roles: [], claveInicial: '', activo: true });
+        this.pestana = 'administrar';
         this.cargar();
       },
-      error: () => { this.error = 'No se pudo guardar el usuario.'; this.cdr.markForCheck(); },
+      error: (respuesta) => {
+        this.guardando = false;
+        this.error = this.mensajeErrorServidor(respuesta);
+        this.feedback.error(this.error, 'No se pudo guardar el usuario');
+        this.cdr.markForCheck();
+      },
     });
   }
 
+  private mensajeValidacion(): string {
+    if (this.formulario.controls.nombre.invalid) return 'Escribe el nombre completo de la persona.';
+    if (this.formulario.controls.email.invalid) return 'Escribe un correo electrónico válido.';
+    if (!this.seleccionado && this.formulario.controls.claveInicial.invalid) {
+      return 'La clave temporal debe tener al menos 12 caracteres, mayúscula, minúscula, número y símbolo.';
+    }
+    if (this.formulario.controls.roles.value.length === 0) return 'Selecciona al menos un rol.';
+    return 'Revisa los datos marcados antes de continuar.';
+  }
+
+  private mensajeErrorServidor(respuesta: any): string {
+    if (respuesta?.status === 0) return 'No hay conexión con la API. Verifica que el backend esté encendido.';
+    if (respuesta?.status === 409) return 'Ese correo ya está registrado. Búscalo en la lista de usuarios.';
+    return respuesta?.error?.mensaje ?? respuesta?.error?.detail ?? respuesta?.error?.title ??
+      'El servidor rechazó la operación. Revisa los datos e inténtalo nuevamente.';
+  }
+
   deshabilitar(usuario: UsuarioAdministrable): void {
+    if (!confirm(`¿Eliminar el acceso de ${usuario.email}? Sus solicitudes, cotizaciones, órdenes e informes históricos se conservarán.`)) return;
     this.http.post(`/api/v1/usuarios/${usuario.id}/deshabilitar`, {}).subscribe({
-      next: () => this.cargar(),
-      error: () => { this.error = 'No se pudo deshabilitar el usuario.'; this.cdr.markForCheck(); },
+      next: () => { this.aviso = 'Acceso retirado. Los procesos e informes históricos se conservaron.'; this.cargar(); },
+      error: () => { this.error = 'No se pudo eliminar el acceso del usuario.'; this.cdr.markForCheck(); },
     });
   }
 }

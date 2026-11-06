@@ -1,45 +1,148 @@
 <main class="dashboard-content">
-  <section class="hero-section">
+  <section class="hero-section" aria-labelledby="dashboard-title">
+    <div class="hero-glow hero-glow--one" aria-hidden="true"></div>
+    <div class="hero-glow hero-glow--two" aria-hidden="true"></div>
+
     <div class="hero-content">
-      <p class="eyebrow">Panel de trabajo</p>
-      <h1 class="hero-title">Buen día, {{ auth.getCurrentUser()?.nombre || 'bienvenido' }}</h1>
-      <p class="hero-subtitle">Continúa con una tarea pendiente o inicia un nuevo proceso.</p>
+      <p class="hero-kicker"><span aria-hidden="true"></span> Panel de trabajo</p>
+      <h1 id="dashboard-title" class="hero-title">
+        <span>Buen día,</span>
+        {{ auth.getCurrentUser()?.nombre || 'bienvenido' }}
+      </h1>
+      <p class="hero-subtitle">
+        Todo el flujo del laboratorio, organizado para que avances con claridad desde la solicitud hasta el informe final.
+      </p>
+
+      <div class="hero-highlights" aria-label="Características del sistema">
+        <span><i class="pi pi-check-circle" aria-hidden="true"></i> Flujo trazable</span>
+        <span><i class="pi pi-shield" aria-hidden="true"></i> Acceso por roles</span>
+        <span><i class="pi pi-file-check" aria-hidden="true"></i> Documentos verificables</span>
+      </div>
+    </div>
+
+    <div class="hero-media">
+      <img
+        src="/img/dashboard-laboratorio-v1.png"
+        alt="Profesional del laboratorio analizando una muestra en un entorno técnico moderno"
+        class="hero-image"
+        fetchpriority="high"
+      >
+      <div class="hero-media-overlay" aria-hidden="true"></div>
+      <div class="hero-brand-card">
+        <img src="/img/assaylab-logo.png" alt="Laboratorio CENAIN AssayLab Cía. Ltda.">
+        <span>Precisión que genera confianza</span>
+      </div>
+      <div class="hero-floating-note" aria-hidden="true">
+        <i class="pi pi-sparkles"></i>
+        <div><strong>Gestión integral</strong><span>Comercial · Técnica · Documental</span></div>
+      </div>
     </div>
   </section>
 
-  <section class="dashboard-panel">
+  <section class="dashboard-panel" aria-labelledby="modules-title">
     <div class="section-header">
-      <h2>¿Qué necesitas hacer?</h2>
+      <div class="section-heading-copy">
+        <p class="eyebrow">Módulos disponibles</p>
+        <h2 id="modules-title">¿Qué necesitas hacer?</h2>
+        <p>Elige una acción para continuar. Cada módulo presenta solo las acciones disponibles para tu cuenta.</p>
+      </div>
+      <div class="section-mark" aria-hidden="true"><i class="pi pi-th-large"></i></div>
     </div>
 
-    <div class="workflow-grid">
-      <a class="workflow-step" routerLink="/solicitud" *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR') || auth.tienePermiso('SOLICITUD_EDITAR')">
-        <i class="pi pi-file-edit"></i><h3>Crear solicitud</h3><p>Registra los datos del cliente, las muestras y los análisis.</p><span>Comenzar <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/cotizacion" *ngIf="auth.tienePermiso('COTIZACION_EMITIR')">
-        <i class="pi pi-dollar"></i><h3>Preparar cotización</h3><p>Revisa los análisis solicitados y genera una propuesta.</p><span>Abrir <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/procesos" *ngIf="auth.tienePermiso('PROCESOS_CONSULTAR')">
-        <i class="pi pi-list-check"></i><h3>Consultar procesos</h3><p>Revisa el avance de solicitudes, cotizaciones y pagos.</p><span>Consultar <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/ordenes-analista" *ngIf="auth.tienePermiso('OT_BANDEJA')">
-        <i class="pi pi-briefcase"></i><h3>Órdenes de trabajo</h3><p>Consulta los análisis pendientes y registra resultados.</p><span>Ver órdenes <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/informes" *ngIf="auth.tienePermiso('INFORME_REVISAR')">
-        <i class="pi pi-file-pdf"></i><h3>Informes de resultados</h3><p>Previsualiza órdenes completas y emite el PDF final.</p><span>Ver informes <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/administracion/catalogo" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR')">
-        <i class="pi pi-book"></i><h3>Catálogo y precios</h3><p>Actualiza análisis, métodos y tarifas vigentes.</p><span>Administrar <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/administracion/usuarios" *ngIf="auth.tienePermiso('USUARIOS_GESTIONAR')">
-        <i class="pi pi-users"></i><h3>Usuarios</h3><p>Crea cuentas y mantén actualizados sus datos.</p><span>Administrar <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/administracion/plantillas" *ngIf="auth.tienePermiso('PLANTILLAS_GESTIONAR')">
-        <i class="pi pi-file-pdf"></i><h3>Documentos</h3><p>Configura la presentación de los documentos nuevos.</p><span>Configurar <i class="pi pi-arrow-right"></i></span>
-      </a>
-      <a class="workflow-step" routerLink="/administracion/formulas" *ngIf="auth.tienePermiso('FORMULAS_GESTIONAR')">
-        <i class="pi pi-calculator"></i><h3>Fórmulas</h3><p>Crea, comprueba y activa cálculos de laboratorio.</p><span>Configurar <i class="pi pi-arrow-right"></i></span>
-      </a>
-    </div>
+    <section class="module-section module-section--commercial" *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR') || auth.tienePermiso('SOLICITUD_EDITAR') || auth.tienePermiso('COTIZACION_EMITIR') || auth.tienePermiso('PROCESOS_CONSULTAR')">
+      <header class="module-header">
+        <span class="module-number">01</span>
+        <span class="module-icon"><i class="pi pi-briefcase"></i></span>
+        <div class="module-copy">
+          <p>Gestión comercial</p>
+          <h3>Solicitudes, cotizaciones y seguimiento</h3>
+          <span>Inicia el proceso del cliente y acompáñalo hasta la confirmación del servicio.</span>
+        </div>
+      </header>
+      <div class="workflow-grid">
+        <a class="workflow-step" routerLink="/solicitud" *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR') || auth.tienePermiso('SOLICITUD_EDITAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-file-edit"></i></span><span class="step-order">01</span></div>
+          <h3>Crear solicitud</h3>
+          <p>Registra al cliente, sus muestras y los análisis requeridos en un solo recorrido.</p>
+          <span class="step-action">Comenzar <i class="pi pi-arrow-right"></i></span>
+        </a>
+        <a class="workflow-step" routerLink="/cotizacion" *ngIf="auth.tienePermiso('COTIZACION_EMITIR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-dollar"></i></span><span class="step-order">02</span></div>
+          <h3>Preparar cotización</h3>
+          <p>Revisa los análisis solicitados, costos y versiones antes de emitir la propuesta.</p>
+          <span class="step-action">Abrir cotizaciones <i class="pi pi-arrow-right"></i></span>
+        </a>
+        <a class="workflow-step" routerLink="/cotizacion/seguimiento" *ngIf="auth.tienePermiso('PROCESOS_CONSULTAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-list-check"></i></span><span class="step-order">03</span></div>
+          <h3>Seguimiento comercial</h3>
+          <p>Consulta respuestas, pagos y el avance de cada solicitud con su código único.</p>
+          <span class="step-action">Consultar <i class="pi pi-arrow-right"></i></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="module-section module-section--technical" *ngIf="auth.tienePermiso('OT_BANDEJA') || auth.tienePermiso('INFORME_REVISAR')">
+      <header class="module-header">
+        <span class="module-number">02</span>
+        <span class="module-icon"><i class="pi pi-chart-line"></i></span>
+        <div class="module-copy">
+          <p>Operación técnica</p>
+          <h3>Trabajo de laboratorio e informes</h3>
+          <span>Registra resultados, controla el avance y prepara documentos finales verificables.</span>
+        </div>
+      </header>
+      <div class="workflow-grid workflow-grid--two">
+        <a class="workflow-step" routerLink="/ordenes-analista" *ngIf="auth.tienePermiso('OT_BANDEJA')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-clipboard"></i></span><span class="step-order">01</span></div>
+          <h3>Órdenes de trabajo</h3>
+          <p>Toma análisis disponibles, registra resultados y consulta tus tareas finalizadas.</p>
+          <span class="step-action">Ver órdenes <i class="pi pi-arrow-right"></i></span>
+        </a>
+        <a class="workflow-step" routerLink="/informes" *ngIf="auth.tienePermiso('INFORME_REVISAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-file-pdf"></i></span><span class="step-order">02</span></div>
+          <h3>Informes de resultados</h3>
+          <p>Revisa vistas previas, autoriza y consulta todos los informes finales del laboratorio.</p>
+          <span class="step-action">Ver informes <i class="pi pi-arrow-right"></i></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="module-section module-section--admin" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR') || auth.tienePermiso('USUARIOS_GESTIONAR') || auth.tienePermiso('PLANTILLAS_GESTIONAR') || auth.tienePermiso('FORMULAS_GESTIONAR')">
+      <header class="module-header">
+        <span class="module-number">03</span>
+        <span class="module-icon"><i class="pi pi-cog"></i></span>
+        <div class="module-copy">
+          <p>Administración</p>
+          <h3>Configuración y seguridad del sistema</h3>
+          <span>Mantén actualizados accesos, catálogo, fórmulas y documentos institucionales.</span>
+        </div>
+      </header>
+      <div class="workflow-grid workflow-grid--admin">
+        <a class="workflow-step" routerLink="/administracion/catalogo" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-book"></i></span><span class="step-order">01</span></div>
+          <h3>Catálogo y precios</h3>
+          <p>Actualiza análisis, métodos, unidades y tarifas vigentes.</p>
+          <span class="step-action">Administrar <i class="pi pi-arrow-right"></i></span>
+        </a>
+        <a class="workflow-step" routerLink="/administracion/usuarios" *ngIf="auth.tienePermiso('USUARIOS_GESTIONAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-users"></i></span><span class="step-order">02</span></div>
+          <h3>Usuarios</h3>
+          <p>Crea cuentas, asigna funciones y mantén sus datos al día.</p>
+          <span class="step-action">Administrar <i class="pi pi-arrow-right"></i></span>
+        </a>
+        <a class="workflow-step" routerLink="/administracion/plantillas" *ngIf="auth.tienePermiso('PLANTILLAS_GESTIONAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-file-pdf"></i></span><span class="step-order">03</span></div>
+          <h3>Documentos</h3>
+          <p>Configura la presentación de las cotizaciones e informes nuevos.</p>
+          <span class="step-action">Configurar <i class="pi pi-arrow-right"></i></span>
+        </a>
+        <a class="workflow-step" routerLink="/administracion/formulas" *ngIf="auth.tienePermiso('FORMULAS_GESTIONAR')">
+          <div class="step-top"><span class="step-icon"><i class="pi pi-calculator"></i></span><span class="step-order">04</span></div>
+          <h3>Fórmulas</h3>
+          <p>Crea, comprueba y activa cálculos técnicos reutilizables.</p>
+          <span class="step-action">Configurar <i class="pi pi-arrow-right"></i></span>
+        </a>
+      </div>
+    </section>
   </section>
 </main>
