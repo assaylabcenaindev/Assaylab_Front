@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "a537b75bfdaa47c70648a8692c57a36dc2a21474"
+    "commit": "4e86f87a3b3729c7e7f07798262957f902dd0603"
   },
-  "sincronizado_utc": "2026-11-06T16:28:08Z",
+  "sincronizado_utc": "2026-11-06T16:29:10Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261106T1449Z-flujo-solicitud-cotizacion"
+    "sesion": "EQUIPO-01-20261106T1628Z-catalogo-retiros-historicos"
   },
   "archivos": [
     {
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "150547d668aeb716f7446fc3f8b1fa870a9215e65b0bca2afa4e25af2a7d9c76"
+      "sha256": "b8956ecdd0f96c3a74822a2800994584d4d559a161d013a30f205914f2897def"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
