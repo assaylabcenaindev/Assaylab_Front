@@ -8,8 +8,8 @@
   </header>
 
   <nav class="workflow-tabs" aria-label="Secciones de cotización">
-    <a href="/cotizacion" class="active">Generar cotización</a>
-    <a href="/cotizacion/seguimiento">En espera de respuesta o pago</a>
+    <a routerLink="/cotizacion" class="active">Generar cotización</a>
+    <a routerLink="/cotizacion/seguimiento">En espera de respuesta o pago</a>
   </nav>
 
   <div class="prototype-notice">
@@ -21,8 +21,8 @@
   <form [formGroup]="formulario" (ngSubmit)="guardar()">
     <section class="panel selection-panel">
       <div>
-        <h2>1. Solicitud completa</h2>
-        <p class="muted">Se muestran solicitudes completas y procesos que ya tienen una cotización emitida.</p>
+        <h2>1. Solicitud aprobada por el cliente</h2>
+        <p class="muted">Solo se muestran solicitudes que el cliente revisó y aprobó. Los procesos con cotización emitida también pueden abrirse para consultar su historial.</p>
       </div>
       <label>
         Solicitud
@@ -36,7 +36,7 @@
       <button type="button" class="primary-btn" (click)="crearBorrador()" [disabled]="cargando || !!cotizacion || !solicitudSeleccionada">
         {{ cargando ? 'Consultando…' : 'Abrir o preparar cotización' }}
       </button>
-      <p class="muted wide" *ngIf="!cargando && !solicitudes.length">No existen solicitudes completas o cotizadas disponibles.</p>
+      <p class="muted wide" *ngIf="!cargando && !solicitudes.length">No existen solicitudes aprobadas por el cliente ni cotizaciones disponibles.</p>
     </section>
 
     <ng-container *ngIf="cotizacion as actual">

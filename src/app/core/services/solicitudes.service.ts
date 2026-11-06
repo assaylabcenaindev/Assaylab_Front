@@ -85,6 +85,14 @@ export interface SolicitudPayload {
   analisisIds: string[];
 }
 export interface MuestraRespuesta extends MuestraEntrada { id: string; }
+export interface SolicitudRevisionRespuesta {
+  id: string;
+  numeroRevision: number;
+  estado: string;
+  comentario?: string;
+  enviadaEn: string;
+  respondidaEn?: string;
+}
 export interface SolicitudRespuesta {
   id: string;
   numeroOrden: string;
@@ -99,6 +107,7 @@ export interface SolicitudRespuesta {
   muestras: MuestraRespuesta[];
   analisisIds: string[];
   version: number;
+  revisionCliente?: SolicitudRevisionRespuesta;
 }
 export interface PaginaSolicitudes { items: SolicitudRespuesta[]; pagina: number; tamano: number; total: number; }
 export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; version: number; }
@@ -119,4 +128,5 @@ export class SolicitudesService {
   obtener(id: string): Observable<SolicitudRespuesta> { return this.http.get<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`); }
   actualizar(id: string, version: number, payload: Partial<SolicitudPayload>): Observable<SolicitudRespuesta> { return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`, payload, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) }); }
   validar(id: string): Observable<ValidacionRespuesta> { return this.http.post<ValidacionRespuesta>(`/api/v1/solicitudes/${id}/validar`, {}); }
+  enviarRevision(id: string): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>(`/api/v1/solicitudes/${id}/enviar-revision`, {}); }
 }

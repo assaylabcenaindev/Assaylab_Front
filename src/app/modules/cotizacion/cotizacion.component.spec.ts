@@ -1,5 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import {
   CotizacionRespuesta,
@@ -19,7 +20,7 @@ describe('CotizacionComponent', () => {
   const solicitudCompleta: SolicitudRespuesta = {
     id: 'sol-1',
     numeroOrden: '2026-00001',
-    estado: 'COMPLETA',
+    estado: 'SOLICITUDAPROBADA',
     clienteId: 'cli-1',
     cliente: {
       id: 'cli-1',
@@ -104,13 +105,14 @@ describe('CotizacionComponent', () => {
       imports: [CotizacionComponent],
       providers: [
         provideZonelessChangeDetection(),
+        provideRouter([]),
         { provide: CotizacionesService, useValue: cotizacionesApi },
         { provide: SolicitudesService, useValue: solicitudesApi },
       ],
     });
   });
 
-  it('lista únicamente solicitudes completas al iniciar', () => {
+  it('lista únicamente solicitudes aprobadas por el cliente al iniciar', () => {
     const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
 
     componente.ngOnInit();
@@ -251,6 +253,7 @@ describe('CotizacionComponent', () => {
       { ...borrador, estado: 'reemplazada', motivoVersion: 'Versión inicial sustituida' },
     ]));
     componente.ngOnInit();
+    componente.solicitudes = [cotizada];
     componente.formulario.controls.solicitudId.setValue('sol-1');
 
     componente.crearBorrador();
@@ -288,6 +291,7 @@ describe('CotizacionComponent', () => {
     cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([emitida]));
     cotizacionesApi.crearNuevaVersion.and.returnValue(of(nueva));
     componente.ngOnInit();
+    componente.solicitudes = [{ ...solicitudCompleta, estado: 'COTIZADA' }];
     componente.formulario.controls.solicitudId.setValue('sol-1');
     componente.crearBorrador();
     componente.motivoNuevaVersion = '  Agregar un análisis solicitado  ';
@@ -319,6 +323,7 @@ describe('CotizacionComponent', () => {
     }));
     cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([emitida]));
     componente.ngOnInit();
+    componente.solicitudes = [{ ...solicitudCompleta, estado: 'COTIZADA' }];
     componente.formulario.controls.solicitudId.setValue('sol-1');
     componente.crearBorrador();
     componente.motivoNuevaVersion = '   ';

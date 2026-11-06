@@ -6,7 +6,16 @@
   <p class="notice success" *ngIf="aviso" role="status">{{ aviso }}</p><p class="notice error" *ngIf="error" role="alert">{{ error }}</p>
   <div class="content-grid">
     <section class="panel"><h2>Avance</h2><ol class="timeline"><li *ngFor="let hito of detalle.lineaTiempo"><strong>{{ hito.titulo }}</strong><time>{{ hito.fecha | date:'medium' }}</time><p *ngIf="hito.descripcion">{{ hito.descripcion }}</p></li></ol></section>
+    <div class="detail-stack">
+    <section class="panel request-review"><h2>Solicitud de análisis</h2>
+      <p class="review-status"><strong>R{{ detalle.solicitud.numeroRevision }}</strong> · {{ estado(detalle.solicitud.estadoRevision || detalle.solicitud.estado) }}</p>
+      <h3>Muestras</h3><ul><li *ngFor="let muestra of detalle.solicitud.muestras"><strong>{{ muestra.nombre }}</strong><span *ngIf="muestra.matriz"> · {{ muestra.matriz }}</span><small *ngIf="muestra.cantidad">{{ muestra.cantidad }}</small><p *ngIf="muestra.observaciones">{{ muestra.observaciones }}</p></li></ul>
+      <h3>Análisis solicitados</h3><div class="analysis-list"><span *ngFor="let analisis of detalle.solicitud.analisis">{{ analisis.codigo }} · {{ analisis.nombre }}</span></div>
+      <div class="answered" *ngIf="detalle.solicitud.comentario"><strong>Observación registrada</strong><p>{{ detalle.solicitud.comentario }}</p></div>
+      <section class="decision" *ngIf="detalle.solicitud.puedeResponder"><h3>¿La solicitud está correcta?</h3><label for="request-comment">Comentario <span>(obligatorio para pedir una corrección)</span></label><textarea id="request-comment" [(ngModel)]="comentarioSolicitud" rows="4" maxlength="2000"></textarea><div class="actions"><button type="button" [disabled]="respondiendoSolicitud" (click)="responderSolicitud('APROBAR')">Aprobar para cotizar</button><button type="button" class="secondary" [disabled]="respondiendoSolicitud || !comentarioSolicitud.trim()" (click)="responderSolicitud('CORREGIR')">Solicitar corrección</button><button type="button" class="danger" [disabled]="respondiendoSolicitud" (click)="responderSolicitud('RECHAZAR')">Rechazar / dar de baja</button></div></section>
+    </section>
     <section class="panel quotes"><h2>Cotizaciones</h2>
+      <p *ngIf="!detalle.cotizaciones.length">La cotización se habilitará después de aprobar la solicitud.</p>
       <div class="version-tabs"><button type="button" *ngFor="let version of detalle.cotizaciones" [class.selected]="cotizacion?.id === version.id" (click)="seleccionar(version)">V{{ version.numeroVersion }} · {{ estado(version.estado) }}</button></div>
       <ng-container *ngIf="cotizacion as version">
         <div class="amount"><span>Total</span><strong>{{ version.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
@@ -16,5 +25,6 @@
         <section class="decision" *ngIf="version.puedeResponder"><h3>Responder cotización</h3><label for="portal-comment">Comentario <span>(obligatorio para recotizar)</span></label><textarea id="portal-comment" [(ngModel)]="comentario" rows="4" maxlength="2000"></textarea><div class="actions"><button type="button" [disabled]="respondiendo" (click)="responder('APROBAR')">Aprobar</button><button type="button" class="danger" [disabled]="respondiendo" (click)="responder('RECHAZAR')">Rechazar definitivamente</button><button type="button" class="secondary" [disabled]="respondiendo || !comentario.trim()" (click)="responder('RECOTIZAR')">Solicitar recotización</button></div></section>
       </ng-container>
     </section>
+    </div>
   </div>
 </ng-container>

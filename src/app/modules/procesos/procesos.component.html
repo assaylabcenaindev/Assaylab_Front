@@ -8,14 +8,24 @@
   </header>
 
   <nav class="workflow-tabs" aria-label="Secciones de cotización">
-    <a href="/cotizacion">Generar cotización</a>
-    <a href="/cotizacion/seguimiento" class="active">En espera de respuesta o pago</a>
+    <a routerLink="/cotizacion">Generar cotización</a>
+    <a routerLink="/cotizacion/seguimiento" class="active">En espera de respuesta o pago</a>
   </nav>
 
   <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar(1)">
     <label>Cliente<input formControlName="nombre" placeholder="Nombre o razón social" /></label>
     <label>Cédula o RUC<input formControlName="identificacion" placeholder="Identificación exacta" /></label>
     <label>Número de orden<input formControlName="numeroOrden" placeholder="Ej. 2026-00001" /></label>
+    <label>Estado
+      <select formControlName="estado">
+        <option value="TODOS">Todos</option>
+        <option value="EN_ESPERA_RESPUESTA">En espera de respuesta</option>
+        <option value="CORRECCION_SOLICITADA">Corrección solicitada</option>
+        <option value="EN_ESPERA_PAGO">En espera de pago</option>
+        <option value="PAGADO">Pagadas</option>
+        <option value="RECHAZADO">Rechazadas / dadas de baja</option>
+      </select>
+    </label>
     <div class="botones"><button type="submit">Buscar</button><button type="button" class="secundario" (click)="limpiar()">Limpiar</button></div>
   </form>
 
@@ -24,14 +34,15 @@
 
   <div class="tabla-contenedor" [attr.aria-busy]="cargando">
     <table>
-      <thead><tr><th>Orden</th><th>Cliente</th><th>Proceso</th><th>Cotización</th><th>Total</th><th>Acciones</th></tr></thead>
+      <thead><tr><th>Orden</th><th>Cliente</th><th>Seguimiento</th><th>Respuesta del cliente</th><th>Pago</th><th>Total</th><th>Acciones</th></tr></thead>
       <tbody>
         @for (proceso of items; track proceso.solicitudId) {
           <tr>
             <td><strong>{{ proceso.numeroOrden }}</strong><small>{{ proceso.tipoServicio || 'Sin tipo registrado' }}</small></td>
             <td>{{ proceso.clienteNombre }}<small>{{ proceso.clienteIdentificacion }}</small></td>
-            <td><span class="estado">{{ proceso.estadoProceso }}</span></td>
-            <td>V{{ proceso.cotizacionVersion }} · {{ proceso.estadoCotizacion }}</td>
+            <td><span class="estado" [attr.data-estado]="proceso.estadoSeguimiento">{{ etiquetaSeguimiento(proceso.estadoSeguimiento) }}</span><small>V{{ proceso.cotizacionVersion }} · {{ proceso.estadoCotizacion }}</small></td>
+            <td>{{ etiquetaDecision(proceso.decisionCliente) }}<small *ngIf="proceso.comentarioCliente">{{ proceso.comentarioCliente }}</small></td>
+            <td>{{ proceso.pagado === true ? 'Pagado' : proceso.estadoSeguimiento === 'EN_ESPERA_PAGO' ? 'Pendiente' : '—' }}</td>
             <td>{{ proceso.total | currency:'USD':'symbol':'1.2-2' }}</td>
             <td class="acciones">
               <button type="button" class="enlace" (click)="abrirCotizacion(proceso)">Abrir</button>
@@ -45,7 +56,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="vacio">{{ cargando ? 'Consultando cotizaciones…' : 'No se encontraron cotizaciones con esos filtros.' }}</td></tr>
+          <tr><td colspan="7" class="vacio">{{ cargando ? 'Consultando cotizaciones…' : 'No se encontraron cotizaciones con esos filtros.' }}</td></tr>
         }
       </tbody>
     </table>

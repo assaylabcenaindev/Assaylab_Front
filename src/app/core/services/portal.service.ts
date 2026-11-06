@@ -2,8 +2,8 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  DecisionCotizacionPortal, PortalInformeHistorico, PortalInformeResumen, PortalProcesoDetalle, PortalProcesoResumen,
-  RespuestaCotizacionPortal,
+  DecisionCotizacionPortal, DecisionSolicitudPortal, PortalInformeHistorico, PortalInformeResumen, PortalProcesoDetalle, PortalProcesoResumen,
+  RespuestaCotizacionPortal, RespuestaSolicitudPortal,
 } from '../models/portal.model';
 
 @Injectable({ providedIn: 'root' })
@@ -40,6 +40,16 @@ export class PortalService {
   ): Observable<RespuestaCotizacionPortal> {
     return this.http.post<RespuestaCotizacionPortal>(
       `/api/v1/portal/cotizaciones/${id}/respuesta`,
+      { decision, comentario },
+      { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
+    );
+  }
+  responderSolicitud(
+    id: string, decision: DecisionSolicitudPortal, comentario: string | undefined,
+    idempotencyKey: string,
+  ): Observable<RespuestaSolicitudPortal> {
+    return this.http.post<RespuestaSolicitudPortal>(
+      `/api/v1/portal/solicitudes/${id}/respuesta`,
       { decision, comentario },
       { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
     );

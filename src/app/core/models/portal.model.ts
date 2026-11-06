@@ -1,4 +1,5 @@
 export type DecisionCotizacionPortal = 'APROBAR' | 'RECHAZAR' | 'RECOTIZAR';
+export type DecisionSolicitudPortal = 'APROBAR' | 'CORREGIR' | 'RECHAZAR';
 
 export interface PortalCotizacionResumen {
   id: string;
@@ -30,7 +31,19 @@ export interface PortalCotizacionDetalle extends PortalCotizacionResumen {
 }
 export interface PortalProcesoDetalle {
   numeroOrden: string; estado: string; tipoServicio?: string; creadoEn: string;
-  actualizadoEn: string; cotizaciones: PortalCotizacionDetalle[]; lineaTiempo: PortalHito[];
+  actualizadoEn: string; solicitud: PortalSolicitudDetalle;
+  cotizaciones: PortalCotizacionDetalle[]; lineaTiempo: PortalHito[];
+}
+export interface PortalMuestraSolicitud { nombre: string; matriz?: string; cantidad?: string; observaciones?: string; }
+export interface PortalAnalisisSolicitud { codigo: string; nombre: string; }
+export interface PortalSolicitudDetalle {
+  id: string; estado: string; numeroRevision: number; estadoRevision?: string;
+  comentario?: string; enviadaEn?: string; respondidaEn?: string; puedeResponder: boolean;
+  muestras: PortalMuestraSolicitud[]; analisis: PortalAnalisisSolicitud[];
+}
+export interface RespuestaSolicitudPortal {
+  id: string; solicitudId: string; numeroRevision: number; estado: string;
+  comentario?: string; respondidaEn?: string;
 }
 export interface RespuestaCotizacionPortal {
   id: string; cotizacionId: string; decision: DecisionCotizacionPortal;

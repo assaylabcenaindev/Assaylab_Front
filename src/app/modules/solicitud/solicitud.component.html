@@ -8,12 +8,17 @@
     <div class="request-id" *ngIf="editando">
       <span>Solicitud activa</span>
       <strong>{{ editando.numeroOrden }}</strong>
-      <small>{{ editando.estado }}</small>
+      <small>{{ estadoLegible(editando.estado) }}</small>
     </div>
   </header>
 
   <p class="feedback success" *ngIf="aviso">{{ aviso }}</p>
   <p class="feedback error" *ngIf="error">{{ error }}</p>
+  <section class="client-review" *ngIf="editando?.revisionCliente as revision">
+    <div><strong>Revisión del cliente R{{ revision.numeroRevision }}</strong><span>{{ estadoLegible(revision.estado) }}</span></div>
+    <p *ngIf="revision.comentario"><strong>Observación:</strong> {{ revision.comentario }}</p>
+    <small>Enviada: {{ revision.enviadaEn | date:'short' }}<ng-container *ngIf="revision.respondidaEn"> · Respondida: {{ revision.respondidaEn | date:'short' }}</ng-container></small>
+  </section>
 
   <nav class="request-steps" aria-label="Pasos de la solicitud">
     <button type="button" *ngFor="let paso of pasos" [class.active]="pasoActual === paso.numero"
@@ -228,8 +233,9 @@
     </section>
 
     <div class="actions">
-      <button type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button>
-      <button *ngIf="puedeEditar" type="button" class="secondary-btn" [disabled]="!editando || cargandoSolicitud" (click)="validar()">Validar mínimos</button>
+      <button type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud || !formularioEditable">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button>
+      <button *ngIf="puedeEditar" type="button" class="secondary-btn" [disabled]="!editando || cargandoSolicitud || !formularioEditable" (click)="validar()">Validar mínimos</button>
+      <button *ngIf="editando && puedeEnviarRevision(editando)" type="button" class="primary-btn" [disabled]="!!enviandoRevisionId" (click)="enviarRevision(editando)">{{ enviandoRevisionId ? 'Enviando…' : 'Enviar al cliente para revisión' }}</button>
     </div>
   </form>
 
@@ -239,8 +245,15 @@
     <p class="muted" *ngIf="cargando">Cargando solicitudes persistidas…</p>
     <p class="muted" *ngIf="!cargando && !solicitudes.length">No hay solicitudes persistidas que coincidan con el filtro.</p>
     <div class="table-wrap" *ngIf="!cargando && solicitudes.length">
-      <table><thead><tr><th>Número</th><th>Estado</th><th>Cliente</th><th>Muestras</th><th></th></tr></thead><tbody>
-        <tr *ngFor="let solicitud of solicitudes"><td>{{ solicitud.numeroOrden }}</td><td>{{ solicitud.estado }}</td><td>{{ solicitud.cliente.razonSocial }}</td><td>{{ solicitud.muestras.length }}</td><td><button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">Editar</button></td></tr>
+      <table><thead><tr><th>Número</th><th>Estado</th><th>Cliente</th><th>Revisión / observación</th><th>Muestras</th><th>Acciones</th></tr></thead><tbody>
+        <tr *ngFor="let solicitud of solicitudes">
+          <td>{{ solicitud.numeroOrden }}</td>
+          <td><span class="status-chip">{{ estadoLegible(solicitud.estado) }}</span></td>
+          <td>{{ solicitud.cliente.razonSocial }}</td>
+          <td><ng-container *ngIf="solicitud.revisionCliente as revision; else sinRevision">R{{ revision.numeroRevision }} · {{ estadoLegible(revision.estado) }}<small *ngIf="revision.comentario">{{ revision.comentario }}</small></ng-container><ng-template #sinRevision>Sin enviar al cliente</ng-template></td>
+          <td>{{ solicitud.muestras.length }}</td>
+          <td class="row-actions"><button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">{{ puedeModificar(solicitud) ? 'Editar' : 'Ver' }}</button><button *ngIf="puedeEnviarRevision(solicitud)" type="button" class="link-btn" [disabled]="!!enviandoRevisionId" (click)="enviarRevision(solicitud)">Enviar a revisión</button></td>
+        </tr>
       </tbody></table>
     </div>
   </section>

@@ -91,6 +91,7 @@ export class SolicitudComponent implements OnInit {
   cargando = false;
   cargandoSolicitud = false;
   guardando = false;
+  enviandoRevisionId?: string;
   aviso = '';
   error = '';
   faltantes: string[] = [];
@@ -117,6 +118,7 @@ export class SolicitudComponent implements OnInit {
   get analisisFisicoquimicos(): AnalisisCatalogo[] { return this.analisisFiltrados.filter((x) => !x.tipo.toUpperCase().includes('MICRO')); }
   get faltantesLegibles(): string[] { return this.faltantes.map((x) => this.etiquetaFaltante(x)); }
   get puedeEditar(): boolean { return this.auth.tienePermiso('SOLICITUD_EDITAR'); }
+  get formularioEditable(): boolean { return !this.editando || this.puedeModificar(this.editando); }
 
   irAlPaso(paso: number): void {
     this.pasoActual = Math.min(6, Math.max(1, paso));
@@ -231,6 +233,7 @@ export class SolicitudComponent implements OnInit {
     this.faltantes = [];
     this.error = '';
     if (!this.editando) { this.error = 'Guarda primero el borrador para validar la solicitud.'; return; }
+    if (!this.puedeModificar(this.editando)) { this.error = 'Esta solicitud está bloqueada mientras el cliente la revisa o después de su aprobación.'; return; }
     this.api.validar(this.editando.id).subscribe({
       next: (respuesta) => {
         this.faltantes = respuesta.faltantes;
@@ -246,6 +249,10 @@ export class SolicitudComponent implements OnInit {
   guardar(): void {
     this.error = '';
     this.aviso = '';
+    if (this.editando && !this.puedeModificar(this.editando)) {
+      this.error = 'Esta solicitud ya no admite edición en su estado actual.';
+      return;
+    }
     this.formulario.markAllAsTouched();
     if (this.formulario.invalid) {
       this.error = 'Corrige identificaciones, correos o fechas antes de guardar. Los mínimos de negocio se revisan con “Validar mínimos”.';
@@ -268,7 +275,9 @@ export class SolicitudComponent implements OnInit {
         this.guardando = false;
         this.error = e.status === 412
           ? 'La solicitud cambió en otra sesión; recárgala antes de editar.'
-          : 'No se pudo guardar la solicitud.';
+          : e.status === 409
+            ? 'La solicitud ya no admite edición en su estado actual.'
+            : 'No se pudo guardar la solicitud.';
         this.cdr.markForCheck();
       },
     });
@@ -290,6 +299,48 @@ export class SolicitudComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  enviarRevision(solicitud: SolicitudRespuesta): void {
+    if (!this.puedeEnviarRevision(solicitud) || this.enviandoRevisionId) return;
+    if (!confirm(`¿Enviar ${solicitud.numeroOrden} al cliente para que revise y apruebe la solicitud?`)) return;
+    this.enviandoRevisionId = solicitud.id;
+    this.error = '';
+    this.aviso = '';
+    this.api.enviarRevision(solicitud.id).subscribe({
+      next: (actualizada) => {
+        this.enviandoRevisionId = undefined;
+        this.agregarListado(actualizada);
+        if (this.editando?.id === actualizada.id) this.aplicarSolicitud(actualizada);
+        this.aviso = `${actualizada.numeroOrden} fue enviada al cliente para revisión.`;
+        this.cdr.markForCheck();
+      },
+      error: (e) => {
+        this.enviandoRevisionId = undefined;
+        this.error = e.status === 409
+          ? 'La solicitud debe estar completa, tener correo y no encontrarse ya en revisión.'
+          : 'No se pudo enviar la solicitud al cliente.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  puedeModificar(solicitud: SolicitudRespuesta): boolean {
+    return ['BORRADOR', 'INCOMPLETA', 'COMPLETA', 'CORRECCIONSOLICITADA'].includes(solicitud.estado.toUpperCase());
+  }
+
+  puedeEnviarRevision(solicitud: SolicitudRespuesta): boolean {
+    return this.puedeEditar && solicitud.estado.toUpperCase() === 'COMPLETA';
+  }
+
+  estadoLegible(estado: string): string {
+    const etiquetas: Record<string, string> = {
+      PENDIENTEREVISIONCLIENTE: 'En revisión del cliente',
+      CORRECCIONSOLICITADA: 'Corrección solicitada',
+      SOLICITUDAPROBADA: 'Aprobada para cotizar',
+      CERRADARECHAZADA: 'Rechazada / dada de baja',
+    };
+    return etiquetas[estado.toUpperCase()] ?? estado.toLowerCase().replace(/^./, (x) => x.toUpperCase());
   }
 
   buscar(): void { this.cargarSolicitudes(this.filtro); }
@@ -318,8 +369,12 @@ export class SolicitudComponent implements OnInit {
     this.muestras.clear();
     solicitud.muestras.forEach((muestra) => this.muestras.push(this.nuevaMuestra(muestra)));
     if (!solicitud.muestras.length) this.muestras.push(this.nuevaMuestra());
+    if (this.puedeModificar(solicitud)) this.formulario.enable({ emitEvent: false });
+    else this.formulario.disable({ emitEvent: false });
     this.agregarListado(solicitud);
-    this.aviso = `Editando ${solicitud.numeroOrden}. Verifica los datos antes de actualizar.`;
+    this.aviso = this.puedeModificar(solicitud)
+      ? `Editando ${solicitud.numeroOrden}. Verifica los datos antes de actualizar.`
+      : `Consultando ${solicitud.numeroOrden} en modo de solo lectura.`;
   }
 
   private cargarAnalisis(casoId: string): void {

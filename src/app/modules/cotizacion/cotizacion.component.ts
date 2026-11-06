@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ActualizarCotizacionRequest,
   CotizacionRespuesta,
@@ -17,7 +17,7 @@ import {
 @Component({
   selector: 'app-cotizacion',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink],
   templateUrl: './cotizacion.component.html',
   styleUrl: './cotizacion.component.css',
 })
@@ -117,7 +117,7 @@ export class CotizacionComponent implements OnInit {
     const solicitudId = this.formulario.controls.solicitudId.value;
     const solicitud = this.solicitudSeleccionada;
     if (!solicitudId || !solicitud) {
-      this.error = 'Selecciona una solicitud completa.';
+      this.error = 'Selecciona una solicitud aprobada por el cliente.';
       return;
     }
     if (solicitud.estado.toUpperCase() === 'COTIZADA') {
@@ -142,7 +142,7 @@ export class CotizacionComponent implements OnInit {
           return;
         }
         this.error = error.status === 422
-          ? 'La solicitud todavía no está completa o no dispone de precios vigentes.'
+          ? 'La solicitud aún no fue aprobada por el cliente o no dispone de precios vigentes.'
           : 'No se pudo preparar la cotización.';
         this.cdr.markForCheck();
       },
@@ -357,20 +357,22 @@ export class CotizacionComponent implements OnInit {
     this.cargando = true;
     this.solicitudesApi.listar(1, 100).subscribe({
       next: (pagina) => {
-        this.solicitudes = pagina.items.filter((solicitud) => ['COMPLETA', 'COTIZADA'].includes(solicitud.estado.toUpperCase()));
-        this.cargando = false;
         const numeroOrden = this.route?.snapshot.queryParamMap.get('numeroOrden');
-        const solicitud = this.solicitudes.find((item) => item.numeroOrden === numeroOrden);
+        const solicitud = pagina.items.find((item) => item.numeroOrden === numeroOrden);
+        this.solicitudes = pagina.items.filter((item) => item.estado.toUpperCase() === 'SOLICITUDAPROBADA');
+        if (solicitud && !this.solicitudes.some((item) => item.id === solicitud.id))
+          this.solicitudes = [solicitud, ...this.solicitudes];
+        this.cargando = false;
         if (solicitud) {
           this.formulario.controls.solicitudId.setValue(solicitud.id);
           this.cambiarSolicitud();
-          if (solicitud.estado.toUpperCase() === 'COTIZADA') this.abrirCotizacionPersistida(solicitud);
+          if (solicitud.estado.toUpperCase() !== 'SOLICITUDAPROBADA') this.abrirCotizacionPersistida(solicitud);
         }
         this.cdr.markForCheck();
       },
       error: () => {
         this.cargando = false;
-        this.error = 'No se pudieron cargar las solicitudes completas.';
+        this.error = 'No se pudieron cargar las solicitudes aprobadas por el cliente.';
         this.cdr.markForCheck();
       },
     });

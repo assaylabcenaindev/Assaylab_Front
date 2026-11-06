@@ -15,6 +15,10 @@ export interface ProcesoInterno {
   total?: number;
   emitidaEn?: string;
   version?: number;
+  estadoSeguimiento: string;
+  decisionCliente?: string;
+  comentarioCliente?: string;
+  respondidaEn?: string;
   pagado?: boolean;
   fechaPago?: string;
   referenciaPago?: string;
@@ -32,6 +36,7 @@ export interface FiltrosProcesos {
   nombre?: string;
   identificacion?: string;
   numeroOrden?: string;
+  estado?: string;
   page?: number;
   pageSize?: number;
 }
@@ -47,6 +52,7 @@ export class ProcesosService {
     if (filtros.nombre?.trim()) params = params.set('nombre', filtros.nombre.trim());
     if (filtros.identificacion?.trim()) params = params.set('identificacion', filtros.identificacion.trim());
     if (filtros.numeroOrden?.trim()) params = params.set('numeroOrden', filtros.numeroOrden.trim());
+    if (filtros.estado?.trim()) params = params.set('estado', filtros.estado.trim());
     return this.http.get<PaginaProcesos>('/api/v1/procesos', { params });
   }
 

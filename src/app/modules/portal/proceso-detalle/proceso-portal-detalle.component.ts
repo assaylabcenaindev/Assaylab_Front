@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
-import { DecisionCotizacionPortal, PortalCotizacionDetalle, PortalProcesoDetalle } from '../../../core/models/portal.model';
+import { DecisionCotizacionPortal, DecisionSolicitudPortal, PortalCotizacionDetalle, PortalProcesoDetalle } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
 
 @Component({
@@ -16,7 +16,9 @@ export class ProcesoPortalDetalleComponent implements OnInit {
   readonly numeroOrden = inject(ActivatedRoute).snapshot.paramMap.get('numeroOrden') ?? '';
   proceso?: PortalProcesoDetalle; cotizacion?: PortalCotizacionDetalle;
   comentario = ''; cargando = true; respondiendo = false; descargando = false; error = ''; aviso = '';
+  comentarioSolicitud = ''; respondiendoSolicitud = false;
   private claveIdempotencia?: string; private decisionPendiente?: DecisionCotizacionPortal;
+  private claveSolicitud?: string; private decisionSolicitudPendiente?: DecisionSolicitudPortal;
 
   ngOnInit(): void { this.cargar(); }
   cargar(): void {
@@ -28,6 +30,35 @@ export class ProcesoPortalDetalleComponent implements OnInit {
       });
   }
   seleccionar(cotizacion: PortalCotizacionDetalle): void { this.cotizacion = cotizacion; this.comentario = ''; this.aviso = ''; this.error = ''; this.reiniciarOperacion(); }
+  responderSolicitud(decision: DecisionSolicitudPortal): void {
+    const solicitud = this.proceso?.solicitud; const comentario = this.comentarioSolicitud.trim();
+    if (!solicitud?.puedeResponder || this.respondiendoSolicitud) return;
+    if (decision === 'CORREGIR' && !comentario) { this.error = 'Indica qué información debe corregir el laboratorio.'; return; }
+    if (decision === 'APROBAR' && !window.confirm('¿Confirmas que la solicitud está correcta y puede pasar a cotización?')) return;
+    if (decision === 'RECHAZAR' && !window.confirm('El proceso quedará dado de baja. ¿Deseas continuar?')) return;
+    if (this.decisionSolicitudPendiente !== decision) { this.claveSolicitud = crypto.randomUUID(); this.decisionSolicitudPendiente = decision; }
+    this.respondiendoSolicitud = true; this.error = ''; this.aviso = '';
+    this.portal.responderSolicitud(solicitud.id, decision, comentario || undefined, this.claveSolicitud!)
+      .pipe(finalize(() => { this.respondiendoSolicitud = false; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: (respuesta) => {
+          solicitud.estadoRevision = respuesta.estado; solicitud.comentario = respuesta.comentario;
+          solicitud.respondidaEn = respuesta.respondidaEn; solicitud.puedeResponder = false;
+          this.aviso = decision === 'APROBAR'
+            ? 'Solicitud aprobada. El laboratorio ya puede preparar la cotización.'
+            : decision === 'CORREGIR'
+              ? 'Tus observaciones fueron enviadas al laboratorio.'
+              : 'La solicitud fue rechazada y el proceso quedó dado de baja.';
+          this.claveSolicitud = undefined; this.decisionSolicitudPendiente = undefined; this.cdr.markForCheck();
+        },
+        error: (error) => {
+          if (error.status === 409) { this.aviso = 'La solicitud cambió. Actualizamos la información.'; this.cargar(); }
+          else if (error.status === 422) this.error = 'Revisa la decisión y el comentario antes de continuar.';
+          else this.error = 'No pudimos registrar tu respuesta. Puedes reintentar sin duplicarla.';
+          this.cdr.markForCheck();
+        },
+      });
+  }
   responder(decision: DecisionCotizacionPortal): void {
     const cotizacion = this.cotizacion; const comentario = this.comentario.trim();
     if (!cotizacion?.puedeResponder || this.respondiendo) return;

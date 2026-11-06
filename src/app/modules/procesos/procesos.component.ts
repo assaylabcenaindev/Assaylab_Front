@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CotizacionesService } from '../../core/services/cotizaciones.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProcesoInterno, ProcesosService } from '../../core/services/procesos.service';
@@ -9,7 +9,7 @@ import { ProcesoInterno, ProcesosService } from '../../core/services/procesos.se
 @Component({
   selector: 'app-procesos',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   templateUrl: './procesos.component.html',
   styleUrl: './procesos.component.css',
 })
@@ -21,7 +21,7 @@ export class ProcesosComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly auth = inject(AuthService);
 
-  readonly filtros = this.fb.nonNullable.group({ nombre: [''], identificacion: [''], numeroOrden: [''] });
+  readonly filtros = this.fb.nonNullable.group({ nombre: [''], identificacion: [''], numeroOrden: [''], estado: ['TODOS'] });
   items: ProcesoInterno[] = [];
   total = 0;
   page = 1;
@@ -163,6 +163,22 @@ export class ProcesosComponent implements OnInit {
   }
 
   get puedeRegistrarPago(): boolean { return this.auth.tienePermiso('PAGO_REGISTRAR'); }
+
+  etiquetaSeguimiento(estado: string): string {
+    const etiquetas: Record<string, string> = {
+      EN_ESPERA_RESPUESTA: 'En espera de respuesta',
+      CORRECCION_SOLICITADA: 'Corrección solicitada',
+      EN_ESPERA_PAGO: 'Aprobada · pendiente de pago',
+      PAGADO: 'Pagada',
+      RECHAZADO: 'Rechazada / dada de baja',
+    };
+    return etiquetas[estado] ?? estado.replaceAll('_', ' ').toLowerCase().replace(/^./, (x) => x.toUpperCase());
+  }
+
+  etiquetaDecision(decision?: string): string {
+    if (!decision) return 'Sin respuesta';
+    return decision === 'APROBAR' ? 'Aprobada' : decision === 'RECOTIZAR' ? 'Solicitó cambios' : 'Rechazada';
+  }
 
   get hayAnterior(): boolean { return this.page > 1; }
   get haySiguiente(): boolean { return this.page * this.pageSize < this.total; }

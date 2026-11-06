@@ -635,6 +635,39 @@ input[readonly] {
   background: #e3edbd;
 }
 
+.client-review {
+  margin: 0 0 18px;
+  padding: 14px 18px;
+  border: 1px solid var(--lab-border);
+  border-left: 5px solid var(--lab-primary);
+  border-radius: 12px;
+  background: #f8fbea;
+  color: #34425b;
+}
+
+.client-review > div,
+.row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.client-review span,
+.status-chip {
+  display: inline-flex;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #eaf2c8;
+  color: var(--lab-primary-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.client-review p { margin: 8px 0; }
+.client-review small,
+.request-list td small { display: block; margin-top: 5px; color: #68748a; }
+
 @media (max-width: 900px) {
   .request-steps { grid-template-columns: repeat(6, 135px); }
   .page-header {
