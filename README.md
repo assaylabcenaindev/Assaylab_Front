@@ -15,9 +15,9 @@ npm ci
 npm start
 ```
 
-Abrir http://127.0.0.1:4600. El puerto 4600 evita rangos que Windows/Hyper-V puede reservar alrededor de 4200. El proxy de desarrollo reenvía `/api/**` y `/health/**` a http://localhost:5087 (backend local). La API usa `/api/v1`; el backend debe estar levantado antes de probar login. El proxy evita introducir credenciales CORS en el navegador.
+Abrir http://127.0.0.1:460. El puerto 460 es el puerto local normalizado del frontend. El proxy de desarrollo reenvía `/api/**` y `/health/**` a http://localhost:5087 (backend local). La API usa `/api/v1`; el backend debe estar levantado antes de probar login. El proxy evita introducir credenciales CORS en el navegador.
 
-La operación local vigente ejecuta la API en `http://127.0.0.1:5087` contra PostgreSQL en Supabase y esta SPA en `http://127.0.0.1:4600`. La conexión y demás secretos del backend permanecen en `.NET User Secrets` del proyecto `AssayLab.Api.csproj`; nunca se copian al frontend. Docker es opcional para pruebas aisladas y no constituye un despliegue.
+La operación local vigente ejecuta la API en `http://127.0.0.1:5087` contra PostgreSQL en Supabase y esta SPA en `http://127.0.0.1:460`. La conexión y demás secretos del backend permanecen en `.NET User Secrets` del proyecto `AssayLab.Api.csproj`; nunca se copian al frontend. Docker es opcional para pruebas aisladas y no constituye un despliegue.
 
 `angular.json` selecciona explícitamente el entorno: desarrollo o producción. No incluir claves ni secretos en ninguno de ellos: todos se publican en el navegador. El proxy permite que `/api/v1/auth/refresh` use la cookie protegida en el mismo origen de desarrollo; no cambies el proxy por almacenamiento local de tokens.
 
