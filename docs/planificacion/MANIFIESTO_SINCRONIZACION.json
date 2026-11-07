@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "4ecac528386d08781dd4c7ead81e7cc9a9e7a6ff"
+    "commit": "9754b2dd6da11dc161b9c1cdfd54398c8dae79fe"
   },
-  "sincronizado_utc": "2026-11-07T02:53:43Z",
+  "sincronizado_utc": "2026-11-07T02:59:26Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261107T0240Z-politica-operativa-infraestructura"
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "992597658074b38117935aa2f530512f6c14b32c03bc5845de075ae6733c8176"
+      "sha256": "ccce30ed840913ef63c44d3a6671c28da2e71c92c44784884280921a1ea7bded"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "5d244e6fb742fc4ff757200b6082b4104cf637655f63eddae0d9794e53939710"
+      "sha256": "368bc8fca427b14b8d0593fcd0b5cfc84ee76da09c3a842c6c4cc9f5a46ddff9"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "e620d907d58658d4958cc4609ab51af95bb0591ff6e05f8adda26e3bb0a24735"
+      "sha256": "1786319175091c0297f953d112fb5289e5e5fad5ee23120d5d5f32262b143941"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
