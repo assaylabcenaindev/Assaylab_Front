@@ -12,6 +12,7 @@ Repositorio: `Assaylab_Front`, SPA Angular 20. La planificación autoritativa es
 ## Reglas obligatorias
 
 - Solo se trabaja y publica en `developer`; no crear ramas de tarea. `main` queda intocable hasta la promoción final autorizada.
+- Todo cambio terminado actualiza la documentación autoritativa en backend, se publica en `developer`, espera CI y se despliega/verifica cuando existe un destino autorizado. Sin VPS/staging autorizado queda `PENDIENTE_DESPLIEGUE`; `localhost`, un push o CI verde no equivalen a despliegue.
 - Un único escritor modifica este repositorio. QA revisa el SHA exacto desde un checkout temporal o detached y no corrige su propia entrega.
 - Angular permanece en la línea 20. No ejecutar una actualización mayor sin una nueva decisión humana documentada.
 - Antes de cada push, comprobar que `origin/developer` no avanzó, ejecutar seguridad, build y pruebas, y validar los commits. Toda corrección posterior usa un commit nuevo; nunca reescribir historia publicada.
@@ -28,3 +29,5 @@ Repositorio: `Assaylab_Front`, SPA Angular 20. La planificación autoritativa es
 - Un CI verde cubre solo sus comandos. No sustituye E2E, accesibilidad, revisión de seguridad ni aceptación del laboratorio.
 
 Activa los hooks una vez por clon con `git config core.hooksPath .githooks`.
+
+La Definition of Done compartida está en `Assaylab_Back/docs/operaciones/CICLO_CAMBIO_DESPLIEGUE.md`.
