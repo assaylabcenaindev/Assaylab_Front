@@ -1,6 +1,7 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 import {
   DecisionCotizacionPortal, DecisionSolicitudPortal, PortalInformeHistorico, PortalInformeResumen, PortalProcesoDetalle, PortalProcesoResumen,
   RespuestaCotizacionPortal, RespuestaSolicitudPortal,
@@ -9,12 +10,13 @@ import {
 @Injectable({ providedIn: 'root' })
 export class PortalService {
   private readonly http = inject(HttpClient);
+  private readonly contextoListado = new HttpContext().set(ERROR_SILENCIOSO, true);
 
   activarCuenta(token: string, nuevaClave: string): Observable<void> {
     return this.http.post<void>('/api/v1/portal/activar', { token, nuevaClave });
   }
   listarProcesos(): Observable<PortalProcesoResumen[]> {
-    return this.http.get<PortalProcesoResumen[]>('/api/v1/portal/procesos');
+    return this.http.get<PortalProcesoResumen[]>('/api/v1/portal/procesos', { context: this.contextoListado });
   }
   obtenerProceso(numeroOrden: string): Observable<PortalProcesoDetalle> {
     return this.http.get<PortalProcesoDetalle>(`/api/v1/portal/procesos/${encodeURIComponent(numeroOrden)}`);
@@ -23,10 +25,10 @@ export class PortalService {
     return this.http.get(`/api/v1/portal/cotizaciones/${id}/documento`, { responseType: 'blob' });
   }
   listarInformes(): Observable<PortalInformeResumen[]> {
-    return this.http.get<PortalInformeResumen[]>('/api/v1/portal/informes');
+    return this.http.get<PortalInformeResumen[]>('/api/v1/portal/informes', { context: this.contextoListado });
   }
   listarInformesHistoricos(): Observable<PortalInformeHistorico[]> {
-    return this.http.get<PortalInformeHistorico[]>('/api/v1/portal/informes-historicos');
+    return this.http.get<PortalInformeHistorico[]>('/api/v1/portal/informes-historicos', { context: this.contextoListado });
   }
   descargarInformeHistorico(id: string): Observable<Blob> {
     return this.http.get(`/api/v1/portal/informes-historicos/${encodeURIComponent(id)}/documento`, { responseType: 'blob' });

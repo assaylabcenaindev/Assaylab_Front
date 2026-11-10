@@ -86,13 +86,13 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary-color), #b5c93a);
+  background: linear-gradient(135deg, var(--primary-color), #2f8428);
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-size: 18px;
-  box-shadow: 0 4px 12px rgba(141, 166, 0, 0.26);
+  box-shadow: 0 4px 12px rgba(35, 111, 36, 0.26);
   transition: transform 0.2s ease;
 }
 
@@ -106,7 +106,7 @@
   right: 2px;
   width: 12px;
   height: 12px;
-  background: #10b981;
+  background: #44ad33;
   border: 2px solid #ffffff;
   border-radius: 50%;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
@@ -214,7 +214,7 @@
   left: 0;
   width: 0;
   height: 100%;
-  background: linear-gradient(135deg, var(--primary-color), #b5c93a);
+  background: linear-gradient(135deg, var(--primary-color), #2f8428);
   opacity: 0;
   transition: all 0.3s ease;
   border-radius: 12px;
@@ -232,11 +232,11 @@
 }
 
 .nav-link.active {
-  background: linear-gradient(135deg, rgba(141, 166, 0, 0.14), rgba(181, 201, 58, 0.08));
+  background: linear-gradient(135deg, rgba(68, 173, 51, 0.15), rgba(68, 173, 51, 0.06));
   color: var(--primary-color);
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(141, 166, 0, 0.16);
-  border: 1px solid rgba(141, 166, 0, 0.22);
+  box-shadow: 0 4px 12px rgba(35, 111, 36, 0.16);
+  border: 1px solid rgba(68, 173, 51, 0.26);
 }
 
 .nav-link.active::before {
@@ -266,7 +266,7 @@
   border-radius: 50%;
   background: var(--primary-color);
   flex-shrink: 0;
-  box-shadow: 0 0 8px rgba(141, 166, 0, 0.4);
+  box-shadow: 0 0 8px rgba(68, 173, 51, 0.42);
 }
 
 /* Footer del Sidebar */

@@ -31,6 +31,13 @@ export class OrdenesTrabajoService {
     return this.http.post<AsignacionOrdenTrabajo>(`/api/v1/ot/${encodeURIComponent(id)}/tomar`, {});
   }
 
+  seleccionarVariante(id: string, otAnalisisId: string, formulaVersionId: string): Observable<OrdenTrabajoDetalle> {
+    return this.http.post<OrdenTrabajoDetalle>(
+      `/api/v1/ot/${encodeURIComponent(id)}/analisis/${encodeURIComponent(otAnalisisId)}/seleccionar-variante`,
+      { formulaVersionId },
+    );
+  }
+
   enviarAInforme(id: string): Observable<OrdenTrabajoDetalle> {
     return this.http.post<OrdenTrabajoDetalle>(
       `/api/v1/ot/${encodeURIComponent(id)}/enviar-a-informe`,

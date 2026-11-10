@@ -16,7 +16,7 @@ describe('BandejasComponent', () => {
   };
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar', 'enviarAInforme']);
+    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar', 'seleccionarVariante', 'enviarAInforme']);
     api.listarGeneral.and.returnValue(of([orden]));
     api.listarPersonal.and.returnValue(of([]));
     TestBed.configureTestingModule({
@@ -94,5 +94,33 @@ describe('BandejasComponent', () => {
     const analisis = { id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Completado', tipoCaptura: 'formula' as const, formulaVersion: 2, valorResultado: '7.25', unidadResultado: 'mg/L' };
     expect(fixture.componentInstance.descripcionCaptura(analisis)).toContain('V2');
     expect(fixture.componentInstance.resultadoVisible(analisis)).toBe('7.25 mg/L');
+  });
+
+  it('exige elegir una variante cuando el análisis tiene varias fórmulas activas', () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden,
+      solicitudId: 's-1',
+      cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [{
+        id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1',
+        codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente',
+        tipoCaptura: 'formula', variantesFormula: [
+          { id: 'f-1', numeroVersion: 1, tipo: 'formula', resumen: 'Fórmula V1', unidadResultado: '%' },
+          { id: 'f-2', numeroVersion: 2, tipo: 'valorConstante', resumen: 'Valor fijo: 5 %', unidadResultado: '%' },
+        ],
+      }],
+    };
+    api.seleccionarVariante.and.returnValue(of({
+      ...detalle,
+      analisis: [{ ...detalle.analisis[0], formulaVersionId: 'f-2', formulaVersion: 2 }],
+    }));
+    fixture.componentInstance.detalle = detalle;
+    fixture.componentInstance.variantesSeleccionadas['a-1'] = 'f-2';
+
+    fixture.componentInstance.seleccionarVariante(detalle, 'a-1');
+
+    expect(api.seleccionarVariante).toHaveBeenCalledWith('ot-1', 'a-1', 'f-2');
+    expect(fixture.componentInstance.detalle?.analisis[0].formulaVersionId).toBe('f-2');
   });
 });

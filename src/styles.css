@@ -24,8 +24,15 @@ p, .font-body, .p-component {
 /* Variables globales de AssayLab */
 :root {
   --header-height: 64px;
-  --primary-color: #8da600;
-  --primary-hover: #6f8500;
+  --primary-color: #44ad33;
+  --primary-hover: #358f29;
+  --primary-dark: #246f24;
+  --primary-soft: #eaf7e8;
+  --primary-surface: #f6fbf5;
+  --primary-border: #b9dfb3;
+  --primary-focus: rgba(68, 173, 51, 0.22);
+  --primary-shadow: rgba(34, 111, 36, 0.18);
+  --on-primary: #ffffff;
   --white-color: #ffffff;
   --font-heading: 'Ubuntu', sans-serif;
   --font-body: 'Poppins', sans-serif;
@@ -34,7 +41,93 @@ p, .font-body, .p-component {
   --text-light: #999999;
   --border-color: #dddddd;
   --error-color: #e74c3c;
-  --success-color: #27ae60;
+  --success-color: #44ad33;
+  --app-modal-z-index: 5000;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--primary-surface);
+}
+
+body {
+  min-width: 320px;
+  color: #172033;
+  background:
+    radial-gradient(circle at 95% 0%, rgba(68, 173, 51, 0.09), transparent 27rem),
+    var(--primary-surface);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+router-outlet + * {
+  display: block;
+  animation: assaylab-page-enter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+button:not(:disabled):active,
+a[role='button']:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--primary-focus) !important;
+  outline-offset: 2px;
+}
+
+input:hover:not(:disabled),
+select:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: #7fc875;
+}
+
+tbody tr {
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+tbody tr:hover {
+  background: rgba(68, 173, 51, 0.055);
+}
+
+.panel,
+.form-section,
+.process-card,
+.version-card,
+.module-section,
+.request-list,
+.dashboard-panel {
+  transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.24s ease;
+}
+
+.panel:hover,
+.process-card:hover,
+.version-card:hover {
+  border-color: var(--primary-border);
+  box-shadow: 0 16px 34px rgba(30, 88, 31, 0.11);
+}
+
+/* Los diálogos de PrimeNG también deben quedar sobre el encabezado fijo. */
+.p-dialog-mask,
+.p-confirmdialog {
+  position: fixed !important;
+  z-index: var(--app-modal-z-index) !important;
 }
 
 /* Utilidades de color de AssayLab */
@@ -63,12 +156,12 @@ p, .font-body, .p-component {
 
 .p-inputtext:focus {
   border-color: var(--primary-color) !important;
-  box-shadow: 0 0 0 0.2rem rgba(141, 166, 0, 0.2) !important;
+  box-shadow: 0 0 0 0.2rem var(--primary-focus) !important;
 }
 
 .p-password input:focus {
   border-color: var(--primary-color) !important;
-  box-shadow: 0 0 0 0.2rem rgba(141, 166, 0, 0.2) !important;
+  box-shadow: 0 0 0 0.2rem var(--primary-focus) !important;
 }
 
 /* Clases de utilidad básicas */
@@ -114,7 +207,7 @@ p, .font-body, .p-component {
 }
 
 .p-toast .p-toast-message-success {
-  background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+  background: linear-gradient(135deg, #44ad33, #2f8428) !important;
   color: white !important;
 }
 
@@ -194,6 +287,24 @@ p, .font-body, .p-component {
   to {
     transform: translateX(0);
     opacity: 1;
+  }
+}
+
+@keyframes assaylab-page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

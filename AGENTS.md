@@ -24,8 +24,9 @@ Repositorio: `Assaylab_Front`, SPA Angular 20. La planificación autoritativa es
 ## Calidad y evidencia
 
 - Ejecutar `npm ci`, `npm run check:security`, `npm audit --omit=dev --audit-level=high`, `npm run build` y `npm run test:ci` según el cambio.
+- La revisión visual interactiva corresponde al usuario. No ejecutar Playwright, Computer Use ni otra automatización de navegador salvo que el usuario la solicite explícitamente en el turno actual; por defecto validar con compilación, pruebas automatizadas no visuales y comprobaciones HTTP.
 - Los flujos integrados se prueban contra la API real y registran `BE@sha + FE@sha`.
-- Playwright guarda artefactos crudos en `output/playwright/T-xxx/`; solo capturas sanitizadas y reproducibles se incorporan a la evidencia del backend.
+- Cuando el usuario autorice expresamente una validación de navegador, Playwright guarda artefactos crudos en `output/playwright/T-xxx/`; solo capturas sanitizadas y reproducibles se incorporan a la evidencia del backend.
 - Un CI verde cubre solo sus comandos. No sustituye E2E, accesibilidad, revisión de seguridad ni aceptación del laboratorio.
 
 Activa los hooks una vez por clon con `git config core.hooksPath .githooks`.

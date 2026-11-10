@@ -10,9 +10,9 @@ describe('FormulasComponent', () => {
   let api: jasmine.SpyObj<FormulasService>;
   let http: HttpTestingController;
   const version: FormulaVersionRespuesta = {
-    id: 'formula-1', analisisId: 'analisis-1', numeroVersion: 1,
+    id: 'formula-1', analisisId: 'analisis-1', varianteId: 'variante-1', numeroVersion: 1,
     expresion: 'masa / volumen', unidadResultado: 'g/mL', escalaResultado: 4,
-    estado: 'borrador',
+    estado: 'borrador', tipoConfiguracion: 'formula',
     variables: [
       { nombre: 'masa', etiqueta: 'Masa', unidad: 'g', tipo: 'decimal' },
       { nombre: 'volumen', etiqueta: 'Volumen', unidad: 'mL', tipo: 'decimal' },
@@ -84,6 +84,80 @@ describe('FormulasComponent', () => {
     expect(componente.formulario.controls.expresion.value).toBe('masa / volumen');
     expect(componente.variables.getRawValue()).toEqual(version.variables);
     expect(componente.aviso).toContain('versión nueva');
+    expect(componente.varianteSeleccionadaId).toBe('variante-1');
+  });
+
+  it('obliga a elegir una variante y muestra únicamente su historial', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const analisis = {
+      id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL',
+      tieneFormula: true, activo: true,
+    };
+    componente.todasVersiones = [
+      { ...version, id: 'formula-3', varianteId: 'variante-2', numeroVersion: 3, estado: 'activa' },
+      { ...version, id: 'formula-2', numeroVersion: 2, estado: 'activa' },
+      { ...version, numeroVersion: 1, estado: 'retirada' },
+    ];
+
+    componente.abrirEdicion(analisis);
+
+    expect(componente.selectorVarianteAbierto).toBeTrue();
+    expect(componente.editorAbierto).toBeFalse();
+    componente.abrirVariante(analisis, 'variante-1');
+    expect(componente.versiones.map((item) => item.numeroVersion)).toEqual([2, 1]);
+    expect(componente.varianteSeleccionadaId).toBe('variante-1');
+  });
+
+  it('oculta una variante completa cuando todas sus versiones están retiradas', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    componente.todasVersiones = [
+      { ...version, id: 'formula-2', varianteId: 'variante-1', numeroVersion: 2, estado: 'activa' },
+      { ...version, id: 'formula-3', varianteId: 'variante-retirada', numeroVersion: 3,
+        estado: 'retirada', tipoConfiguracion: 'valorConstante', valorConstante: '16', variables: [] },
+    ];
+
+    const variantes = componente.variantesDe('analisis-1');
+
+    expect(variantes.length).toBe(1);
+    expect(variantes[0].id).toBe('variante-1');
+  });
+
+  it('permite crear un valor constante sin simulación aunque el análisis ya tenga fórmula', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const analisis = {
+      id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL',
+      tieneFormula: true, activo: true,
+    };
+    const constante: FormulaVersionRespuesta = {
+      ...version,
+      id: 'formula-2',
+      numeroVersion: 2,
+      expresion: '1.25',
+      estado: 'activa',
+      tipoConfiguracion: 'valorConstante',
+      valorConstante: '1.25',
+      variables: [],
+    };
+    componente.catalogo = [analisis];
+    componente.analisis = [analisis];
+    componente.crearOtraVariante(analisis);
+    componente.elegirTipo('valorConstante');
+    componente.valorConstante = 1.25;
+    componente.formulario.controls.unidadResultado.setValue('g/mL');
+    api.crear.and.returnValue(of(constante));
+
+    componente.guardarValorConstante();
+
+    expect(api.crear).toHaveBeenCalledWith(jasmine.objectContaining({
+      analisisId: 'analisis-1',
+      tipoConfiguracion: 'valorConstante',
+      valorConstante: 1.25,
+      variables: [],
+      casosPrueba: [],
+      varianteId: undefined,
+    }));
+    expect(componente.aviso).toContain('guardado');
+    expect(componente.editorAbierto).toBeFalse();
   });
 
   it('retira una fórmula activa solo después de la confirmación doble', () => {

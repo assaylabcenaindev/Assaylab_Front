@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 
 export type EstadoFormula = 'borrador' | 'validada' | 'aprobada' | 'activa' | 'retirada';
 export type TipoVariableFormula = 'decimal' | 'entero' | 'texto';
+export type TipoConfiguracionFormula = 'formula' | 'valorConstante';
 
 export interface VariableFormula {
   nombre: string;
@@ -44,6 +45,7 @@ export interface CasoPruebaFormula {
 export interface FormulaVersionRespuesta {
   id: string;
   analisisId: string;
+  varianteId: string;
   numeroVersion: number;
   expresion: string;
   unidadResultado: string;
@@ -54,6 +56,8 @@ export interface FormulaVersionRespuesta {
   validadaEn?: string | null;
   aprobadaEn?: string | null;
   aprobadaPorId?: string | null;
+  tipoConfiguracion: TipoConfiguracionFormula;
+  valorConstante?: string | null;
   variables: VariableFormula[];
   constantes: ConstanteFormula[];
   dependencias: DependenciaFormula[];
@@ -71,6 +75,9 @@ export interface CrearFormulaVersionRequest {
   dependencias: DependenciaFormula[];
   calculosDerivados: CalculoDerivadoFormula[];
   casosPrueba: CasoPruebaFormula[];
+  tipoConfiguracion?: TipoConfiguracionFormula;
+  valorConstante?: number | null;
+  varianteId?: string | null;
 }
 
 export interface ResultadoPruebaFormula {

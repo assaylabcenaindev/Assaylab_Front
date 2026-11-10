@@ -15,6 +15,6 @@ describe('ProcesosPortalComponent', () => {
   });
   it('expone un estado vacío y un error recuperable', () => {
     portal.listarProcesos.and.returnValue(of([])); const vacio = TestBed.createComponent(ProcesosPortalComponent); vacio.detectChanges(); expect(vacio.nativeElement.textContent).toContain('Aún no tienes procesos');
-    portal.listarProcesos.and.returnValue(throwError(() => new Error())); const fallo = TestBed.createComponent(ProcesosPortalComponent); fallo.detectChanges(); expect(fallo.nativeElement.textContent).toContain('Reintentar');
+    portal.listarProcesos.and.returnValue(throwError(() => new Error())); const fallo = TestBed.createComponent(ProcesosPortalComponent); fallo.detectChanges(); expect(fallo.nativeElement.textContent).toContain('Reintentar'); expect(fallo.nativeElement.textContent).not.toContain('Aún no tienes procesos');
   });
 });

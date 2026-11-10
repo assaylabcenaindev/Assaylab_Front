@@ -20,11 +20,11 @@
 
     <section class="form-panel">
       <h2>
-        {{ f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis' }}
+        {{ f.formula?.tipoConfiguracion === 'valorConstante' ? 'Valor fijo configurado' : (f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis') }}
       </h2>
       <p class="capture-explanation" *ngIf="f.tipoCaptura === 'formula'; else valorDirecto">
-        Ingresa las mediciones requeridas. El sistema calcula el resultado con la fórmula
-        <strong *ngIf="f.formula">V{{ f.formula.numeroVersion }}</strong> y conserva esa versión con este registro.
+        <ng-container *ngIf="f.formula?.tipoConfiguracion === 'valorConstante'; else formulaCalculada">Esta variante no requiere mediciones: el sistema aplicará el valor fijo configurado y conservará la versión utilizada.</ng-container>
+        <ng-template #formulaCalculada>Ingresa las mediciones requeridas. El sistema calcula el resultado con la fórmula <strong *ngIf="f.formula">V{{ f.formula.numeroVersion }}</strong> y conserva esa versión con este registro.</ng-template>
       </p>
       <ng-template #valorDirecto>
         <p class="capture-explanation">Ingresa el valor final medido o validado por el analista. Este análisis no usa una fórmula automática.</p>
@@ -46,7 +46,7 @@
       </div>
 
       <div class="calculated" *ngIf="f.resultadoCalculado as calculado">
-        <span>{{ f.tipoCaptura === 'formula' ? 'Resultado calculado' : 'Resultado registrado' }}</span>
+        <span>{{ f.formula?.tipoConfiguracion === 'valorConstante' ? 'Valor constante' : (f.tipoCaptura === 'formula' ? 'Resultado calculado' : 'Resultado registrado') }}</span>
         <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
       </div>
 
@@ -127,6 +127,7 @@
 
       <footer class="actions" *ngIf="!resultadoCompletado">
         <button
+          *ngIf="f.formula?.tipoConfiguracion !== 'valorConstante'"
           type="button"
           class="secondary"
           (click)="guardar()"

@@ -26,6 +26,7 @@ export class UsuariosComponent implements OnInit {
   guardando = false;
   seleccionado: UsuarioAdministrable | null = null;
   usuarioRetiro: UsuarioAdministrable | null = null;
+  usuarioEliminacion: UsuarioAdministrable | null = null;
   pestana: 'crear' | 'administrar' = 'administrar';
   busqueda = '';
   rolFiltro = '';
@@ -201,6 +202,38 @@ export class UsuariosComponent implements OnInit {
       error: () => {
         this.guardando = false;
         this.error = 'No se pudo eliminar el acceso del usuario.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  solicitarEliminacion(usuario: UsuarioAdministrable): void {
+    this.usuarioEliminacion = usuario;
+    this.error = '';
+  }
+
+  cancelarEliminacion(): void {
+    if (!this.guardando) this.usuarioEliminacion = null;
+  }
+
+  confirmarEliminacion(): void {
+    if (!this.usuarioEliminacion || this.guardando) return;
+    const id = this.usuarioEliminacion.id;
+    this.guardando = true;
+    this.http.delete(`/api/v1/usuarios/${id}`).subscribe({
+      next: () => {
+        this.guardando = false;
+        this.usuarioEliminacion = null;
+        this.aviso = 'Usuario eliminado definitivamente. Su cuenta y sus credenciales ya no existen.';
+        this.feedback.success(this.aviso, 'Usuario eliminado');
+        this.cargar();
+      },
+      error: (respuesta) => {
+        this.guardando = false;
+        this.usuarioEliminacion = null;
+        this.error = respuesta?.error?.detail ?? respuesta?.error?.title ??
+          'No se pudo eliminar el usuario. Si tiene historial, utiliza Eliminar acceso.';
+        this.feedback.error(this.error, 'No se pudo eliminar el usuario');
         this.cdr.markForCheck();
       },
     });

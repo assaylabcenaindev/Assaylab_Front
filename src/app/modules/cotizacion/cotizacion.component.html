@@ -36,7 +36,7 @@
       <button type="button" class="primary-btn" (click)="crearBorrador()" [disabled]="cargando || !!cotizacion || !solicitudSeleccionada">
         {{ cargando ? 'Consultando…' : 'Abrir o preparar cotización' }}
       </button>
-      <p class="muted wide" *ngIf="!cargando && !solicitudes.length">No existen solicitudes aprobadas por el cliente ni cotizaciones disponibles.</p>
+      <p class="muted wide" *ngIf="!cargando && !error && !solicitudes.length">No existen solicitudes aprobadas por el cliente ni cotizaciones disponibles.</p>
     </section>
 
     <ng-container *ngIf="cotizacion as actual">

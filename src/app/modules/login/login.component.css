@@ -1,7 +1,7 @@
 .login-container {
-  --lab-primary: #8da600;
-  --lab-primary-hover: #6f8500;
-  --lab-focus: rgba(141, 166, 0, 0.18);
+  --lab-primary: #44ad33;
+  --lab-primary-hover: #358f29;
+  --lab-focus: rgba(68, 173, 51, 0.22);
   min-height: 100vh;
   display: flex;
   font-family: var(--font-body);
@@ -13,7 +13,9 @@
   align-items: center;
   justify-content: center;
   padding: 2rem;
-  background-color: white;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(68, 173, 51, 0.1), transparent 17rem),
+    white;
 }
 
 .login-right {
@@ -26,11 +28,13 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  animation: login-image-drift 16s ease-in-out infinite alternate;
 }
 
 .login-form-container {
   width: 100%;
   max-width: 400px;
+  animation: login-card-enter 0.55s cubic-bezier(0.2, 0.8, 0.25, 1) both;
 }
 
 .logo {
@@ -114,12 +118,15 @@
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.2s;
+  box-shadow: 0 10px 24px rgba(35, 111, 36, 0.2);
+  transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s;
   margin-bottom: 1.5rem;
 }
 
 .login-btn:hover:not(:disabled) {
   background-color: var(--lab-primary-hover);
+  box-shadow: 0 14px 30px rgba(35, 111, 36, 0.28);
+  transform: translateY(-2px);
 }
 
 .login-btn:disabled {
@@ -150,6 +157,16 @@ form { display: grid; gap: .45rem; margin-top: 1.5rem; }
 input { border: 1px solid #c9c9c9; border-radius: 6px; font: inherit; padding: .7rem; }
 label { font-weight: 600; margin-top: .4rem; }
 small, .login-error { color: #b42318; margin: 0; }
-button { background: #8da600; border: 0; border-radius: 6px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; margin-top: .8rem; padding: .75rem; }
+button { background: #44ad33; border: 0; border-radius: 6px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; margin-top: .8rem; padding: .75rem; }
 button:disabled { cursor: wait; opacity: .6; }
-.recovery-link { color: #617400; font-weight: 600; margin-top: .45rem; text-align: center; }
+.recovery-link { color: #246f24; font-weight: 600; margin-top: .45rem; text-align: center; }
+
+@keyframes login-card-enter {
+  from { opacity: 0; transform: translateY(18px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes login-image-drift {
+  from { transform: scale(1.01); }
+  to { transform: scale(1.055); }
+}

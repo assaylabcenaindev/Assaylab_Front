@@ -23,8 +23,8 @@
     <div class="filters"><label>Nombre o correo <input #buscar type="search" [value]="busqueda" (input)="actualizarBusqueda(buscar.value)" placeholder="Ej. analista@assaylab.com" /></label><label>Rol <select #rol [value]="rolFiltro" (change)="actualizarRol(rol.value)"><option value="">Todos los roles</option><option *ngFor="let item of roles" [value]="item">{{ etiquetaRol(item) }}</option></select></label></div>
     <div class="summary"><strong>{{ usuariosFiltrados.length }}</strong><span>usuarios encontrados</span><span>Página {{ pagina }} de {{ totalPaginas }}</span></div>
     <p *ngIf="cargando" class="empty">Cargando usuarios…</p>
-    <div class="table-wrap" *ngIf="!cargando && usuariosPagina.length"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions"><button type="button" class="link" (click)="editar(usuario)">Editar</button><button type="button" class="danger" *ngIf="usuario.activo" (click)="solicitarRetiro(usuario)">Eliminar acceso</button></td></tr></tbody></table></div>
-    <p class="empty" *ngIf="!cargando && !usuariosPagina.length">No hay usuarios que coincidan con los filtros.</p>
+    <div class="table-wrap" *ngIf="!cargando && usuariosPagina.length"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions"><button type="button" class="link" (click)="editar(usuario)">Editar</button><button type="button" class="danger" *ngIf="usuario.activo" (click)="solicitarRetiro(usuario)">Eliminar acceso</button><button type="button" class="delete-user" (click)="solicitarEliminacion(usuario)">Eliminar usuario</button></td></tr></tbody></table></div>
+    <p class="empty" *ngIf="!cargando && !error && !usuariosPagina.length">No hay usuarios que coincidan con los filtros.</p>
     <footer class="pagination"><span>Mostrando {{ usuariosPagina.length }} de {{ usuariosFiltrados.length }}</span><div><button type="button" class="secondary" [disabled]="pagina === 1" (click)="cambiarPagina(-1)">Anterior</button><button type="button" class="secondary" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(1)">Siguiente</button></div></footer>
   </section>
 
@@ -38,4 +38,18 @@
     [ocupado]="guardando"
     (cancelado)="cancelarRetiro()"
     (confirmado)="confirmarRetiro()" />
+
+  <app-confirmacion-doble
+    [abierto]="!!usuarioEliminacion"
+    titulo="Eliminar usuario definitivamente"
+    [elemento]="usuarioEliminacion ? usuarioEliminacion.nombre + ' · ' + usuarioEliminacion.email : ''"
+    detalle="La cuenta, sus roles y sus credenciales se borrarán físicamente. Esta operación no se puede deshacer."
+    proteccionTitulo="El borrado solo procede sin historial asociado."
+    proteccionDetalle="Si la persona ya intervino en solicitudes, documentos, resultados u otros registros, el sistema bloqueará el borrado y deberás usar Eliminar acceso."
+    confirmacionDetalle="Escribe la frase completa para borrar físicamente esta cuenta. Esta acción es permanente."
+    palabra="ELIMINAR USUARIO"
+    accionFinal="Sí, eliminar usuario"
+    [ocupado]="guardando"
+    (cancelado)="cancelarEliminacion()"
+    (confirmado)="confirmarEliminacion()" />
 </main>

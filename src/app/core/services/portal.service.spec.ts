@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 import { PortalService } from './portal.service';
 
 describe('PortalService', () => {
@@ -13,7 +14,7 @@ describe('PortalService', () => {
     const req = http.expectOne('/api/v1/portal/activar'); expect(req.request.body).toEqual({ token: 'token-unico', nuevaClave: 'ClaveSegura!2026' }); req.flush(null);
   });
   it('lista y obtiene únicamente mediante las rutas propias del portal', () => {
-    servicio.listarProcesos().subscribe(); const lista = http.expectOne('/api/v1/portal/procesos'); expect(lista.request.method).toBe('GET'); lista.flush([]);
+    servicio.listarProcesos().subscribe(); const lista = http.expectOne('/api/v1/portal/procesos'); expect(lista.request.method).toBe('GET'); expect(lista.request.context.get(ERROR_SILENCIOSO)).toBeTrue(); lista.flush([]);
     servicio.obtenerProceso('2026/001').subscribe(); const detalle = http.expectOne('/api/v1/portal/procesos/2026%2F001'); expect(detalle.request.method).toBe('GET'); detalle.flush({});
   });
   it('responde con decisión e idempotencia explícitas', () => {
@@ -29,7 +30,7 @@ describe('PortalService', () => {
   it('lista y descarga los informes emitidos del cliente', () => {
     servicio.listarInformes().subscribe();
     const lista = http.expectOne('/api/v1/portal/informes');
-    expect(lista.request.method).toBe('GET'); lista.flush([]);
+    expect(lista.request.method).toBe('GET'); expect(lista.request.context.get(ERROR_SILENCIOSO)).toBeTrue(); lista.flush([]);
     servicio.descargarInforme('i-1').subscribe();
     const archivo = http.expectOne('/api/v1/portal/informes/i-1/documento');
     expect(archivo.request.responseType).toBe('blob'); archivo.flush(new Blob());

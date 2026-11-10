@@ -107,14 +107,14 @@
       </div>
     </section>
 
-    <section class="module-section module-section--admin" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR') || auth.tienePermiso('USUARIOS_GESTIONAR') || auth.tienePermiso('PLANTILLAS_GESTIONAR') || auth.tienePermiso('FORMULAS_GESTIONAR')">
+    <section class="module-section module-section--admin" *ngIf="auth.tienePermiso('CATALOGO_GESTIONAR') || auth.tienePermiso('PRECIOS_GESTIONAR') || auth.tienePermiso('USUARIOS_GESTIONAR') || auth.tienePermiso('FORMULAS_GESTIONAR')">
       <header class="module-header">
         <span class="module-number">03</span>
         <span class="module-icon"><i class="pi pi-cog"></i></span>
         <div class="module-copy">
           <p>Administración</p>
           <h3>Configuración y seguridad del sistema</h3>
-          <span>Mantén actualizados accesos, catálogo, fórmulas y documentos institucionales.</span>
+          <span>Mantén actualizados los accesos, el catálogo, los precios y las fórmulas.</span>
         </div>
       </header>
       <div class="workflow-grid workflow-grid--admin">
@@ -130,14 +130,8 @@
           <p>Crea cuentas, asigna funciones y mantén sus datos al día.</p>
           <span class="step-action">Administrar <i class="pi pi-arrow-right"></i></span>
         </a>
-        <a class="workflow-step" routerLink="/administracion/plantillas" *ngIf="auth.tienePermiso('PLANTILLAS_GESTIONAR')">
-          <div class="step-top"><span class="step-icon"><i class="pi pi-file-pdf"></i></span><span class="step-order">03</span></div>
-          <h3>Documentos</h3>
-          <p>Configura la presentación de las cotizaciones e informes nuevos.</p>
-          <span class="step-action">Configurar <i class="pi pi-arrow-right"></i></span>
-        </a>
         <a class="workflow-step" routerLink="/administracion/formulas" *ngIf="auth.tienePermiso('FORMULAS_GESTIONAR')">
-          <div class="step-top"><span class="step-icon"><i class="pi pi-calculator"></i></span><span class="step-order">04</span></div>
+          <div class="step-top"><span class="step-icon"><i class="pi pi-calculator"></i></span><span class="step-order">03</span></div>
           <h3>Fórmulas</h3>
           <p>Crea, comprueba y activa cálculos técnicos reutilizables.</p>
           <span class="step-action">Configurar <i class="pi pi-arrow-right"></i></span>

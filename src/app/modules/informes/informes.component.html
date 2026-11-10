@@ -68,7 +68,7 @@
 
   <section class="reports-panel" *ngIf="vista === 'pendientes'" [attr.aria-busy]="cargando">
     <p class="loading" *ngIf="cargando">Consultando órdenes listas para informe…</p>
-    <div class="empty" *ngIf="!cargando && informesPendientes.length === 0">
+    <div class="empty" *ngIf="!cargando && !error && informesPendientes.length === 0">
       <i class="pi pi-file-pdf" aria-hidden="true"></i>
       <h2>No hay órdenes listas para informe</h2>
       <p>Cuando una orden complete todos sus análisis y sea enviada a informe, aparecerá aquí.</p>

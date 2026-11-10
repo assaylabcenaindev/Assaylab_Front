@@ -28,10 +28,20 @@ export interface OrdenTrabajoAnalisis {
   unidad?: string;
   estado: string;
   tipoCaptura: 'formula' | 'directa';
+  formulaVersionId?: string | null;
   formulaVersion?: number | null;
+  variantesFormula?: VarianteFormulaOrdenTrabajo[];
   valorResultado?: string | null;
   unidadResultado?: string | null;
   resultadoRegistradoEn?: string | null;
+}
+
+export interface VarianteFormulaOrdenTrabajo {
+  id: string;
+  numeroVersion: number;
+  tipo: 'formula' | 'valorConstante';
+  resumen: string;
+  unidadResultado: string;
 }
 
 export interface OrdenTrabajoDetalle {

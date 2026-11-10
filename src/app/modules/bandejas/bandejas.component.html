@@ -142,11 +142,22 @@
             </small>
           </div>
           <span class="state">{{ estadoLegible(analisis.estado) }}</span>
-          <a
-            *ngIf="estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'"
-            class="result-link"
-            [routerLink]="['/registro-resultados', orden.id, analisis.id]"
-          >{{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : analisis.estado === 'Completado' ? 'Ver o corregir' : 'Continuar' }}</a>
+          <div class="variant-actions" *ngIf="estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'">
+            <ng-container *ngIf="analisis.tipoCaptura === 'formula' && !analisis.formulaVersionId && variantesDe(analisis).length > 1; else accesoResultado">
+              <label>Variante de cálculo
+                <select [(ngModel)]="variantesSeleccionadas[analisis.id]">
+                  <option value="">Seleccionar variante</option>
+                  <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.resumen }}</option>
+                </select>
+              </label>
+              <button type="button" class="primary-button" (click)="seleccionarVariante(orden, analisis.id)" [disabled]="!variantesSeleccionadas[analisis.id] || seleccionandoVariante === analisis.id">
+                {{ seleccionandoVariante === analisis.id ? 'Asignando…' : 'Usar variante' }}
+              </button>
+            </ng-container>
+            <ng-template #accesoResultado>
+              <a class="result-link" [routerLink]="['/registro-resultados', orden.id, analisis.id]">{{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : analisis.estado === 'Completado' ? 'Ver o corregir' : 'Continuar' }}</a>
+            </ng-template>
+          </div>
         </div>
       </section>
 

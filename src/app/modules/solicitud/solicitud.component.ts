@@ -15,11 +15,14 @@ import {
   CasoEstudio,
   ClienteEntrada,
   EntregaSolicitudEntrada,
+  GrupoEstadoSolicitud,
   MuestraEntrada,
   SolicitudPayload,
   SolicitudRespuesta,
   SolicitudesService,
 } from '../../core/services/solicitudes.service';
+
+type PestanaSolicitud = 'crear' | 'guardadas';
 
 function fechasCoherentes(control: AbstractControl): ValidationErrors | null {
   const elaboracion = control.get('fechaElaboracion')?.value as string | undefined;
@@ -86,7 +89,12 @@ export class SolicitudComponent implements OnInit {
   casos: CasoEstudio[] = [];
   analisis: AnalisisCatalogo[] = [];
   solicitudes: SolicitudRespuesta[] = [];
+  pestanaActiva: PestanaSolicitud = 'crear';
   filtro = '';
+  grupoEstado: GrupoEstadoSolicitud = 'todas';
+  paginaSolicitudes = 1;
+  totalSolicitudes = 0;
+  readonly tamanoPagina = 20;
   busquedaAnalisis = '';
   cargando = false;
   cargandoSolicitud = false;
@@ -119,6 +127,33 @@ export class SolicitudComponent implements OnInit {
   get faltantesLegibles(): string[] { return this.faltantes.map((x) => this.etiquetaFaltante(x)); }
   get puedeEditar(): boolean { return this.auth.tienePermiso('SOLICITUD_EDITAR'); }
   get formularioEditable(): boolean { return !this.editando || this.puedeModificar(this.editando); }
+  get totalPaginas(): number { return Math.max(1, Math.ceil(this.totalSolicitudes / this.tamanoPagina)); }
+
+  cambiarPestana(pestana: PestanaSolicitud): void {
+    this.pestanaActiva = pestana;
+    this.error = '';
+    if (pestana === 'guardadas') this.cargarSolicitudes(this.filtro, this.paginaSolicitudes);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  nuevaSolicitud(): void {
+    if (this.formulario.dirty && !confirm('Hay cambios sin guardar. ¿Deseas iniciar una solicitud nueva?')) return;
+    this.editando = undefined;
+    this.faltantes = [];
+    this.aviso = '';
+    this.error = '';
+    this.pasoActual = 1;
+    this.casoAnterior = '';
+    this.analisis = [];
+    this.busquedaAnalisis = '';
+    this.formulario.reset();
+    this.formulario.enable({ emitEvent: false });
+    this.muestras.clear();
+    this.muestras.push(this.nuevaMuestra());
+    this.formulario.markAsPristine();
+    this.pestanaActiva = 'crear';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   irAlPaso(paso: number): void {
     this.pasoActual = Math.min(6, Math.max(1, paso));
@@ -286,10 +321,12 @@ export class SolicitudComponent implements OnInit {
   editar(solicitud: SolicitudRespuesta): void {
     this.cargandoSolicitud = true;
     this.editando = solicitud;
+    this.pestanaActiva = 'crear';
     this.api.obtener(solicitud.id).subscribe({
       next: (persistida) => {
         this.aplicarSolicitud(persistida);
         this.cargandoSolicitud = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
         this.cdr.markForCheck();
       },
       error: () => {
@@ -343,12 +380,29 @@ export class SolicitudComponent implements OnInit {
     return etiquetas[estado.toUpperCase()] ?? estado.toLowerCase().replace(/^./, (x) => x.toUpperCase());
   }
 
-  buscar(): void { this.cargarSolicitudes(this.filtro); }
+  buscar(): void {
+    this.paginaSolicitudes = 1;
+    this.cargarSolicitudes(this.filtro, 1);
+  }
 
-  cargarSolicitudes(filtro = ''): void {
+  cambiarGrupoEstado(): void { this.buscar(); }
+
+  cambiarPagina(direccion: -1 | 1): void {
+    const nueva = this.paginaSolicitudes + direccion;
+    if (nueva < 1 || nueva > this.totalPaginas || this.cargando) return;
+    this.cargarSolicitudes(this.filtro, nueva);
+  }
+
+  cargarSolicitudes(filtro = '', paginaActual = 1): void {
     this.cargando = true;
-    this.api.listar(1, 50, filtro).subscribe({
-      next: (pagina) => { this.solicitudes = pagina.items; this.cargando = false; this.cdr.markForCheck(); },
+    this.api.listar(paginaActual, this.tamanoPagina, filtro, this.grupoEstado).subscribe({
+      next: (pagina) => {
+        this.solicitudes = pagina.items;
+        this.paginaSolicitudes = pagina.pagina;
+        this.totalSolicitudes = pagina.total;
+        this.cargando = false;
+        this.cdr.markForCheck();
+      },
       error: () => { this.error = 'No se pudo cargar el listado persistente de solicitudes.'; this.cargando = false; this.cdr.markForCheck(); },
     });
   }
@@ -371,6 +425,7 @@ export class SolicitudComponent implements OnInit {
     if (!solicitud.muestras.length) this.muestras.push(this.nuevaMuestra());
     if (this.puedeModificar(solicitud)) this.formulario.enable({ emitEvent: false });
     else this.formulario.disable({ emitEvent: false });
+    this.formulario.markAsPristine();
     this.agregarListado(solicitud);
     this.aviso = this.puedeModificar(solicitud)
       ? `Editando ${solicitud.numeroOrden}. Verifica los datos antes de actualizar.`

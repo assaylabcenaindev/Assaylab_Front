@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { PortalService } from '../../../core/services/portal.service';
 import { InformesPortalComponent } from './informes-portal.component';
 
@@ -36,5 +36,20 @@ describe('InformesPortalComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('LAB-001');
     expect(fixture.nativeElement.textContent).toContain('Original histórico');
     expect(portal.listarInformesHistoricos).toHaveBeenCalled();
+  });
+
+  it('distingue una lista vacía de un fallo real de carga', () => {
+    portal.listarInformes.and.returnValue(of([]));
+    portal.listarInformesHistoricos.and.returnValue(of([]));
+    const vacio = TestBed.createComponent(InformesPortalComponent);
+    vacio.detectChanges();
+    expect(vacio.nativeElement.textContent).toContain('Aún no tienes informes emitidos');
+    expect(vacio.nativeElement.textContent).toContain('No hay informes históricos asociados');
+
+    portal.listarInformes.and.returnValue(throwError(() => new Error('sin conexión')));
+    const fallo = TestBed.createComponent(InformesPortalComponent);
+    fallo.detectChanges();
+    expect(fallo.nativeElement.textContent).toContain('No pudimos cargar tus informes');
+    expect(fallo.nativeElement.textContent).not.toContain('Aún no tienes informes emitidos');
   });
 });

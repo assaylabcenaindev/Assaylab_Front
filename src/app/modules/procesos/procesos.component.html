@@ -56,7 +56,11 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="7" class="vacio">{{ cargando ? 'Consultando cotizaciones…' : 'No se encontraron cotizaciones con esos filtros.' }}</td></tr>
+          @if (cargando) {
+            <tr><td colspan="7" class="vacio">Consultando cotizaciones…</td></tr>
+          } @else if (!error) {
+            <tr><td colspan="7" class="vacio">No se encontraron cotizaciones con esos filtros.</td></tr>
+          }
         }
       </tbody>
     </table>

@@ -48,12 +48,9 @@ describe('MainLayoutComponent', () => {
     expect(rutas).not.toContain('/auditoria');
   });
 
-  it('muestra la administración de plantillas solo con su permiso', () => {
+  it('no muestra el módulo retirado de plantillas aunque el permiso exista', () => {
     permisos.add('PLANTILLAS_GESTIONAR');
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
-    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeTrue();
-
-    permisos.delete('PLANTILLAS_GESTIONAR');
     expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeFalse();
   });
 

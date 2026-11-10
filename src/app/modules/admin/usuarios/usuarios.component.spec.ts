@@ -87,4 +87,47 @@ describe('UsuariosComponent', () => {
     http.expectOne('/api/v1/usuarios').flush([]);
     expect(componente.aviso).toContain('históricos');
   });
+
+  it('elimina físicamente un usuario solo después de solicitar la confirmación doble', () => {
+    const usuario = {
+      id: '0199b4aa-1000-7000-8000-000000000004',
+      nombre: 'Cuenta creada por error',
+      email: 'error@assaylab.local',
+      roles: ['ANALISTA'],
+      activo: true,
+      requiereCambioClave: false,
+    };
+    componente.solicitarEliminacion(usuario);
+    http.expectNone(`/api/v1/usuarios/${usuario.id}`);
+
+    componente.confirmarEliminacion();
+
+    const solicitud = http.expectOne(`/api/v1/usuarios/${usuario.id}`);
+    expect(solicitud.request.method).toBe('DELETE');
+    solicitud.flush(null);
+    http.expectOne('/api/v1/usuarios').flush([]);
+    expect(componente.aviso).toContain('definitivamente');
+  });
+
+  it('explica cuando el servidor bloquea el borrado por historial relacionado', () => {
+    const usuario = {
+      id: '0199b4aa-1000-7000-8000-000000000005',
+      nombre: 'Cuenta con historial',
+      email: 'historial@assaylab.local',
+      roles: ['CLIENTE'],
+      activo: true,
+      requiereCambioClave: false,
+    };
+    componente.solicitarEliminacion(usuario);
+    componente.confirmarEliminacion();
+
+    const solicitud = http.expectOne(`/api/v1/usuarios/${usuario.id}`);
+    solicitud.flush(
+      { title: 'El usuario tiene historial relacionado.', detail: 'Utiliza Eliminar acceso para conservar los registros.' },
+      { status: 409, statusText: 'Conflict' },
+    );
+
+    expect(componente.error).toContain('Eliminar acceso');
+    expect(componente.usuarioEliminacion).toBeNull();
+  });
 });

@@ -41,6 +41,39 @@ describe('SolicitudComponent', () => {
     expect(componente.solicitudes[0].cliente.razonSocial).toBe('Cliente persistido');
   });
 
+  it('separa creación y solicitudes guardadas en pestañas con páginas de veinte', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+
+    componente.cambiarPestana('guardadas');
+
+    expect(componente.pestanaActiva).toBe('guardadas');
+    expect(api.listar).toHaveBeenCalledWith(1, 20, '', 'todas');
+    expect(componente.totalSolicitudes).toBe(1);
+  });
+
+  it('abre el formulario al continuar un borrador guardado', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.pestanaActiva = 'guardadas';
+    spyOn(window, 'scrollTo');
+
+    componente.editar(persistida);
+
+    expect(api.obtener).toHaveBeenCalledWith(persistida.id);
+    expect(componente.pestanaActiva).toBe('crear');
+    expect(componente.editando?.id).toBe(persistida.id);
+    expect(componente.formulario.controls.cliente.controls.razonSocial.value).toBe('Cliente persistido');
+  });
+
+  it('envía el filtro de etapa al buscar solicitudes guardadas', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.filtro = '2026-00001';
+    componente.grupoEstado = 'borradores';
+
+    componente.buscar();
+
+    expect(api.listar).toHaveBeenCalledWith(1, 20, '2026-00001', 'borradores');
+  });
+
   it('conserva el UUID de la muestra al editar y actualizar', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.editar(persistida);

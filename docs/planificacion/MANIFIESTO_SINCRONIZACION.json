@@ -4,17 +4,17 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "9754b2dd6da11dc161b9c1cdfd54398c8dae79fe"
+    "commit": "ddc47c6c358d903c312fab165b8198ff77fb4f19"
   },
-  "sincronizado_utc": "2026-11-07T02:59:26Z",
+  "sincronizado_utc": "2026-11-10T04:00:41Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261107T0240Z-politica-operativa-infraestructura"
+    "sesion": "EQUIPO-01-20261109-UX-INTEGRAL"
   },
   "archivos": [
     {
       "ruta": "ARQUITECTURA.md",
-      "sha256": "8acf7350317f6d14dd8490704e29840a857d1a23ef1fae524bae2aeca032e4d1"
+      "sha256": "f5ad05ee6ac152636e99ff7e473327aa743802c069ae432feb5ef364249c6d6c"
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
@@ -26,7 +26,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "368bc8fca427b14b8d0593fcd0b5cfc84ee76da09c3a842c6c4cc9f5a46ddff9"
+      "sha256": "f757458046ba67a819f84b70f8066766ad42dfcdcba225a46631749cf21690e1"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -82,7 +82,7 @@
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "457d9aec57fbe6971c6d258419f63575ee7cc22e0ad944aed7643b330d32b7ab"
+      "sha256": "f2734683333915f284b5fad349a7704e90e9d3a1b15873f744f1589f7f9f8f82"
     },
     {
       "ruta": "TASKS.md",

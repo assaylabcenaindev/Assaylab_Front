@@ -22,6 +22,7 @@ describe('ResultadosComponent', () => {
       numeroVersion: 1,
       unidadResultado: '%',
       escalaResultado: 2,
+      tipoConfiguracion: 'formula' as const,
     },
     campos: [
       {

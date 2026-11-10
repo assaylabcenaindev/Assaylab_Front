@@ -10,11 +10,11 @@
 
   <p class="error" *ngIf="error" role="alert">{{ error }}</p>
   <p class="loading" *ngIf="cargando">Consultando tus informes…</p>
-  <div class="empty" *ngIf="!cargando && informes.length === 0">
+  <div class="empty" *ngIf="!cargando && !error && informes.length === 0">
     <h2>Aún no tienes informes emitidos</h2>
     <p>Cuando el laboratorio autorice y emita un informe final, aparecerá aquí.</p>
   </div>
-  <div class="cards" *ngIf="!cargando && informes.length">
+  <div class="cards" *ngIf="!cargando && !error && informes.length">
     <article *ngFor="let informe of informes">
       <span>Informe final</span>
       <h2>{{ informe.numeroOrden }}</h2>

@@ -45,6 +45,8 @@ export interface FormularioResultado {
     numeroVersion: number;
     unidadResultado: string;
     escalaResultado: number;
+    tipoConfiguracion: 'formula' | 'valorConstante';
+    valorConstante?: string | null;
   } | null;
   campos: CampoResultado[];
   resultadoCalculado?: { valor: string; unidad: string } | null;

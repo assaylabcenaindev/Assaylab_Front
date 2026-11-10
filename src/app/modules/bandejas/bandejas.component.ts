@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { OrdenTrabajoBandeja, OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
@@ -11,7 +12,7 @@ type VistaBandeja = 'general' | 'editables' | 'completadas';
 @Component({
   selector: 'app-bandejas',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './bandejas.component.html',
   styleUrl: './bandejas.component.css',
 })
@@ -32,6 +33,8 @@ export class BandejasComponent implements OnInit {
   preguntaAsignacion = false;
   error = '';
   aviso = '';
+  variantesSeleccionadas: Record<string, string> = {};
+  seleccionandoVariante?: string;
 
   ngOnInit(): void { this.cargar(); }
 
@@ -77,6 +80,9 @@ export class BandejasComponent implements OnInit {
     this.api.obtener(orden.id).subscribe({
       next: (detalle) => {
         this.detalle = detalle;
+        this.variantesSeleccionadas = Object.fromEntries(
+          detalle.analisis.map((item) => [item.id, item.formulaVersionId ?? '']),
+        );
         const usuarioId = this.auth.getCurrentUser()?.id;
         const yaAsignada = !!usuarioId && detalle.analistasAsignados.some((item) => item.usuarioId === usuarioId);
         this.preguntaAsignacion = !yaAsignada && detalle.estado !== 'EnviadaAInforme';
@@ -120,6 +126,26 @@ export class BandejasComponent implements OnInit {
   cerrarDetalle(): void {
     this.detalle = undefined;
     this.preguntaAsignacion = false;
+  }
+
+  seleccionarVariante(orden: OrdenTrabajoDetalle, analisisId: string): void {
+    const formulaVersionId = this.variantesSeleccionadas[analisisId];
+    if (!formulaVersionId || this.seleccionandoVariante) return;
+    this.seleccionandoVariante = analisisId;
+    this.error = '';
+    this.api.seleccionarVariante(orden.id, analisisId, formulaVersionId).subscribe({
+      next: (detalle) => {
+        this.detalle = detalle;
+        this.seleccionandoVariante = undefined;
+        this.aviso = 'Variante asignada al análisis. Ya puedes registrar el resultado.';
+        this.cdr.markForCheck();
+      },
+      error: (respuesta) => {
+        this.seleccionandoVariante = undefined;
+        this.error = respuesta.error?.title ?? 'No se pudo asignar la variante seleccionada.';
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   nombresAnalistas(orden: OrdenTrabajoBandeja): string {
@@ -170,9 +196,22 @@ export class BandejasComponent implements OnInit {
   }
 
   descripcionCaptura(analisis: OrdenTrabajoDetalle['analisis'][number]): string {
+    const variantes = this.variantesDe(analisis);
+    if (analisis.formulaVersionId) {
+      return variantes.find((item) => item.id === analisis.formulaVersionId)?.resumen
+        ?? `Cálculo con fórmula${analisis.formulaVersion ? ` · V${analisis.formulaVersion}` : ''}`;
+    }
+    if (analisis.formulaVersion) return `Cálculo con fórmula · V${analisis.formulaVersion}`;
+    if (variantes.length === 1) {
+      return `${variantes[0].resumen} · asignación automática`;
+    }
     return analisis.tipoCaptura === 'formula'
-      ? `Cálculo con fórmula${analisis.formulaVersion ? ` · V${analisis.formulaVersion}` : ''}`
+      ? variantes.length > 0 ? `${variantes.length} variantes disponibles` : 'Sin variante activa'
       : 'Valor directo registrado por el analista';
+  }
+
+  variantesDe(analisis: OrdenTrabajoDetalle['analisis'][number]) {
+    return analisis.variantesFormula ?? [];
   }
 
   resultadoVisible(analisis: OrdenTrabajoDetalle['analisis'][number]): string | null {

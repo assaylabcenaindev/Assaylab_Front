@@ -110,6 +110,7 @@ export interface SolicitudRespuesta {
   revisionCliente?: SolicitudRevisionRespuesta;
 }
 export interface PaginaSolicitudes { items: SolicitudRespuesta[]; pagina: number; tamano: number; total: number; }
+export type GrupoEstadoSolicitud = 'todas' | 'borradores' | 'listas' | 'revision' | 'aprobadas' | 'cerradas';
 export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; version: number; }
 export interface CasoEstudio { id: string; codigo: string; nombre: string; }
 export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; tipo: string; metodoNorma: string; unidad: string; referencia: string; tieneFormula: boolean; tipoResultado?: string; nota?: string; precioVigente?: number | null; }
@@ -120,9 +121,10 @@ export class SolicitudesService {
   casos(): Observable<CasoEstudio[]> { return this.http.get<CasoEstudio[]>('/api/v1/catalogo/casos-estudio'); }
   analisisPorCaso(id: string): Observable<AnalisisCatalogo[]> { return this.http.get<AnalisisCatalogo[]>(`/api/v1/catalogo/casos-estudio/${id}/analisis`); }
   crear(payload: SolicitudPayload): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>('/api/v1/solicitudes', payload); }
-  listar(pagina = 1, tamano = 50, filtro = ''): Observable<PaginaSolicitudes> {
+  listar(pagina = 1, tamano = 20, filtro = '', grupoEstado: GrupoEstadoSolicitud = 'todas'): Observable<PaginaSolicitudes> {
     const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
     if (filtro.trim()) params.set('filtro', filtro.trim());
+    if (grupoEstado !== 'todas') params.set('grupoEstado', grupoEstado);
     return this.http.get<PaginaSolicitudes>(`/api/v1/solicitudes?${params.toString()}`);
   }
   obtener(id: string): Observable<SolicitudRespuesta> { return this.http.get<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`); }

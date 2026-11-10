@@ -15,6 +15,9 @@ export class ConfirmacionDobleComponent implements OnChanges {
   @Input() detalle = '';
   @Input() palabra = 'RETIRAR';
   @Input() accionFinal = 'Sí, retirar';
+  @Input() proteccionTitulo = 'El historial no se elimina.';
+  @Input() proteccionDetalle = 'Los documentos y registros ya generados conservarán sus datos originales.';
+  @Input() confirmacionDetalle = 'Esta confirmación evita retiros accidentales. La acción impedirá utilizar el elemento en procesos nuevos.';
   @Input() ocupado = false;
   @Output() cancelado = new EventEmitter<void>();
   @Output() confirmado = new EventEmitter<void>();
