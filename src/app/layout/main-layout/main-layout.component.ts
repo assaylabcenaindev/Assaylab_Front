@@ -27,6 +27,7 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permisos: ['COTIZACION_EMITIR', 'PROCESOS_CONSULTAR'], active: false },
     { label: 'Órdenes de trabajo', icon: 'pi-briefcase', route: '/ordenes-analista', permiso: 'OT_BANDEJA', active: false },
     { label: 'Informes de resultados', icon: 'pi-file-pdf', route: '/informes', permiso: 'INFORME_REVISAR', active: false },
+    { label: 'Auditoría', icon: 'pi-history', route: '/auditoria', permiso: 'AUDITORIA_CONSULTAR', active: false },
     { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },
     { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
     { label: 'Fórmulas', icon: 'pi-calculator', route: '/administracion/formulas', permiso: 'FORMULAS_GESTIONAR', active: false },

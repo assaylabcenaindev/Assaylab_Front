@@ -4,18 +4,6 @@ import {
   usuarioInternoGuard,
 } from './core/guards/auth.guard';
 
-const unavailableScreen = (screen: string, permiso: string) => ({
-  path: screen,
-  canActivate: [authGuard, usuarioInternoGuard, permisoGuard(permiso)],
-  data: { permiso },
-  loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
-  children: [{
-    path: '',
-    data: { screen },
-    loadComponent: () => import('./modules/modulo-no-disponible/modulo-no-disponible.component').then((m) => m.ModuloNoDisponibleComponent),
-  }],
-});
-
 export const routes: Routes = [
   { path: '', redirectTo: '/login', pathMatch: 'full' },
   {
@@ -150,8 +138,15 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/informes/informes.component').then((m) => m.InformesComponent) }],
   },
-  ...([
-    ['auditoria', 'AUDITORIA_CONSULTAR'],
-  ] as [string, string][]).map(([screen, permiso]) => unavailableScreen(screen, permiso)),
+  {
+    path: 'auditoria',
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('AUDITORIA_CONSULTAR')],
+    data: { permiso: 'AUDITORIA_CONSULTAR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
+    children: [{
+      path: '',
+      loadComponent: () => import('./modules/auditoria/auditoria.component').then((m) => m.AuditoriaComponent),
+    }],
+  },
   { path: '**', redirectTo: '/login' },
 ];

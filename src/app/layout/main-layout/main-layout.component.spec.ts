@@ -35,7 +35,7 @@ describe('MainLayoutComponent', () => {
     expect(componente.filteredMenuItems.map((item) => item.route)).toEqual(['/dashboard']);
   });
 
-  it('no muestra módulos futuros como si estuvieran disponibles', () => {
+  it('muestra auditoría solo cuando el permiso efectivo está disponible', () => {
     ['PAGO_REGISTRAR', 'OT_BANDEJA', 'RESULTADO_REGISTRAR', 'INFORME_REVISAR', 'INFORME_FIRMAR', 'AUDITORIA_CONSULTAR']
       .forEach((permiso) => permisos.add(permiso));
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
@@ -45,7 +45,7 @@ describe('MainLayoutComponent', () => {
     expect(rutas).not.toContain('/registro-resultados');
     expect(rutas).not.toContain('/autorizacion-informe');
     expect(rutas).toContain('/informes');
-    expect(rutas).not.toContain('/auditoria');
+    expect(rutas).toContain('/auditoria');
   });
 
   it('no muestra el módulo retirado de plantillas aunque el permiso exista', () => {

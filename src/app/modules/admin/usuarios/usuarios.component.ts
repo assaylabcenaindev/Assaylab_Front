@@ -6,6 +6,7 @@ import { FeedbackService } from '../../../core/services/feedback.service';
 import {
   CrearUsuarioRequest,
   EditarUsuarioRequest,
+  RolPermisos,
   UsuarioAdministrable,
 } from '../../../core/models/auth.model';
 import { ConfirmacionDobleComponent } from '../../../shared/components/confirmacion-doble/confirmacion-doble.component';
@@ -19,6 +20,7 @@ export class UsuariosComponent implements OnInit {
   private readonly feedback = inject(FeedbackService);
 
   readonly roles = ROLES;
+  guiaRoles: RolPermisos[] = [];
   usuarios: UsuarioAdministrable[] = [];
   cargando = true;
   error = '';
@@ -27,7 +29,7 @@ export class UsuariosComponent implements OnInit {
   seleccionado: UsuarioAdministrable | null = null;
   usuarioRetiro: UsuarioAdministrable | null = null;
   usuarioEliminacion: UsuarioAdministrable | null = null;
-  pestana: 'crear' | 'administrar' = 'administrar';
+  pestana: 'crear' | 'administrar' | 'guia' = 'administrar';
   busqueda = '';
   rolFiltro = '';
   pagina = 1;
@@ -49,6 +51,17 @@ export class UsuariosComponent implements OnInit {
 
   ngOnInit(): void {
     this.cargar();
+    this.cargarGuiaRoles();
+  }
+
+  cargarGuiaRoles(): void {
+    this.http.get<RolPermisos[]>('/api/v1/usuarios/roles').subscribe({
+      next: (roles) => { this.guiaRoles = roles; this.cdr.markForCheck(); },
+      error: () => {
+        this.error = 'Los usuarios se cargaron, pero no fue posible consultar la guía de roles.';
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   cargar(): void {
@@ -91,6 +104,7 @@ export class UsuariosComponent implements OnInit {
   }
 
   administrar(): void { this.pestana = 'administrar'; this.seleccionado = null; this.pagina = 1; }
+  verGuiaRoles(): void { this.pestana = 'guia'; this.seleccionado = null; }
 
   actualizarBusqueda(valor: string): void { this.busqueda = valor; this.pagina = 1; }
   actualizarRol(valor: string): void { this.rolFiltro = valor; this.pagina = 1; }
@@ -110,6 +124,7 @@ export class UsuariosComponent implements OnInit {
   get totalPaginas(): number { return Math.max(1, Math.ceil(this.usuariosFiltrados.length / this.porPagina)); }
   cambiarPagina(delta: number): void { this.pagina = Math.min(this.totalPaginas, Math.max(1, this.pagina + delta)); }
   etiquetaRol(rol: string): string { return rol.replaceAll('_', ' '); }
+  informacionRol(rol: string): RolPermisos | undefined { return this.guiaRoles.find((item) => item.codigo === rol); }
 
   alternarRol(rol: string, marcado: boolean): void {
     const actuales = this.formulario.controls.roles.value;

@@ -28,3 +28,11 @@ export interface CrearUsuarioRequest {
   claveInicial: string;
 }
 export interface EditarUsuarioRequest { nombre: string; roles: string[]; activo: boolean; }
+export interface RolPermisos {
+  codigo: string;
+  nombre: string;
+  proposito: string;
+  puede: string[];
+  noPuede: string[];
+  permisos: string[];
+}

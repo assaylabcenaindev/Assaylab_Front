@@ -1,0 +1,70 @@
+<main class="audit-page">
+  <header class="hero">
+    <div>
+      <p class="eyebrow">Control y cumplimiento</p>
+      <h1>Trazabilidad de auditoría</h1>
+      <p>Consulta quién realizó cada acción, cuándo ocurrió y qué información cambió. Los eventos son de solo lectura y no pueden editarse desde este módulo.</p>
+    </div>
+    <div class="integrity"><i class="pi pi-shield"></i><span><strong>Historial protegido</strong><small>Conserva actor, fecha, resultado, origen y cambios.</small></span></div>
+  </header>
+
+  <section class="metrics" aria-label="Resumen de auditoría" *ngIf="pagina">
+    <article><span>Eventos encontrados</span><strong>{{ pagina.resumen.total }}</strong></article>
+    <article class="ok"><span>Operaciones exitosas</span><strong>{{ pagina.resumen.exitosos }}</strong></article>
+    <article class="warn"><span>Acciones rechazadas</span><strong>{{ pagina.resumen.rechazados }}</strong></article>
+    <article><span>Actores identificados</span><strong>{{ pagina.resumen.actores }}</strong></article>
+  </section>
+
+  <section class="panel filters-panel">
+    <div class="section-title"><div><p class="eyebrow">Filtros combinables</p><h2>Localiza un evento</h2></div><button type="button" class="text-button" (click)="filtrosAvanzados = !filtrosAvanzados">{{ filtrosAvanzados ? 'Ocultar filtros avanzados' : 'Más filtros' }}</button></div>
+    <form [formGroup]="formulario" (ngSubmit)="buscar()">
+      <div class="filter-grid">
+        <label class="wide">Búsqueda general<input type="search" formControlName="busqueda" placeholder="Acción, entidad, identificador o correlación" /></label>
+        <label>Desde<input type="date" formControlName="desde" /></label>
+        <label>Hasta<input type="date" formControlName="hasta" /></label>
+        <label>Usuario<input formControlName="usuario" list="usuarios-auditoria" placeholder="Nombre, correo o ID" /><datalist id="usuarios-auditoria"><option *ngFor="let usuario of opciones.usuarios" [value]="usuario.email">{{ usuario.nombre }}</option></datalist></label>
+        <label>Tema<select formControlName="tema"><option value="">Todos los temas</option><option *ngFor="let tema of opciones.temas" [value]="tema.codigo">{{ tema.nombre }}</option></select></label>
+        <label>Número de orden<input formControlName="numeroOrden" placeholder="Ej. 2026-00001" /></label>
+        <label>Resultado<select formControlName="resultado"><option value="">Todos</option><option value="OK">Exitoso</option><option value="RECHAZADO">Rechazado</option></select></label>
+      </div>
+      <div class="filter-grid advanced" *ngIf="filtrosAvanzados">
+        <label>Acción<select formControlName="accion"><option value="">Todas las acciones</option><option *ngFor="let accion of opciones.acciones" [value]="accion">{{ etiqueta(accion) }}</option></select></label>
+        <label>Entidad<select formControlName="entidad"><option value="">Todas las entidades</option><option *ngFor="let entidad of opciones.entidades" [value]="entidad">{{ entidad }}</option></select></label>
+        <label>ID de entidad<input formControlName="entidadId" placeholder="Identificador exacto" /></label>
+        <label>Rol<select formControlName="rol"><option value="">Todos los roles</option><option *ngFor="let rol of opciones.roles" [value]="rol">{{ etiqueta(rol) }}</option></select></label>
+        <label class="wide">ID de correlación<input formControlName="correlacion" placeholder="Relaciona eventos de una misma operación" /></label>
+      </div>
+      <div class="filter-actions"><button type="button" class="secondary" (click)="limpiar()">Limpiar</button><button type="button" class="secondary export" [disabled]="exportando || cargando" (click)="exportar()"><i class="pi pi-download"></i>{{ exportando ? 'Exportando…' : 'Exportar CSV' }}</button><button type="submit" class="primary" [disabled]="cargando"><i class="pi pi-search"></i>{{ cargando ? 'Consultando…' : 'Buscar eventos' }}</button></div>
+    </form>
+  </section>
+
+  <div class="notice error" *ngIf="error" role="alert"><strong>No se pudo completar la consulta.</strong><span>{{ error }}</span><button type="button" (click)="buscar()">Reintentar</button></div>
+  <section class="panel results" *ngIf="!error">
+    <div class="section-title"><div><p class="eyebrow">Registro cronológico</p><h2>Eventos registrados</h2></div><span class="count" *ngIf="pagina">{{ pagina.total }} resultado(s)</span></div>
+    <div class="loading" *ngIf="cargando"><span></span><p>Consultando el historial protegido…</p></div>
+    <div class="empty" *ngIf="!cargando && pagina?.items?.length === 0"><i class="pi pi-search"></i><h3>No hay eventos con estos filtros</h3><p>Prueba ampliando el rango de fechas o limpiando uno de los criterios.</p></div>
+    <div class="table-wrap" *ngIf="!cargando && pagina && pagina.items.length">
+      <table>
+        <thead><tr><th>Fecha y tema</th><th>Usuario</th><th>Acción</th><th>Entidad</th><th>Resultado</th><th>Detalle</th></tr></thead>
+        <tbody><tr *ngFor="let evento of pagina.items">
+          <td><strong>{{ evento.ocurridoEn | date:'dd/MM/yyyy, HH:mm:ss' }}</strong><small>{{ evento.temaEtiqueta }}</small></td>
+          <td><strong>{{ evento.actorNombre }}</strong><small>{{ evento.actorEmail || etiqueta(evento.rol) }}</small><span class="role" *ngIf="evento.actorEmail">{{ etiqueta(evento.rol) }}</span></td>
+          <td><strong>{{ etiqueta(evento.accion) }}</strong><small>Rastreo: {{ rastreo(evento) }}</small></td>
+          <td><strong>{{ evento.tipoEntidad }}</strong><small class="mono">{{ evento.entidadId }}</small></td>
+          <td><span class="status" [class.rejected]="evento.resultado !== 'OK'">{{ evento.resultado === 'OK' ? 'Exitoso' : 'Rechazado' }}</span></td>
+          <td><button type="button" class="detail-button" (click)="abrirDetalle(evento)">Ver cambios</button></td>
+        </tr></tbody>
+      </table>
+    </div>
+    <footer class="pagination" *ngIf="pagina && pagina.totalPaginas > 1"><span>Página {{ pagina.pagina }} de {{ pagina.totalPaginas }}</span><div><button type="button" [disabled]="pagina.pagina === 1" (click)="cambiarPagina(pagina.pagina - 1)">Anterior</button><button type="button" [disabled]="pagina.pagina === pagina.totalPaginas" (click)="cambiarPagina(pagina.pagina + 1)">Siguiente</button></div></footer>
+  </section>
+
+  <div class="modal-backdrop" *ngIf="detalle" (click)="cerrarDetalle()">
+    <article class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="audit-detail-title" (click)="$event.stopPropagation()">
+      <header><div><p class="eyebrow">Evento {{ rastreo(detalle) }}</p><h2 id="audit-detail-title">{{ etiqueta(detalle.accion) }}</h2><p>{{ detalle.temaEtiqueta }} · {{ detalle.tipoEntidad }}</p></div><button type="button" aria-label="Cerrar detalle" (click)="cerrarDetalle()">×</button></header>
+      <dl><div><dt>Fecha</dt><dd>{{ detalle.ocurridoEn | date:'dd/MM/yyyy, HH:mm:ss' }}</dd></div><div><dt>Actor</dt><dd>{{ detalle.actorNombre }}<small>{{ detalle.actorEmail }}</small></dd></div><div><dt>Rol</dt><dd>{{ etiqueta(detalle.rol) }}</dd></div><div><dt>Resultado</dt><dd>{{ detalle.resultado }}</dd></div><div><dt>Entidad</dt><dd class="mono">{{ detalle.entidadId }}</dd></div><div><dt>Dirección IP</dt><dd>{{ detalle.direccionIp || 'No registrada' }}</dd></div><div class="full"><dt>Correlación</dt><dd class="mono">{{ detalle.idCorrelacion || 'No registrada' }}</dd></div></dl>
+      <div class="changes"><section><h3>Estado anterior</h3><pre>{{ jsonLegible(detalle.antesJson) }}</pre></section><section><h3>Estado posterior</h3><pre>{{ jsonLegible(detalle.despuesJson) }}</pre></section></div>
+      <footer><p><i class="pi pi-lock"></i> Este registro es de solo lectura.</p><button type="button" class="primary" (click)="cerrarDetalle()">Cerrar</button></footer>
+    </article>
+  </div>
+</main>

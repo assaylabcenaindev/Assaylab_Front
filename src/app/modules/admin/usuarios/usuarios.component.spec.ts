@@ -130,4 +130,19 @@ describe('UsuariosComponent', () => {
     expect(componente.error).toContain('Eliminar acceso');
     expect(componente.usuarioEliminacion).toBeNull();
   });
+
+  it('carga la guía de roles desde los permisos efectivos del backend', () => {
+    componente.cargarGuiaRoles();
+    const solicitud = http.expectOne('/api/v1/usuarios/roles');
+    solicitud.flush([{
+      codigo: 'DIRECCION_TECNICA',
+      nombre: 'Dirección Técnica',
+      proposito: 'Responsabilidad técnica institucional.',
+      puede: ['Autorizar informes finales'],
+      noPuede: ['Usar la firma de otra persona'],
+      permisos: ['INFORME_AUTORIZAR', 'INFORME_FIRMAR'],
+    }]);
+
+    expect(componente.informacionRol('DIRECCION_TECNICA')?.puede).toContain('Autorizar informes finales');
+  });
 });
