@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "96bb1e213262f2dcfe23affb28391e4b3c01d5a9"
+    "commit": "bba6192c3aaf45e250cd2d410359b05d78069e7a"
   },
-  "sincronizado_utc": "2026-11-10T15:25:04Z",
+  "sincronizado_utc": "2026-11-10T15:39:48Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261110T1434Z-auditoria-consulta"
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "3ec4044b0586c653dc10abf8016cafa4a9a5b9966b113d4ad172f289c6b84344"
+      "sha256": "89d9a6a0936fe2bbfaf60f155d00dd95b3cedd8b21c4f3f6eece5771a257d079"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "f26cae68655a4af2fd03eb17686e77cbca5b6a1d4a679f0f359fefd677f772c2"
+      "sha256": "d4d4152b2861063c1cf03bfc5a491032593eb695da46358cd6693220160269ba"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "c170b83144f82dd8104530db37241b5cb40122a8b7e43ef104916f2a83bd5ae2"
+      "sha256": "ecc6baeabe765252089debc9f6ecad86f4c948d57332b1913a3d59a452550c6f"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
