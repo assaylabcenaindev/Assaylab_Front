@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "bba6192c3aaf45e250cd2d410359b05d78069e7a"
+    "commit": "d7f91f3709325fbcb4231a8e39b1e257a9764e96"
   },
-  "sincronizado_utc": "2026-11-10T15:39:48Z",
+  "sincronizado_utc": "2026-11-10T15:47:01Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261110T1434Z-auditoria-consulta"
@@ -22,7 +22,7 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "89d9a6a0936fe2bbfaf60f155d00dd95b3cedd8b21c4f3f6eece5771a257d079"
+      "sha256": "85b51e8c07a6ae8c27f86b36a16e37285eef6759689ca68546ff734e3dcf725d"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
@@ -70,7 +70,7 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "f73d581caac105b05d8fc094fb49fb8ad3d5b743fa73938c5f1f41bcd7aae6fe"
+      "sha256": "c79ecfc37c3041a346c1ba419fb9ba7d954ff4b6d0825ee8f0f0ab2cc289720c"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "7c65d061bb977e28b2dcfbe6b58c42bd757b7ea0d1b19b7d9e0d4da84df16bc8"
+      "sha256": "225806ae3364f2a8fbfd38b6d751ca554ead9f8992564414be357e158bedc7c8"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
