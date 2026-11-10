@@ -4,17 +4,17 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "ddc47c6c358d903c312fab165b8198ff77fb4f19"
+    "commit": "b2192e20f9dfb4c534c6cf43d9651eec49df8b37"
   },
-  "sincronizado_utc": "2026-11-10T04:00:41Z",
+  "sincronizado_utc": "2026-11-10T15:00:26Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261109-UX-INTEGRAL"
+    "sesion": "EQUIPO-01-20261110T1434Z-auditoria-consulta"
   },
   "archivos": [
     {
       "ruta": "ARQUITECTURA.md",
-      "sha256": "f5ad05ee6ac152636e99ff7e473327aa743802c069ae432feb5ef364249c6d6c"
+      "sha256": "94f386a5be9434ea447af56db6570807f2a316cefb77ed6c115cb92f2b7a03dc"
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
@@ -22,11 +22,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "ccce30ed840913ef63c44d3a6671c28da2e71c92c44784884280921a1ea7bded"
+      "sha256": "7fef2d23a90c3e8adb8a5965dda72302f0465c2741d0328c1c8e7b21eb416dda"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "f757458046ba67a819f84b70f8066766ad42dfcdcba225a46631749cf21690e1"
+      "sha256": "50df7eb55060bfed72ee614ae88a3ca13c8f49f991d22ca0d2a698020e31e045"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -70,15 +70,15 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "c5504ab6675046c1655814f0d2be79a758675536a71c480a457e69d76065e390"
+      "sha256": "f73d581caac105b05d8fc094fb49fb8ad3d5b743fa73938c5f1f41bcd7aae6fe"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
-      "sha256": "d80225745388cf171ec4b38e6a218a49a5ef9c959b0550960a063f5aa4e13c99"
+      "sha256": "0a0ddadc5f85f46d807c975c5a390091f70179533cbbd7ef5a29d873247522ad"
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "1786319175091c0297f953d112fb5289e5e5fad5ee23120d5d5f32262b143941"
+      "sha256": "7c65d061bb977e28b2dcfbe6b58c42bd757b7ea0d1b19b7d9e0d4da84df16bc8"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "f8dbaa0ee4ba6db4ba970fd16fc4b5e15acb5f851e3a8dae32b103a2706ab4f6"
+      "sha256": "c170b83144f82dd8104530db37241b5cb40122a8b7e43ef104916f2a83bd5ae2"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
