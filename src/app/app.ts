@@ -11,6 +11,7 @@ import { ConfirmacionGlobalComponent } from './shared/components/confirmacion-gl
 })
 export class App implements OnInit, OnDestroy {
   protected readonly title = signal('AssayLab');
+  protected readonly pantallaLista = signal(false);
 
   // Captura antes del value accessor de Angular: los campos decimales aceptan
   // tanto coma como punto sin depender de la configuración regional del navegador.

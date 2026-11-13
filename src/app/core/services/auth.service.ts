@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, finalize, map, of, shareReplay, tap, timeout } from 'rxjs';
 import { CambioClaveRequest, LoginRequest, LoginResponse, RecuperacionAceptada, UsuarioSesion } from '../models/auth.model';
 import { esClientePortal, rutaInicialUsuario, tieneAccesoPortal } from '../routing/ruta-inicial-usuario';
 
@@ -33,6 +33,7 @@ export class AuthService {
   renovarSesion(): Observable<boolean> {
     if (this.refreshEnCurso$) return this.refreshEnCurso$;
     const renovacion$ = this.http.post<LoginResponse>('/api/v1/auth/refresh', {}, { withCredentials: true }).pipe(
+      timeout(20000),
       tap((respuesta) => this.establecerSesion(respuesta)), map(() => true),
       catchError(() => { this.limpiarSesion(); return of(false); }),
       finalize(() => { this.refreshEnCurso$ = null; }),

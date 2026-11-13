@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
@@ -313,4 +313,63 @@ describe('BandejasComponent', () => {
     expect(boton.tagName).toBe('BUTTON');
     expect(boton.textContent).toContain('Registrar resultado');
   });
+  it('permite cerrar una apertura pendiente y descarta su respuesta tardía', () => {
+    const pendiente = new Subject<OrdenTrabajoDetalle>();
+    api.obtener.and.returnValue(pendiente);
+    fixture.componentInstance.abrir(orden);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.detail-header .close-button')).not.toBeNull();
+    expect(fixture.componentInstance.cargandoDetalle).toBeTrue();
+    fixture.componentInstance.cerrarDetalle();
+    expect(pendiente.observed).toBeFalse();
+    pendiente.next({ ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] });
+    expect(fixture.componentInstance.detalle).toBeUndefined();
+    expect(fixture.componentInstance.modalDetalleAbierto).toBeFalse();
+    expect(fixture.componentInstance.cargandoDetalle).toBeFalse();
+  });
+
+  it('cancela la orden anterior cuando se abre otra', () => {
+    const anterior = new Subject<OrdenTrabajoDetalle>();
+    const siguiente = new Subject<OrdenTrabajoDetalle>();
+    api.obtener.and.returnValues(anterior, siguiente);
+    fixture.componentInstance.abrir(orden);
+    fixture.componentInstance.abrir({ id: 'ot-2' });
+    expect(anterior.observed).toBeFalse();
+    siguiente.next({ ...orden, id: 'ot-2', solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] });
+    expect(fixture.componentInstance.detalle?.id).toBe('ot-2');
+    expect(fixture.componentInstance.cargandoDetalle).toBeFalse();
+  });
+
+  it('termina una espera bloqueada y permite reintentar sin recargar la página', () => {
+    jasmine.clock().install();
+    try {
+      api.obtener.and.returnValue(new Subject<OrdenTrabajoDetalle>());
+      fixture.componentInstance.abrir(orden);
+      jasmine.clock().tick(25001);
+      expect(fixture.componentInstance.cargandoDetalle).toBeFalse();
+      expect(fixture.componentInstance.modalDetalleAbierto).toBeTrue();
+      expect(fixture.componentInstance.errorDetalle).toContain('reintentar');
+      api.obtener.and.returnValue(of({ ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] }));
+      fixture.componentInstance.reintentarDetalle();
+      expect(fixture.componentInstance.detalle?.id).toBe(orden.id);
+      expect(fixture.componentInstance.errorDetalle).toBe('');
+    } finally { jasmine.clock().uninstall(); }
+  });
+
+  it('el refresco pendiente no repone un detalle que ya se cerró', () => {
+    fixture.detectChanges();
+    fixture.componentInstance.detalle = { ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] };
+    const pendiente = new Subject<OrdenTrabajoDetalle>();
+    api.obtener.and.returnValue(pendiente);
+    jasmine.clock().install();
+    try {
+      // Se llama al mismo refresco del temporizador sin depender de la hora de la prueba.
+      (fixture.componentInstance as unknown as { actualizarSilenciosamente(): void }).actualizarSilenciosamente();
+      fixture.componentInstance.cerrarDetalle();
+      pendiente.next({ ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] });
+      expect(pendiente.observed).toBeFalse();
+      expect(fixture.componentInstance.detalle).toBeUndefined();
+    } finally { jasmine.clock().uninstall(); }
+  });
+
 });

@@ -23,6 +23,15 @@ describe('App', () => {
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 
+  it('muestra la preparación de sesión hasta que se activa una pantalla', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Preparando tu sesión');
+    (fixture.componentInstance as unknown as { pantallaLista: { set(valor: boolean): void } }).pantallaLista.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.inicio-sesion')).toBeNull();
+  });
+
   it('acepta coma o punto decimal en los campos marcados antes de actualizar el formulario', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();

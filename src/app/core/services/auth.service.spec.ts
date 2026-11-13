@@ -41,4 +41,20 @@ describe('AuthService', () => {
     expect(solicitud.request.body).toEqual({ token: 'token-temporal', nuevaClave: 'NuevaClaveSegura!2026' });
     solicitud.flush(null);
   });
+  it('cancela una renovación bloqueada y permite restaurar la sesión de nuevo', () => {
+    jasmine.clock().install();
+    try {
+      const resultados: boolean[] = [];
+      service.restaurarSesion().subscribe((ok) => resultados.push(ok));
+      const solicitud = http.expectOne('/api/v1/auth/refresh');
+      jasmine.clock().tick(20001);
+      expect(solicitud.cancelled).toBeTrue();
+      expect(resultados).toEqual([false]);
+      expect(service.isAuthenticated()).toBeFalse();
+      service.restaurarSesion().subscribe((ok) => resultados.push(ok));
+      http.expectOne('/api/v1/auth/refresh').flush(respuesta);
+      expect(resultados).toEqual([false, true]);
+    } finally { jasmine.clock().uninstall(); }
+  });
+
 });

@@ -84,9 +84,17 @@
   </section>
 </main>
 
-<div class="modal-backdrop" *ngIf="detalle || cargandoDetalle" (click)="cerrarDetalle()">
+<div class="modal-backdrop" *ngIf="modalDetalleAbierto || detalle" (click)="cerrarDetalle()">
   <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo" (click)="$event.stopPropagation()">
-    <div class="loading" *ngIf="cargandoDetalle">
+    <header class="detail-header" *ngIf="!detalle">
+      <h2 id="detalle-titulo">Orden de trabajo</h2>
+      <button type="button" class="close-button" aria-label="Cerrar" (click)="cerrarDetalle()">×</button>
+    </header>
+    <div class="message error" *ngIf="!cargandoDetalle && !detalle && errorDetalle" role="alert">
+      <span>{{ errorDetalle }}</span>
+      <button type="button" (click)="reintentarDetalle()">Reintentar</button>
+    </div>
+    <div class="loading" *ngIf="cargandoDetalle" role="status">
       <span class="spinner" aria-hidden="true"></span>
       Abriendo orden…
     </div>

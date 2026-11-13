@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, interval, of, timeout } from 'rxjs';
+import { finalize, forkJoin, interval, of, Subscription, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OrdenTrabajoAnalisis, OrdenTrabajoBandeja, OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -34,6 +34,7 @@ export class BandejasComponent implements OnInit {
   detalle?: OrdenTrabajoDetalle;
   cargando = false;
   cargandoDetalle = false;
+  modalDetalleAbierto = false;
   tomando = false;
   dejando = false;
   cerrando = false;
@@ -46,6 +47,10 @@ export class BandejasComponent implements OnInit {
   tomandoAnalisis?: string;
   liberandoAnalisis?: string;
   private refrescando = false;
+  private peticionDetalle?: Subscription;
+  private peticionBandeja?: Subscription;
+  private peticionActualizacion?: Subscription;
+  private ordenSolicitadaId?: string;
 
   ngOnInit(): void {
     this.cargar();
@@ -80,13 +85,18 @@ export class BandejasComponent implements OnInit {
   }
 
   cargar(): void {
+    this.peticionBandeja?.unsubscribe();
+    this.peticionActualizacion?.unsubscribe();
     this.cargando = true;
     this.error = '';
-    forkJoin({
+    this.peticionBandeja = forkJoin({
       general: this.api.listarGeneral(),
       editables: this.api.listarPersonal('editables'),
       completadas: this.api.listarPersonal('completadas'),
-    }).subscribe({
+    }).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.cargando = false;
+      this.cdr.markForCheck();
+    })).subscribe({
       next: ({ general, editables, completadas }) => {
         this.general = general;
         this.editables = editables;
@@ -103,19 +113,22 @@ export class BandejasComponent implements OnInit {
   }
 
   private actualizarSilenciosamente(): void {
-    if (this.cargando || this.refrescando || this.tomando || this.tomandoAnalisis || this.liberandoAnalisis) return;
+    if (this.cargando || this.cargandoDetalle || this.refrescando || this.tomando || this.dejando || this.tomandoAnalisis || this.liberandoAnalisis) return;
     this.refrescando = true;
-    forkJoin({
+    this.peticionActualizacion = forkJoin({
       general: this.api.listarGeneral(),
       editables: this.api.listarPersonal('editables'),
       completadas: this.api.listarPersonal('completadas'),
       detalle: this.detalle ? this.api.obtener(this.detalle.id) : of(undefined),
-    }).subscribe({
+    }).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.refrescando = false;
+      this.cdr.markForCheck();
+    })).subscribe({
       next: ({ general, editables, completadas, detalle }) => {
         this.general = general;
         this.editables = editables;
         this.completadas = completadas;
-        if (detalle) this.detalle = detalle;
+        if (detalle && this.detalle?.id === detalle.id) this.detalle = detalle;
         this.refrescando = false;
         this.cdr.markForCheck();
       },
@@ -130,11 +143,23 @@ export class BandejasComponent implements OnInit {
   }
 
   abrir(orden: Pick<OrdenTrabajoBandeja, 'id'>): void {
+    this.peticionDetalle?.unsubscribe();
+    this.peticionActualizacion?.unsubscribe();
+    this.ordenSolicitadaId = orden.id;
+    this.modalDetalleAbierto = true;
+    this.detalle = undefined;
     this.cargandoDetalle = true;
     this.error = '';
     this.errorDetalle = '';
     this.aviso = '';
-    this.api.obtener(orden.id).subscribe({
+    this.peticionDetalle = this.api.obtener(orden.id).pipe(
+      timeout(25000),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.cargandoDetalle = false;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
       next: (detalle) => {
         this.detalle = detalle;
         if (this.route.snapshot.queryParamMap.get('ordenId') === detalle.id
@@ -155,7 +180,7 @@ export class BandejasComponent implements OnInit {
       },
       error: () => {
         this.cargandoDetalle = false;
-        this.error = 'No se pudo abrir la orden seleccionada.';
+        this.errorDetalle = 'No se pudo abrir la orden. La conexión tardó demasiado o no está disponible. Puedes reintentar o cerrar esta ventana.';
         this.cdr.markForCheck();
       },
     });
@@ -189,7 +214,16 @@ export class BandejasComponent implements OnInit {
     });
   }
 
+  reintentarDetalle(): void {
+    if (this.ordenSolicitadaId) this.abrir({ id: this.ordenSolicitadaId });
+  }
+
   cerrarDetalle(): void {
+    this.peticionDetalle?.unsubscribe();
+    this.peticionActualizacion?.unsubscribe();
+    this.modalDetalleAbierto = false;
+    this.ordenSolicitadaId = undefined;
+    this.cargandoDetalle = false;
     this.detalle = undefined;
     this.preguntaAsignacion = false;
     this.errorDetalle = '';

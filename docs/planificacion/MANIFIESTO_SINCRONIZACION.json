@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "aed209e783c2e8f542ee114e076364f11e142780"
+    "commit": "1aad8163b20bc63e3702a841318ee288bdbdccf7"
   },
-  "sincronizado_utc": "2026-11-13T16:00:24Z",
+  "sincronizado_utc": "2026-11-13T19:12:40Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261113-sodio-regresion"
+    "sesion": "EQUIPO-01-20261113-carga-orden"
   },
   "archivos": [
     {
@@ -30,11 +30,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "968ba62175a78bd33d8c54c236a2e0dcaffb305f51f534d1a6acfa97e99d80e8"
+      "sha256": "692f932834ee6af362037b8a30a7f17b9beb23403024fc300d1dfc9d585c3cd6"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "830f944351a7190f459d2ecca716c73c4912a8df7d47579f844a93572cec45a1"
+      "sha256": "0d7799efb15f93f672ee9d44627f3c2ce1cd6cb4330dae1a5e2fcf1f1bd54b6b"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "fe882c09b1000295f8755016a32bba8f21ccf18b7b15e482644d80671e226125"
+      "sha256": "7a35f9425f3295849e4c86b6abebbe0768c3e381bf1fb46964af625ce02334f4"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",

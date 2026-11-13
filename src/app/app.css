@@ -1,0 +1,5 @@
+.inicio-sesion { position: fixed; inset: 0; display: grid; place-items: center; background: #f6fbf5; color: #246f24; text-align: center; }
+.inicio-spinner { display: inline-block; width: 32px; height: 32px; border: 3px solid #dff3dc; border-top-color: #44ad33; border-radius: 50%; animation: inicio-giro 1s linear infinite; }
+.inicio-sesion h1 { margin: 16px 0 8px; }
+@keyframes inicio-giro { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .inicio-spinner { animation: none; } }
