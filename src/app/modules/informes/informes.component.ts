@@ -3,6 +3,7 @@ import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject }
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../core/services/auth.service';
+import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import {
   ClienteHistoricoOpcion, ComplementosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
   InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
@@ -32,6 +33,7 @@ export class InformesComponent implements OnInit, OnDestroy {
   private readonly api = inject(InformesService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly confirmacion = inject(ConfirmacionService);
   private urlPdf?: string;
   private archivoPdf?: Blob;
   readonly auth = inject(AuthService);
@@ -340,12 +342,15 @@ export class InformesComponent implements OnInit, OnDestroy {
     });
   }
 
-  reconstruirProcesosHistoricos(): void {
+  async reconstruirProcesosHistoricos(): Promise<void> {
     if (this.guardandoHistorico || !this.auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')) return;
-    if (!confirm(
-      'Se creará un proceso histórico por cada informe importado. '
-      + 'Los registros quedarán identificados como reconstrucción documental y no representarán pagos nuevos. ¿Continuar?',
-    )) return;
+    const continuar = await this.confirmacion.confirmar({
+      titulo: 'Reconstruir procesos históricos',
+      mensaje: 'Se creará un proceso histórico por cada informe importado.',
+      detalle: 'Los registros quedarán identificados como reconstrucción documental y no representarán pagos nuevos.',
+      textoConfirmar: 'Reconstruir procesos',
+    });
+    if (!continuar) return;
     this.guardandoHistorico = true;
     this.errorHistoricos = '';
     this.api.reconstruirProcesosHistoricos().subscribe({

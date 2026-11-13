@@ -29,6 +29,8 @@ export interface CorreccionResultado {
   valoresNuevos: Record<string, string | null>;
   valorCalculadoAnterior?: string | null;
   valorCalculadoNuevo?: string | null;
+  presentacionAnterior?: PresentacionResultado | null;
+  presentacionNueva?: PresentacionResultado | null;
 }
 
 export interface FormularioResultado {
@@ -45,13 +47,20 @@ export interface FormularioResultado {
     numeroVersion: number;
     unidadResultado: string;
     escalaResultado: number;
-    tipoConfiguracion: 'formula' | 'valorConstante';
+    tipoConfiguracion: 'formula' | 'resultadoDirecto' | 'valorConstante';
     valorConstante?: string | null;
+    expresion?: string;
+    variables?: { nombre: string; etiqueta: string; unidad: string }[];
+    constantes?: { nombre: string; etiqueta: string; unidad: string; valor: string }[];
+    dependencias?: { nombre: string; etiqueta: string; unidad: string; valor?: string | null }[];
+    calculosDerivados?: { nombre: string; etiqueta: string; unidad: string; expresion: string; esResultado?: boolean; valor?: string | null }[];
   } | null;
   campos: CampoResultado[];
   resultadoCalculado?: { valor: string; unidad: string } | null;
   editadoPor?: { id: string; nombre: string } | null;
   editadoEn?: string | null;
+  completadoPor?: { id: string; nombre: string } | null;
+  correccionPermitida?: boolean;
   presentacion?: PresentacionResultado;
   correcciones: CorreccionResultado[];
 }

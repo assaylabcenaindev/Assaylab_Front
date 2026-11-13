@@ -91,7 +91,7 @@ describe('CotizacionComponent', () => {
     );
     solicitudesApi = jasmine.createSpyObj<SolicitudesService>(
       'SolicitudesService',
-      ['listar', 'analisisPorCaso'],
+      ['listar', 'analisisPorCaso', 'analisisDisponibles'],
     );
     solicitudesApi.listar.and.returnValue(of({
       items: [solicitudCompleta, { ...solicitudCompleta, id: 'sol-2', estado: 'BORRADOR' }],
@@ -100,6 +100,7 @@ describe('CotizacionComponent', () => {
       total: 2,
     }));
     solicitudesApi.analisisPorCaso.and.returnValue(of(catalogo));
+    solicitudesApi.analisisDisponibles.and.returnValue(of(catalogo));
 
     TestBed.configureTestingModule({
       imports: [CotizacionComponent],
@@ -130,7 +131,7 @@ describe('CotizacionComponent', () => {
 
     componente.crearBorrador();
 
-    expect(solicitudesApi.analisisPorCaso).toHaveBeenCalledWith('caso-1');
+    expect(solicitudesApi.analisisDisponibles).toHaveBeenCalled();
     expect(cotizacionesApi.crearDesdeSolicitud).toHaveBeenCalledWith('sol-1');
     expect(componente.cotizacion).toEqual(borrador);
     expect(componente.lineas.at(0).get('precioUnitario')?.value).toBe(10);

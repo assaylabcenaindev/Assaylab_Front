@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormArray,
@@ -9,7 +10,10 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { Subject, debounceTime, finalize, map, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { ConfirmacionService } from '../../core/services/confirmacion.service';
+import { SolicitudBorradorSesionService } from '../../core/services/solicitud-borrador-sesion.service';
 import {
   AnalisisCatalogo,
   CasoEstudio,
@@ -17,12 +21,14 @@ import {
   EntregaSolicitudEntrada,
   GrupoEstadoSolicitud,
   MuestraEntrada,
+  MuestraTrazabilidadEntrada,
+  SeccionAnalisis,
   SolicitudPayload,
   SolicitudRespuesta,
   SolicitudesService,
 } from '../../core/services/solicitudes.service';
 
-type PestanaSolicitud = 'crear' | 'guardadas';
+type PestanaSolicitud = 'crear' | 'guardadas' | 'estado';
 
 function fechasCoherentes(control: AbstractControl): ValidationErrors | null {
   const elaboracion = control.get('fechaElaboracion')?.value as string | undefined;
@@ -42,6 +48,10 @@ export class SolicitudComponent implements OnInit {
   readonly api = inject(SolicitudesService);
   private readonly auth = inject(AuthService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly borradorSesion = inject(SolicitudBorradorSesionService);
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly busquedaAnalisisCambios = new Subject<string>();
   private cargaAnalisis = 0;
   private casoAnterior = '';
   readonly camposOrganolepticos = [
@@ -78,7 +88,7 @@ export class SolicitudComponent implements OnInit {
     muestras: this.fb.array([this.nuevaMuestra()]),
     analisisIds: this.fb.nonNullable.control<string[]>([]),
     entrega: this.fb.nonNullable.group({
-      formaInforme: [''],
+      formaInforme: ['digital'],
       entregadoPor: [''],
       recibidoPor: [''],
       fechaEnvio: [''],
@@ -91,17 +101,27 @@ export class SolicitudComponent implements OnInit {
   solicitudes: SolicitudRespuesta[] = [];
   pestanaActiva: PestanaSolicitud = 'crear';
   filtro = '';
-  grupoEstado: GrupoEstadoSolicitud = 'todas';
+  grupoEstado: GrupoEstadoSolicitud = 'borradores';
   paginaSolicitudes = 1;
   totalSolicitudes = 0;
   readonly tamanoPagina = 20;
   busquedaAnalisis = '';
+  paginaAnalisis = 1;
+  totalAnalisisDisponibles = 0;
+  readonly tamanoPaginaAnalisis = 20;
+  cargandoAnalisis = false;
+  indiceMuestraAnalisis = 0;
+  indiceSeccionAnalisis = -1;
   cargando = false;
   cargandoSolicitud = false;
   guardando = false;
+  generandoSolicitud = false;
   enviandoRevisionId?: string;
+  eliminandoBorradorId?: string;
   aviso = '';
   error = '';
+  mensajePaso = '';
+  readonly pasosIntentados = new Set<number>();
   faltantes: string[] = [];
   editando?: SolicitudRespuesta;
   pasoActual = 1;
@@ -115,48 +135,99 @@ export class SolicitudComponent implements OnInit {
   ];
 
   get muestras(): FormArray { return this.formulario.controls.muestras; }
-  get seleccionados(): string[] { return this.formulario.controls.analisisIds.value; }
-  get analisisFiltrados(): AnalisisCatalogo[] {
-    const termino = this.normalizarTexto(this.busquedaAnalisis);
-    if (!termino) return this.analisis;
-    return this.analisis.filter((x) =>
-      this.normalizarTexto(`${x.codigo} ${x.nombre}`).includes(termino));
+  get seleccionados(): string[] {
+    return this.indiceSeccionAnalisis < 0
+      ? this.analisisSinSeccion
+      : (this.seccionesActuales[this.indiceSeccionAnalisis]?.analisisIds ?? []);
   }
-  get analisisMicrobiologicos(): AnalisisCatalogo[] { return this.analisisFiltrados.filter((x) => x.tipo.toUpperCase().includes('MICRO')); }
-  get analisisFisicoquimicos(): AnalisisCatalogo[] { return this.analisisFiltrados.filter((x) => !x.tipo.toUpperCase().includes('MICRO')); }
+  get seccionesActuales(): SeccionAnalisis[] {
+    return this.muestras.at(this.indiceMuestraAnalisis)?.get('seccionesAnalisis')?.value as SeccionAnalisis[] ?? [];
+  }
+  get analisisSinSeccion(): string[] {
+    const todos = this.muestras.at(this.indiceMuestraAnalisis)?.get('analisisIds')?.value as string[] ?? [];
+    const agrupados = new Set(this.seccionesActuales.flatMap((x) => x.analisisIds));
+    return todos.filter((x) => !agrupados.has(x));
+  }
+  get totalAnalisisSeleccionados(): number {
+    return this.muestras.controls.reduce((total, muestra) =>
+      total + ((muestra.get('analisisIds')?.value as string[] | undefined)?.length ?? 0), 0);
+  }
+  get totalPaginasAnalisis(): number { return Math.max(1, Math.ceil(this.totalAnalisisDisponibles / this.tamanoPaginaAnalisis)); }
+  get primerAnalisisVisible(): number { return this.totalAnalisisDisponibles ? (this.paginaAnalisis - 1) * this.tamanoPaginaAnalisis + 1 : 0; }
+  get ultimoAnalisisVisible(): number { return Math.min(this.paginaAnalisis * this.tamanoPaginaAnalisis, this.totalAnalisisDisponibles); }
   get faltantesLegibles(): string[] { return this.faltantes.map((x) => this.etiquetaFaltante(x)); }
   get puedeEditar(): boolean { return this.auth.tienePermiso('SOLICITUD_EDITAR'); }
+  get puedeCompletarTrazabilidad(): boolean {
+    if (!this.editando || !this.auth.tienePermiso('MUESTRA_TRAZABILIDAD_EDITAR')) return false;
+    return ['SOLICITUDAPROBADA', 'COTIZADA', 'APROBADA', 'PAGADA', 'ENANALISIS', 'ENINFORME']
+      .includes(this.editando.estado.toUpperCase());
+  }
   get formularioEditable(): boolean { return !this.editando || this.puedeModificar(this.editando); }
   get totalPaginas(): number { return Math.max(1, Math.ceil(this.totalSolicitudes / this.tamanoPagina)); }
 
   cambiarPestana(pestana: PestanaSolicitud): void {
     this.pestanaActiva = pestana;
     this.error = '';
-    if (pestana === 'guardadas') this.cargarSolicitudes(this.filtro, this.paginaSolicitudes);
+    this.paginaSolicitudes = 1;
+    if (pestana === 'guardadas') {
+      this.grupoEstado = 'borradores';
+      this.cargarSolicitudes(this.filtro, 1);
+    } else if (pestana === 'estado') {
+      this.grupoEstado = 'seguimiento';
+      this.cargarSolicitudes(this.filtro, 1);
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  nuevaSolicitud(): void {
-    if (this.formulario.dirty && !confirm('Hay cambios sin guardar. ¿Deseas iniciar una solicitud nueva?')) return;
+  async nuevaSolicitud(): Promise<void> {
+    if (this.formulario.dirty) {
+      const continuar = await this.confirmacion.confirmar({
+        titulo: 'Iniciar una solicitud nueva',
+        mensaje: 'Hay cambios sin guardar en la solicitud actual.',
+        detalle: 'Si continúas, los datos que no hayas guardado como borrador se perderán.',
+        textoConfirmar: 'Sí, iniciar nueva',
+      });
+      if (!continuar) return;
+    }
     this.editando = undefined;
     this.faltantes = [];
     this.aviso = '';
     this.error = '';
+    this.mensajePaso = '';
+    this.pasosIntentados.clear();
     this.pasoActual = 1;
     this.casoAnterior = '';
-    this.analisis = [];
     this.busquedaAnalisis = '';
+    this.paginaAnalisis = 1;
+    this.analisis = [];
+    this.indiceMuestraAnalisis = 0;
+    this.indiceSeccionAnalisis = -1;
     this.formulario.reset();
+    this.formulario.controls.entrega.controls.formaInforme.setValue('digital', { emitEvent: false });
     this.formulario.enable({ emitEvent: false });
     this.muestras.clear();
     this.muestras.push(this.nuevaMuestra());
     this.formulario.markAsPristine();
+    this.eliminarBorradorLocal();
     this.pestanaActiva = 'crear';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   irAlPaso(paso: number): void {
-    this.pasoActual = Math.min(6, Math.max(1, paso));
+    const destino = Math.min(6, Math.max(1, paso));
+    if (destino > this.pasoActual) {
+      for (let actual = this.pasoActual; actual < destino; actual++) {
+        if (!this.validarPaso(actual)) {
+          this.pasoActual = actual;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
+    }
+    this.mensajePaso = '';
+    this.pasoActual = destino;
+    if (destino === 5) this.cargarAnalisis(1);
+    this.persistirBorradorLocal();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -164,11 +235,17 @@ export class SolicitudComponent implements OnInit {
   regresarPaso(): void { this.irAlPaso(this.pasoActual - 1); }
 
   ngOnInit(): void {
-    this.api.casos().subscribe({
-      next: (x) => { this.casos = x; this.cdr.markForCheck(); },
-      error: () => { this.error = 'No se pudieron cargar los casos de estudio.'; this.cdr.markForCheck(); },
-    });
-    this.cargarSolicitudes();
+    this.restaurarBorradorLocal();
+    this.busquedaAnalisisCambios.pipe(
+      debounceTime(250),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.cargarAnalisis(1));
+    if (this.pasoActual === 5) this.cargarAnalisis(1);
+    this.formulario.valueChanges.pipe(
+      debounceTime(350),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.persistirBorradorLocal());
+    this.destroyRef.onDestroy(() => this.persistirBorradorLocal());
   }
 
   nuevaMuestra(valor?: Partial<MuestraEntrada>) {
@@ -195,6 +272,9 @@ export class SolicitudComponent implements OnInit {
       contenidoDeclarado: [valor?.contenidoDeclarado ?? ''],
       contenidoEncontrado: [valor?.contenidoEncontrado ?? ''],
       tipoEnvase: [valor?.tipoEnvase ?? ''],
+      confirmarRecepcion: [false],
+      analisisIds: this.fb.nonNullable.control<string[]>(valor?.analisisIds ?? []),
+      seccionesAnalisis: this.fb.nonNullable.control<SeccionAnalisis[]>(valor?.seccionesAnalisis ?? []),
       organolepticos: this.fb.nonNullable.group({
         color: [valor?.organolepticos?.color ?? ''], olor: [valor?.organolepticos?.olor ?? ''],
         sabor: [valor?.organolepticos?.sabor ?? ''], textura: [valor?.organolepticos?.textura ?? ''],
@@ -222,14 +302,103 @@ export class SolicitudComponent implements OnInit {
     }, { validators: fechasCoherentes });
   }
 
-  agregarMuestra(): void { this.muestras.push(this.nuevaMuestra()); }
+  campoConError(control: AbstractControl | null, paso: number): boolean {
+    if (!control || (!this.pasosIntentados.has(paso) && !control.touched)) return false;
+    return this.estaVacio(control.value) || control.invalid;
+  }
 
-  quitarMuestra(indice: number): void {
+  mensajeCampo(control: AbstractControl | null, etiqueta: string): string {
+    if (!control || this.estaVacio(control.value)) return `${etiqueta} es obligatorio.`;
+    if (control.hasError('email')) return 'Ingresa un correo electrónico válido.';
+    if (control.hasError('pattern')) return `${etiqueta} no tiene un formato válido.`;
+    return `Revisa el valor de ${etiqueta.toLocaleLowerCase()}.`;
+  }
+
+  faltaAnalisis(muestra: AbstractControl): boolean {
+    return this.pasosIntentados.has(5) && !((muestra.get('analisisIds')?.value as string[] | undefined)?.length);
+  }
+
+  private validarPaso(paso: number): boolean {
+    this.pasosIntentados.add(paso);
+    this.mensajePaso = '';
+    let valido = true;
+    const exigir = (control: AbstractControl | null): void => {
+      control?.markAsTouched();
+      if (!control || this.estaVacio(control.value) || control.invalid) valido = false;
+    };
+
+    if (paso === 1) {
+      const cliente = this.formulario.controls.cliente.controls;
+      [cliente.identificacion, cliente.razonSocial, cliente.email, cliente.direccion].forEach(exigir);
+    } else if (paso === 2) {
+      const informe = this.formulario.controls.datosInforme.controls;
+      [informe.razonSocial, informe.destinatario, informe.identificacion, informe.email, informe.direccion].forEach(exigir);
+    } else if (paso === 3) {
+      exigir(this.formulario.controls.tipoServicio);
+    } else if (paso === 4) {
+      if (!this.muestras.length) valido = false;
+      this.muestras.controls.forEach((muestra) => {
+        ['nombre', 'matriz', 'cantidad', 'conservacion', 'descripcion', 'muestraTomadaPor', 'tipoEnvase', 'contenidoDeclarado']
+          .forEach((campo) => exigir(muestra.get(campo)));
+        if (muestra.hasError('fechasIncoherentes')) valido = false;
+
+        const sanitaria = muestra.get('informacionSanitariaNutricional');
+        if (sanitaria?.get('aplica')?.value) {
+          ['tipoEmpaque', 'tamanosPresentacion', 'tiempoVidaUtil', 'tamanoPorcion']
+            .forEach((campo) => exigir(sanitaria.get(campo)));
+        }
+        const superficie = muestra.get('superficie');
+        if (superficie?.get('aplica')?.value) {
+          ['descripcion', 'tipo', 'dimensionAreaMuestreada', 'diluciones']
+            .forEach((campo) => exigir(superficie.get(campo)));
+        }
+        const desinfectante = muestra.get('validacionDesinfectante');
+        if (desinfectante?.get('aplica')?.value) exigir(desinfectante.get('tiemposAccion'));
+      });
+    } else if (paso === 5) {
+      this.muestras.controls.forEach((muestra) => {
+        if (!((muestra.get('analisisIds')?.value as string[] | undefined)?.length)) valido = false;
+        if ((muestra.get('seccionesAnalisis')?.value as SeccionAnalisis[] | undefined)
+          ?.some((s) => !s.nombre.trim() || !s.analisisIds.length)) valido = false;
+      });
+    } else if (paso === 6) {
+      exigir(this.formulario.controls.entrega.controls.formaInforme);
+    }
+
+    if (!valido) {
+      this.mensajePaso = paso === 5
+        ? 'Selecciona al menos un análisis por muestra y completa las secciones que agregaste.'
+        : 'Completa los campos marcados con * y corrige los errores antes de continuar.';
+    }
+    return valido;
+  }
+
+  private estaVacio(valor: unknown): boolean {
+    return valor === null || valor === undefined || (typeof valor === 'string' && !valor.trim())
+      || (Array.isArray(valor) && valor.length === 0);
+  }
+
+  agregarMuestra(): void {
+    this.muestras.push(this.nuevaMuestra());
+    this.indiceMuestraAnalisis = this.muestras.length - 1;
+  }
+
+  async quitarMuestra(indice: number): Promise<void> {
     if (this.muestras.length <= 1) return;
     const datos = this.muestras.at(indice).getRawValue();
     const tieneDatos = Object.entries(datos).some(([clave, valor]) => clave !== 'id' && typeof valor === 'string' && valor.trim());
-    if (tieneDatos && !confirm('La muestra contiene datos. ¿Deseas quitarla?')) return;
+    if (tieneDatos) {
+      const quitar = await this.confirmacion.confirmar({
+        titulo: 'Quitar muestra',
+        mensaje: 'La muestra contiene información registrada.',
+        detalle: 'Se quitarán de esta solicitud los datos y análisis asociados a la muestra.',
+        textoConfirmar: 'Quitar muestra',
+        tono: 'peligro',
+      });
+      if (!quitar) return;
+    }
     this.muestras.removeAt(indice);
+    this.indiceMuestraAnalisis = Math.min(this.indiceMuestraAnalisis, this.muestras.length - 1);
   }
 
   copiarFacturacionAlInforme(): void {
@@ -243,26 +412,90 @@ export class SolicitudComponent implements OnInit {
     });
   }
 
-  cambiarCaso(): void {
-    const nuevo = this.formulario.controls.casoEstudioId.value;
-    if (this.seleccionados.length && !confirm('Cambiar el caso quitará los análisis seleccionados. ¿Deseas continuar?')) {
-      this.formulario.controls.casoEstudioId.setValue(this.casoAnterior);
-      return;
-    }
-    this.casoAnterior = nuevo;
-    this.busquedaAnalisis = '';
-    this.formulario.controls.analisisIds.setValue([]);
-    this.cargarAnalisis(nuevo);
+  agregarSeccion(): void {
+    const secciones = [...this.seccionesActuales, { nombre: '', analisisIds: [] }];
+    this.muestras.at(this.indiceMuestraAnalisis).get('seccionesAnalisis')?.setValue(secciones);
+    this.indiceSeccionAnalisis = secciones.length - 1;
+  }
+  renombrarSeccion(indice: number, nombre: string): void {
+    const secciones = this.seccionesActuales.map((s, i) => i === indice ? { ...s, nombre } : s);
+    this.muestras.at(this.indiceMuestraAnalisis).get('seccionesAnalisis')?.setValue(secciones);
+  }
+  quitarSeccion(indice: number): void {
+    const secciones = this.seccionesActuales.filter((_, i) => i !== indice);
+    this.muestras.at(this.indiceMuestraAnalisis).get('seccionesAnalisis')?.setValue(secciones);
+    this.indiceSeccionAnalisis = -1;
+  }
+
+  seleccionarMuestraAnalisis(indice: number): void {
+    this.indiceMuestraAnalisis = Math.min(this.muestras.length - 1, Math.max(0, indice));
+    this.indiceSeccionAnalisis = -1;
+  }
+
+  cambiarBusquedaAnalisis(valor: string): void {
+    this.busquedaAnalisis = valor;
+    this.paginaAnalisis = 1;
+    this.busquedaAnalisisCambios.next(valor);
+  }
+
+  cambiarPaginaAnalisis(pagina: number): void {
+    const destino = Math.min(this.totalPaginasAnalisis, Math.max(1, pagina));
+    if (destino === this.paginaAnalisis || this.cargandoAnalisis) return;
+    this.cargarAnalisis(destino);
   }
 
   alternarAnalisis(id: string, marcado: boolean): void {
-    const ids = new Set(this.seleccionados);
-    marcado ? ids.add(id) : ids.delete(id);
-    this.formulario.controls.analisisIds.setValue([...ids]);
+    const muestra = this.muestras.at(this.indiceMuestraAnalisis);
+    const ids = new Set(muestra.get('analisisIds')?.value as string[] ?? []);
+    const secciones = this.seccionesActuales.map((s) => ({ ...s, analisisIds: s.analisisIds.filter((x) => x !== id) }));
+    if (marcado) {
+      ids.add(id);
+      if (this.indiceSeccionAnalisis >= 0) secciones[this.indiceSeccionAnalisis].analisisIds.push(id);
+    } else ids.delete(id);
+    muestra.get('seccionesAnalisis')?.setValue(secciones);
+    this.muestras.at(this.indiceMuestraAnalisis)?.get('analisisIds')?.setValue([...ids]);
+    this.formulario.controls.analisisIds.setValue(this.analisisIdsUnicos());
   }
 
   estaSeleccionado(id: string): boolean { return this.seleccionados.includes(id); }
   guardarBorrador(): void { this.guardar(); }
+
+  guardarTrazabilidad(): void {
+    if (!this.editando || !this.puedeCompletarTrazabilidad || this.guardando) return;
+    const muestras = this.muestras.controls.map((control) => {
+      const muestra = control.getRawValue();
+      return {
+        muestraId: muestra.id,
+        fechaRecepcion: this.opcional(muestra.fechaRecepcion),
+        periodoEnsayoInicio: this.opcional(muestra.periodoEnsayoInicio),
+        periodoEnsayoFin: this.opcional(muestra.periodoEnsayoFin),
+        condicionesRecepcion: this.opcional(muestra.condicionesRecepcion),
+        temperaturaRecepcion: this.opcional(muestra.temperaturaRecepcion),
+        contenidoEncontrado: this.opcional(muestra.contenidoEncontrado),
+        tipoEnvase: this.opcional(muestra.tipoEnvase),
+        organolepticos: this.limpiarObjeto(muestra.organolepticos),
+        confirmarRecepcion: muestra.confirmarRecepcion,
+      } satisfies MuestraTrazabilidadEntrada;
+    }).filter((x) => !!x.muestraId);
+    if (!muestras.length) { this.error = 'La solicitud no contiene muestras persistidas para completar.'; return; }
+    this.guardando = true;
+    this.error = '';
+    this.api.actualizarTrazabilidad(this.editando.id, this.editando.version, muestras).subscribe({
+      next: (actualizada) => {
+        this.guardando = false;
+        this.aplicarSolicitud(actualizada);
+        this.aviso = 'Recepción y trazabilidad de las muestras actualizadas.';
+        this.cdr.markForCheck();
+      },
+      error: (e) => {
+        this.guardando = false;
+        this.error = e.status === 412
+          ? 'La trazabilidad cambió en otra sesión; recarga la solicitud antes de guardar.'
+          : 'No se pudo actualizar la recepción y trazabilidad de las muestras.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   validar(): void {
     this.faltantes = [];
@@ -301,6 +534,7 @@ export class SolicitudComponent implements OnInit {
     llamada.subscribe({
       next: (respuesta) => {
         this.editando = respuesta;
+        this.eliminarBorradorLocal();
         this.agregarListado(respuesta);
         this.guardando = false;
         this.aviso = `Borrador ${respuesta.numeroOrden} guardado.`;
@@ -314,6 +548,92 @@ export class SolicitudComponent implements OnInit {
             ? 'La solicitud ya no admite edición en su estado actual.'
             : 'No se pudo guardar la solicitud.';
         this.cdr.markForCheck();
+      },
+    });
+  }
+
+  async generarSolicitud(): Promise<void> {
+    if (this.generandoSolicitud || this.guardando || this.enviandoRevisionId) return;
+    if (this.editando && !this.puedeModificar(this.editando)) {
+      this.error = 'Esta solicitud ya no admite cambios en su estado actual.';
+      return;
+    }
+
+    this.error = '';
+    this.aviso = '';
+    this.faltantes = [];
+    this.formulario.markAllAsTouched();
+    for (let paso = 1; paso <= 6; paso++) {
+      if (!this.validarPaso(paso)) {
+        this.pasoActual = paso;
+        this.error = 'Completa los datos obligatorios antes de generar la solicitud de análisis.';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+    }
+    if (this.formulario.invalid) {
+      this.error = 'Corrige los campos inválidos antes de generar la solicitud de análisis.';
+      return;
+    }
+    const accion = this.editando?.estado.toUpperCase() === 'CORRECCIONSOLICITADA'
+      ? 'actualizar y reenviar'
+      : 'generar y enviar';
+    const correoCliente = this.formulario.controls.cliente.controls.email.value.trim();
+    const confirmarEnvio = await this.confirmacion.confirmar({
+      titulo: this.editando ? 'Actualizar y reenviar solicitud' : 'Generar y enviar solicitud',
+      mensaje: `¿Deseas ${accion} la solicitud de análisis al correo del cliente?`,
+      detalle: correoCliente
+        ? `El documento se enviará a ${correoCliente} para su revisión.`
+        : 'Se generará la solicitud y se iniciará el flujo de revisión del cliente.',
+      textoConfirmar: this.editando ? 'Actualizar y reenviar' : 'Generar y enviar',
+    });
+    if (!confirmarEnvio) return;
+
+    this.generandoSolicitud = true;
+    const payload = this.construirPayload();
+    const guardado = this.editando
+      ? this.api.actualizar(this.editando.id, this.editando.version, payload)
+      : this.api.crear(payload);
+    guardado.pipe(
+      switchMap((respuesta) => {
+        this.editando = respuesta;
+        this.eliminarBorradorLocal();
+        this.agregarListado(respuesta);
+        return this.api.validar(respuesta.id).pipe(map((validacion) => ({ respuesta, validacion })));
+      }),
+      switchMap(({ respuesta, validacion }) => {
+        this.faltantes = validacion.faltantes;
+        const validada: SolicitudRespuesta = {
+          ...respuesta,
+          version: validacion.version,
+          estado: validacion.completa ? 'COMPLETA' : 'INCOMPLETA',
+        };
+        this.editando = validada;
+        this.agregarListado(validada);
+        if (!validacion.completa) return throwError(() => ({ solicitudIncompleta: true }));
+        this.enviandoRevisionId = validada.id;
+        return this.api.enviarRevision(validada.id);
+      }),
+      finalize(() => {
+        this.generandoSolicitud = false;
+        this.enviandoRevisionId = undefined;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
+      next: (actualizada) => {
+        this.aplicarSolicitud(actualizada);
+        this.aviso = `${actualizada.numeroOrden} fue generada y enviada al cliente para revisión.`;
+      },
+      error: (e) => {
+        if (e?.solicitudIncompleta) {
+          this.error = 'La solicitud todavía está incompleta. Revisa los campos indicados y vuelve a generarla.';
+          return;
+        }
+        this.error = e?.status === 412
+          ? 'La solicitud cambió en otra sesión; recárgala antes de generar.'
+          : e?.status === 409
+            ? 'No se pudo habilitar la revisión. Verifica el correo del cliente y que no pertenezca a un usuario interno.'
+            : 'No se pudo generar y enviar la solicitud de análisis.';
       },
     });
   }
@@ -338,9 +658,15 @@ export class SolicitudComponent implements OnInit {
     });
   }
 
-  enviarRevision(solicitud: SolicitudRespuesta): void {
+  async enviarRevision(solicitud: SolicitudRespuesta): Promise<void> {
     if (!this.puedeEnviarRevision(solicitud) || this.enviandoRevisionId) return;
-    if (!confirm(`¿Enviar ${solicitud.numeroOrden} al cliente para que revise y apruebe la solicitud?`)) return;
+    const confirmarEnvio = await this.confirmacion.confirmar({
+      titulo: 'Enviar solicitud a revisión',
+      mensaje: `¿Enviar ${solicitud.numeroOrden} al cliente para que revise y apruebe la solicitud?`,
+      detalle: 'El cliente recibirá la versión actual y podrá aprobarla o solicitar cambios.',
+      textoConfirmar: 'Enviar a revisión',
+    });
+    if (!confirmarEnvio) return;
     this.enviandoRevisionId = solicitud.id;
     this.error = '';
     this.aviso = '';
@@ -362,12 +688,58 @@ export class SolicitudComponent implements OnInit {
     });
   }
 
+  async eliminarBorrador(solicitud: SolicitudRespuesta): Promise<void> {
+    if (!this.puedeEliminarBorrador(solicitud) || this.eliminandoBorradorId) return;
+    const continuar = await this.confirmacion.confirmar({
+      titulo: 'Eliminar borrador',
+      mensaje: `¿Deseas eliminar el borrador ${solicitud.numeroOrden}?`,
+      detalle: 'Solo se eliminará el borrador. La cuenta del cliente y su información histórica se conservarán.',
+      textoConfirmar: 'Continuar',
+      tono: 'peligro',
+    });
+    if (!continuar) return;
+    const confirmarEliminacion = await this.confirmacion.confirmar({
+      titulo: 'Confirmación final',
+      mensaje: `Esta acción eliminará definitivamente el borrador ${solicitud.numeroOrden}.`,
+      detalle: 'Esta operación no se puede deshacer.',
+      textoConfirmar: 'Eliminar definitivamente',
+      tono: 'peligro',
+    });
+    if (!confirmarEliminacion) return;
+    this.eliminandoBorradorId = solicitud.id;
+    this.error = '';
+    this.aviso = '';
+    this.api.eliminarBorrador(solicitud.id, solicitud.version).subscribe({
+      next: () => {
+        this.eliminandoBorradorId = undefined;
+        this.aviso = `El borrador ${solicitud.numeroOrden} fue eliminado.`;
+        const paginaDestino = this.solicitudes.length === 1 && this.paginaSolicitudes > 1
+          ? this.paginaSolicitudes - 1
+          : this.paginaSolicitudes;
+        this.cargarSolicitudes(this.filtro, paginaDestino);
+      },
+      error: (e) => {
+        this.eliminandoBorradorId = undefined;
+        this.error = e.status === 412
+          ? 'El borrador cambió en otra sesión. Actualiza el listado antes de volver a eliminarlo.'
+          : e.status === 409
+            ? 'Este registro ya avanzó en el flujo y no puede eliminarse; su historial debe conservarse.'
+            : 'No se pudo eliminar el borrador.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
   puedeModificar(solicitud: SolicitudRespuesta): boolean {
     return ['BORRADOR', 'INCOMPLETA', 'COMPLETA', 'CORRECCIONSOLICITADA'].includes(solicitud.estado.toUpperCase());
   }
 
   puedeEnviarRevision(solicitud: SolicitudRespuesta): boolean {
     return this.puedeEditar && solicitud.estado.toUpperCase() === 'COMPLETA';
+  }
+
+  puedeEliminarBorrador(solicitud: SolicitudRespuesta): boolean {
+    return this.puedeEditar && ['BORRADOR', 'INCOMPLETA'].includes(solicitud.estado.toUpperCase());
   }
 
   estadoLegible(estado: string): string {
@@ -408,6 +780,7 @@ export class SolicitudComponent implements OnInit {
   }
 
   private aplicarSolicitud(solicitud: SolicitudRespuesta): void {
+    this.eliminarBorradorLocal();
     this.editando = solicitud;
     this.formulario.patchValue({
       cliente: solicitud.cliente,
@@ -416,15 +789,25 @@ export class SolicitudComponent implements OnInit {
       numeroOfertaServicios: solicitud.numeroOfertaServicios ?? '',
       casoEstudioId: solicitud.casoEstudioId ?? '',
       analisisIds: solicitud.analisisIds,
-      entrega: solicitud.entrega ?? {},
+      entrega: {
+        formaInforme: solicitud.entrega?.formaInforme ?? 'digital',
+        entregadoPor: '', recibidoPor: '', fechaEnvio: '', fechaRecepcion: '',
+      },
     });
     this.casoAnterior = solicitud.casoEstudioId ?? '';
-    this.cargarAnalisis(this.casoAnterior);
+    this.busquedaAnalisis = '';
+    this.paginaAnalisis = 1;
+    if (this.pasoActual === 5) this.cargarAnalisis(1);
     this.muestras.clear();
     solicitud.muestras.forEach((muestra) => this.muestras.push(this.nuevaMuestra(muestra)));
     if (!solicitud.muestras.length) this.muestras.push(this.nuevaMuestra());
+    this.indiceMuestraAnalisis = 0;
+    this.indiceSeccionAnalisis = -1;
     if (this.puedeModificar(solicitud)) this.formulario.enable({ emitEvent: false });
-    else this.formulario.disable({ emitEvent: false });
+    else {
+      this.formulario.disable({ emitEvent: false });
+      if (this.puedeCompletarTrazabilidad) this.habilitarCamposTrazabilidad();
+    }
     this.formulario.markAsPristine();
     this.agregarListado(solicitud);
     this.aviso = this.puedeModificar(solicitud)
@@ -432,22 +815,32 @@ export class SolicitudComponent implements OnInit {
       : `Consultando ${solicitud.numeroOrden} en modo de solo lectura.`;
   }
 
-  private cargarAnalisis(casoId: string): void {
+  private cargarAnalisis(pagina = this.paginaAnalisis): void {
     const numeroCarga = ++this.cargaAnalisis;
-    this.analisis = [];
-    if (!casoId) { this.cdr.markForCheck(); return; }
-    this.api.analisisPorCaso(casoId).subscribe({
-      next: (analisis) => {
+    this.cargandoAnalisis = true;
+    this.api.analisisDisponiblesPaginados(pagina, this.tamanoPaginaAnalisis, this.busquedaAnalisis).subscribe({
+      next: (respuesta) => {
         if (numeroCarga !== this.cargaAnalisis) return;
-        this.analisis = analisis;
+        this.analisis = respuesta.items;
+        this.paginaAnalisis = respuesta.pagina;
+        this.totalAnalisisDisponibles = respuesta.total;
+        this.cargandoAnalisis = false;
         this.cdr.markForCheck();
       },
       error: () => {
         if (numeroCarga !== this.cargaAnalisis) return;
-        this.error = 'No se pudieron cargar los análisis del caso.';
+        this.cargandoAnalisis = false;
+        this.error = 'No se pudieron cargar los análisis que tienen una variante activa.';
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private habilitarCamposTrazabilidad(): void {
+    const campos = ['fechaRecepcion', 'periodoEnsayoInicio', 'periodoEnsayoFin', 'condicionesRecepcion',
+      'temperaturaRecepcion', 'contenidoEncontrado', 'tipoEnvase', 'organolepticos', 'confirmarRecepcion'];
+    this.muestras.controls.forEach((muestra) => campos.forEach((campo) =>
+      muestra.get(campo)?.enable({ emitEvent: false })));
   }
 
   private construirPayload(): SolicitudPayload {
@@ -458,7 +851,7 @@ export class SolicitudComponent implements OnInit {
       tipoServicio: this.opcional(raw.tipoServicio),
       numeroOfertaServicios: this.opcional(raw.numeroOfertaServicios),
       casoEstudioId: this.opcional(raw.casoEstudioId),
-      analisisIds: raw.analisisIds,
+      analisisIds: this.analisisIdsUnicos(),
       muestras: raw.muestras.map((muestra) => ({
         ...this.limpiarObjeto({
           id: muestra.id,
@@ -477,13 +870,15 @@ export class SolicitudComponent implements OnInit {
           condicionesRecepcion: muestra.condicionesRecepcion, temperaturaRecepcion: muestra.temperaturaRecepcion,
           contenidoDeclarado: muestra.contenidoDeclarado, contenidoEncontrado: muestra.contenidoEncontrado,
           tipoEnvase: muestra.tipoEnvase,
+          analisisIds: muestra.analisisIds,
+          seccionesAnalisis: muestra.seccionesAnalisis.map((s) => ({ nombre: s.nombre.trim(), analisisIds: s.analisisIds })),
         }),
         organolepticos: this.limpiarObjeto(muestra.organolepticos),
         informacionSanitariaNutricional: this.limpiarObjeto(muestra.informacionSanitariaNutricional),
         superficie: this.limpiarObjeto(muestra.superficie),
         validacionDesinfectante: this.limpiarObjeto(muestra.validacionDesinfectante),
       })) as MuestraEntrada[],
-      entrega: this.limpiarObjeto(raw.entrega) as EntregaSolicitudEntrada,
+      entrega: { formaInforme: (raw.entrega.formaInforme || 'digital') as EntregaSolicitudEntrada['formaInforme'] },
     };
   }
 
@@ -492,18 +887,82 @@ export class SolicitudComponent implements OnInit {
   }
 
   private opcional(valor: string): string | undefined { return valor.trim() || undefined; }
-  private normalizarTexto(valor: string): string {
-    return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
+  private analisisIdsUnicos(): string[] {
+    return [...new Set(this.muestras.controls.flatMap((muestra) =>
+      (muestra.get('analisisIds')?.value as string[] | undefined) ?? []))];
   }
   private agregarListado(solicitud: SolicitudRespuesta): void { this.solicitudes = [solicitud, ...this.solicitudes.filter((x) => x.id !== solicitud.id)]; }
+
+  private persistirBorradorLocal(): void {
+    if (this.editando || !this.formulario.dirty) return;
+    this.borradorSesion.guardar({
+      version: 1,
+      pasoActual: this.pasoActual,
+      indiceMuestraAnalisis: this.indiceMuestraAnalisis,
+      formulario: this.formulario.getRawValue(),
+    });
+  }
+
+  private restaurarBorradorLocal(): void {
+    try {
+      const estructuraFormulario = this.formulario.getRawValue();
+      type DatosFormulario = typeof estructuraFormulario;
+      const borrador = this.borradorSesion.obtener<DatosFormulario>();
+      if (!borrador) return;
+      if (borrador.version !== 1 || !borrador.formulario) {
+        this.eliminarBorradorLocal();
+        return;
+      }
+      const { muestras, ...cabecera } = borrador.formulario;
+      this.formulario.patchValue(cabecera, { emitEvent: false });
+      if (!this.formulario.controls.entrega.controls.formaInforme.value)
+        this.formulario.controls.entrega.controls.formaInforme.setValue('digital', { emitEvent: false });
+      this.muestras.clear();
+      (muestras?.length ? muestras : [undefined]).forEach((muestra) =>
+        this.muestras.push(this.nuevaMuestra(muestra as Partial<MuestraEntrada> | undefined), { emitEvent: false }));
+      this.pasoActual = Math.min(6, Math.max(1, borrador.pasoActual ?? 1));
+      this.indiceMuestraAnalisis = Math.min(
+        this.muestras.length - 1,
+        Math.max(0, borrador.indiceMuestraAnalisis ?? 0),
+      );
+      this.casoAnterior = this.formulario.controls.casoEstudioId.value;
+      this.formulario.markAsDirty();
+      this.aviso = 'Recuperamos la solicitud que estabas llenando antes de cambiar de módulo.';
+    } catch {
+      this.eliminarBorradorLocal();
+    }
+  }
+
+  private eliminarBorradorLocal(): void {
+    this.borradorSesion.limpiar();
+  }
 
   private etiquetaFaltante(clave: string): string {
     const normalizada = clave.replace(/^muestras\.[^.]+\./, 'muestra.');
     const etiquetas: Record<string, string> = {
       'cliente.razonSocial': 'Razón social de facturación',
+      'cliente.identificacion': 'RUC o cédula de facturación',
+      'cliente.email': 'Correo de facturación',
+      'cliente.direccion': 'Dirección de facturación',
+      'datosInforme.razonSocial': 'Razón social del informe',
+      'datosInforme.destinatario': 'Destinatario del informe',
+      'datosInforme.identificacion': 'RUC o cédula del informe',
+      'datosInforme.email': 'Correo del informe',
+      'datosInforme.direccion': 'Dirección del informe',
+      tipoServicio: 'Tipo de servicio',
+      casoEstudioId: 'Caso de estudio',
+      'entrega.formaInforme': 'Forma de entrega',
       analisis: 'Al menos un análisis',
       muestras: 'Al menos una muestra',
       'muestra.nombre': 'Nombre de la muestra',
+      'muestra.matriz': 'Matriz de la muestra',
+      'muestra.cantidad': 'Cantidad enviada',
+      'muestra.conservacion': 'Conservación de la muestra',
+      'muestra.descripcion': 'Descripción de la muestra',
+      'muestra.muestraTomadaPor': 'Responsable de la toma de muestra',
+      'muestra.tipoEnvase': 'Tipo de envase',
+      'muestra.contenidoDeclarado': 'Contenido declarado',
+      'muestra.analisis': 'Al menos un análisis para cada muestra',
       'muestra.informacionSanitariaNutricional.tipoEmpaque': 'Tipo de empaque',
       'muestra.informacionSanitariaNutricional.tamanosPresentacion': 'Tamaños de presentación',
       'muestra.informacionSanitariaNutricional.tiempoVidaUtil': 'Tiempo de vida útil',

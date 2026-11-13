@@ -4,20 +4,36 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of, throwError } from 'rxjs';
 import { PortalProcesoDetalle } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
+import { ConfirmacionService } from '../../../core/services/confirmacion.service';
 import { ProcesoPortalDetalleComponent } from './proceso-portal-detalle.component';
 
 describe('ProcesoPortalDetalleComponent', () => {
   let portal: jasmine.SpyObj<PortalService>;
+  let confirmacion: jasmine.SpyObj<ConfirmacionService>;
   const proceso: PortalProcesoDetalle = {
     numeroOrden: '2026-0001', estado: 'Cotizada', creadoEn: '2026-10-01', actualizadoEn: '2026-10-02',
-    solicitud: { id: 's-1', estado: 'SolicitudAprobada', numeroRevision: 1, estadoRevision: 'Aprobada', puedeResponder: false, muestras: [{ nombre: 'Agua' }], analisis: [{ codigo: 'A-1', nombre: 'Humedad' }] },
+    solicitud: { id: 's-1', estado: 'SolicitudAprobada', numeroRevision: 1, estadoRevision: 'Aprobada', puedeResponder: false, formaEntrega: 'Digital', facturacion: { razonSocial: 'Cliente portal', identificacion: '0991234567001', email: 'cliente@prueba.local', direccion: 'Quito' }, datosInforme: { razonSocial: 'Cliente portal', destinatario: 'Calidad', email: 'cliente@prueba.local', direccion: 'Quito' }, muestras: [{ nombre: 'Agua', descripcion: 'Agua de proceso', cantidad: '1 L', analisis: [{ codigo: 'A-1', nombre: 'Humedad' }] }], analisis: [{ codigo: 'A-1', nombre: 'Humedad' }] },
     lineaTiempo: [{ fecha: '2026-10-01', titulo: 'Solicitud registrada' }],
     cotizaciones: [{ id: 'c-1', numeroVersion: 1, estado: 'Emitida', total: 20, subtotal: 20, descuento: 0, porcentajeImpuesto: 0, impuesto: 0, documentoDisponible: true, lineas: [], puedeResponder: true }],
   };
-  beforeEach(() => { portal = jasmine.createSpyObj<PortalService>('PortalService', ['obtenerProceso', 'responderSolicitud', 'responderCotizacion', 'descargarCotizacion']); portal.obtenerProceso.and.returnValue(of(structuredClone(proceso))); TestBed.configureTestingModule({ imports: [ProcesoPortalDetalleComponent], providers: [provideZonelessChangeDetection(), provideRouter([]), { provide: PortalService, useValue: portal }, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ numeroOrden: '2026-0001' }) } } }] }); });
+  beforeEach(() => {
+    portal = jasmine.createSpyObj<PortalService>('PortalService', ['obtenerProceso', 'responderSolicitud', 'responderCotizacion', 'descargarCotizacion']);
+    confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
+    confirmacion.confirmar.and.returnValue(Promise.resolve(true));
+    portal.obtenerProceso.and.returnValue(of(structuredClone(proceso)));
+    TestBed.configureTestingModule({
+      imports: [ProcesoPortalDetalleComponent],
+      providers: [
+        provideZonelessChangeDetection(), provideRouter([]),
+        { provide: PortalService, useValue: portal },
+        { provide: ConfirmacionService, useValue: confirmacion },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ numeroOrden: '2026-0001' }) } } },
+      ],
+    });
+  });
   it('carga detalle, línea de tiempo y versión vigente', () => {
     const fixture = TestBed.createComponent(ProcesoPortalDetalleComponent); fixture.detectChanges();
-    expect(portal.obtenerProceso).toHaveBeenCalledWith('2026-0001'); expect(fixture.nativeElement.textContent).toContain('Solicitud registrada'); expect(fixture.nativeElement.textContent).toContain('V1');
+    expect(portal.obtenerProceso).toHaveBeenCalledWith('2026-0001'); expect(fixture.nativeElement.textContent).toContain('Solicitud registrada'); expect(fixture.nativeElement.textContent).toContain('Vista de la solicitud'); expect(fixture.nativeElement.textContent).toContain('Cliente portal'); expect(fixture.nativeElement.textContent).toContain('V1');
   });
   it('no solicita recotización sin comentario', () => {
     const componente = TestBed.createComponent(ProcesoPortalDetalleComponent).componentInstance; componente.ngOnInit(); componente.responder('RECOTIZAR');
@@ -36,9 +52,10 @@ describe('ProcesoPortalDetalleComponent', () => {
     const componente = TestBed.createComponent(ProcesoPortalDetalleComponent).componentInstance; componente.ngOnInit(); componente.comentario = 'Agregar dato'; componente.responder('RECOTIZAR');
     expect(portal.responderCotizacion).toHaveBeenCalledWith('c-1', 'RECOTIZAR', 'Agregar dato', jasmine.stringMatching(/^[0-9a-f-]{36}$/)); expect(componente.cotizacion?.puedeResponder).toBeFalse();
   });
-  it('recarga al detectar una versión reemplazada', () => {
+  it('recarga al detectar una versión reemplazada', async () => {
     portal.responderCotizacion.and.returnValue(throwError(() => ({ status: 409 })));
-    const componente = TestBed.createComponent(ProcesoPortalDetalleComponent).componentInstance; componente.ngOnInit(); spyOn(window, 'confirm').and.returnValue(true); componente.responder('APROBAR');
+    const componente = TestBed.createComponent(ProcesoPortalDetalleComponent).componentInstance; componente.ngOnInit(); await componente.responder('APROBAR');
+    expect(confirmacion.confirmar).toHaveBeenCalledWith(jasmine.objectContaining({ textoConfirmar: 'Aprobar cotización' }));
     expect(portal.obtenerProceso).toHaveBeenCalledTimes(2); expect(componente.aviso).toContain('cambió');
   });
   it('descarga por el endpoint aislado y libera la URL temporal', () => {

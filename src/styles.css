@@ -62,7 +62,9 @@ body {
 
 router-outlet + * {
   display: block;
-  animation: assaylab-page-enter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  /* Sin fill-mode persistente: `opacity` crea un contexto de apilamiento que
+     atrapaba los modales del módulo debajo del encabezado fijo. */
+  animation: assaylab-page-enter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 button,

@@ -72,7 +72,7 @@
 
 .module-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 20px;
   padding: 7px;
@@ -121,6 +121,16 @@
   font-weight: 900;
 }
 .module-tabs button.active .tab-number { background: white; }
+
+.link-btn.danger {
+  border-color: #e7a5a0;
+  background: #fff4f3;
+  color: #b3261e;
+}
+
+.link-btn.danger:hover:not(:disabled) {
+  background: #ffe7e4;
+}
 
 .creation-toolbar,
 .saved-header,
@@ -379,13 +389,57 @@
   color: #8d241f;
 }
 
+.required-mark {
+  color: #b42318;
+  font-weight: 900;
+}
+
+.required-legend {
+  margin: 0 0 10px;
+  color: #526174;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.required-legend span {
+  color: #b42318;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.field-error {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.step-validation {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  border: 1px solid #e8aaa3;
+  border-left: 4px solid #b42318;
+  border-radius: 8px;
+  background: #fff1ef;
+  color: #8d241f;
+  font-weight: 700;
+}
+
+input[aria-required='true'].ng-touched.ng-invalid,
+select[aria-required='true'].ng-touched.ng-invalid,
+textarea[aria-required='true'].ng-touched.ng-invalid {
+  border-color: #b42318;
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.1);
+}
+
 .feedback.error {
   background: #fff1ef;
   border-color: #e8aaa3;
 }
 
-.samples,
-.analysis-groups {
+.samples {
   display: grid;
   gap: 16px;
 }
@@ -475,11 +529,40 @@
 .operational-trace > summary small { margin-top: 4px; color: #6e735c; font-weight: 500; }
 .phase-badge { padding: 6px 10px; border-radius: 999px; background: #fff1b8; color: #705600; font-size: 12px; font-weight: 800; }
 .workflow-note { margin: 0 16px 16px; padding: 12px 14px; border-left: 4px solid #d1ad18; background: white; color: #5c562f; }
+.reception-confirm { margin: 0 16px 16px; padding: 11px 13px; border-radius: 8px; background: color-mix(in srgb, var(--lab-primary) 8%, white); }
 .operational-trace > .form-grid,
 .operational-trace > fieldset { margin: 0 16px 16px; }
 
 .analysis-search { margin-top: 16px; }
 .analysis-search small { margin-top: 2px; }
+.sample-analysis-selector {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 18px;
+}
+.sample-analysis-selector button {
+  display: grid;
+  gap: 3px;
+  padding: 13px 15px;
+  border: 1px solid var(--lab-border);
+  border-radius: 10px;
+  background: #fff;
+  color: #26334b;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.sample-analysis-selector button:hover { border-color: var(--lab-primary); transform: translateY(-1px); }
+.sample-analysis-selector button.active {
+  border-color: var(--lab-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lab-primary) 14%, transparent);
+  background: color-mix(in srgb, var(--lab-primary) 7%, white);
+}
+.sample-analysis-selector span,
+.sample-analysis-selector small { color: #667254; font-size: 12px; }
+.sample-analysis-selector strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sample-analysis-selector + .workflow-note { margin: 12px 0 0; }
 .empty-filter { grid-column: 1 / -1; margin: 0; padding: 20px; border: 1px dashed var(--lab-border); border-radius: 8px; text-align: center; color: #667254; }
 .organoleptic-fieldset { background: #fff; }
 .organoleptic-grid {
@@ -505,22 +588,39 @@
   margin-top: 12px;
 }
 
-.analysis-groups {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.analysis-list {
   margin-top: 16px;
-}
-
-.analysis-group {
   padding: 16px;
   border: 1px solid var(--lab-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--lab-soft);
 }
 
-.analysis-group h3 {
-  margin: 0 0 12px;
+.analysis-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+}
+
+.analysis-list-heading h3 {
+  margin: 0;
   color: var(--lab-primary-dark);
 }
+.analysis-list-heading small { color: #667254; }
+
+.analysis-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  color: #667254;
+}
+.analysis-pagination > div { display: flex; align-items: center; gap: 10px; }
+.analysis-pagination strong { color: #26334b; white-space: nowrap; }
+.analysis-pagination .secondary-btn { min-width: 118px; }
 
 .analysis {
   padding: 10px 0;
@@ -786,6 +886,21 @@ input[readonly] {
 .client-review small,
 .request-list td small { display: block; margin-top: 5px; color: #68748a; }
 
+.delivery-note {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-height: 48px;
+  padding: 12px 15px;
+  border-left: 4px solid var(--lab-primary);
+  border-radius: 10px;
+  background: #f6fbf5;
+  color: #34425b;
+}
+
+.delivery-note strong { color: var(--lab-primary-dark); }
+.delivery-note span { font-size: 13px; line-height: 1.45; }
+
 @media (max-width: 900px) {
   .module-tabs { grid-template-columns: 1fr; }
   .saved-filters { grid-template-columns: 1fr 1fr; }
@@ -801,10 +916,6 @@ input[readonly] {
   }
 
   .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .analysis-groups {
     grid-template-columns: 1fr;
   }
 
@@ -849,7 +960,8 @@ input[readonly] {
   .step-actions,
   .creation-toolbar,
   .saved-header,
-  .pagination {
+  .pagination,
+  .analysis-pagination {
     align-items: stretch;
     flex-direction: column;
   }
@@ -860,6 +972,9 @@ input[readonly] {
   .saved-filters button { grid-column: auto; }
   .pagination > div { width: 100%; }
   .pagination button { flex: 1; }
+  .analysis-pagination > div { width: 100%; flex-wrap: wrap; }
+  .analysis-pagination strong { width: 100%; text-align: center; }
+  .analysis-pagination .secondary-btn { flex: 1; }
 
 
   .organoleptic-grid { grid-template-columns: 1fr; }

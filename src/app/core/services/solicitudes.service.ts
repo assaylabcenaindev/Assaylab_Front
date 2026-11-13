@@ -73,6 +73,21 @@ export interface MuestraEntrada {
   contenidoEncontrado?: string;
   tipoEnvase?: string;
   organolepticos?: OrganolepticosEntrada;
+  analisisIds?: string[];
+  seccionesAnalisis?: SeccionAnalisis[];
+}
+export interface SeccionAnalisis { nombre: string; analisisIds: string[]; }
+export interface MuestraTrazabilidadEntrada {
+  muestraId: string;
+  fechaRecepcion?: string;
+  periodoEnsayoInicio?: string;
+  periodoEnsayoFin?: string;
+  condicionesRecepcion?: string;
+  temperaturaRecepcion?: string;
+  contenidoEncontrado?: string;
+  tipoEnvase?: string;
+  organolepticos?: OrganolepticosEntrada;
+  confirmarRecepcion?: boolean;
 }
 export interface SolicitudPayload {
   cliente: ClienteEntrada;
@@ -110,16 +125,23 @@ export interface SolicitudRespuesta {
   revisionCliente?: SolicitudRevisionRespuesta;
 }
 export interface PaginaSolicitudes { items: SolicitudRespuesta[]; pagina: number; tamano: number; total: number; }
-export type GrupoEstadoSolicitud = 'todas' | 'borradores' | 'listas' | 'revision' | 'aprobadas' | 'cerradas';
+export type GrupoEstadoSolicitud = 'todas' | 'borradores' | 'seguimiento' | 'listas' | 'revision' | 'correcciones' | 'aprobadas' | 'cerradas';
 export interface ValidacionRespuesta { completa: boolean; faltantes: string[]; version: number; }
 export interface CasoEstudio { id: string; codigo: string; nombre: string; }
 export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; tipo: string; metodoNorma: string; unidad: string; referencia: string; tieneFormula: boolean; tipoResultado?: string; nota?: string; precioVigente?: number | null; }
+export interface PaginaAnalisisCatalogo { items: AnalisisCatalogo[]; pagina: number; tamano: number; total: number; }
 
 @Injectable({ providedIn: 'root' })
 export class SolicitudesService {
   private readonly http = inject(HttpClient);
   casos(): Observable<CasoEstudio[]> { return this.http.get<CasoEstudio[]>('/api/v1/catalogo/casos-estudio'); }
   analisisPorCaso(id: string): Observable<AnalisisCatalogo[]> { return this.http.get<AnalisisCatalogo[]>(`/api/v1/catalogo/casos-estudio/${id}/analisis`); }
+  analisisDisponibles(): Observable<AnalisisCatalogo[]> { return this.http.get<AnalisisCatalogo[]>('/api/v1/catalogo/analisis-disponibles'); }
+  analisisDisponiblesPaginados(pagina = 1, tamano = 20, buscar = ''): Observable<PaginaAnalisisCatalogo> {
+    const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
+    if (buscar.trim()) params.set('buscar', buscar.trim());
+    return this.http.get<PaginaAnalisisCatalogo>(`/api/v1/catalogo/analisis-disponibles/pagina?${params.toString()}`);
+  }
   crear(payload: SolicitudPayload): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>('/api/v1/solicitudes', payload); }
   listar(pagina = 1, tamano = 20, filtro = '', grupoEstado: GrupoEstadoSolicitud = 'todas'): Observable<PaginaSolicitudes> {
     const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
@@ -129,6 +151,12 @@ export class SolicitudesService {
   }
   obtener(id: string): Observable<SolicitudRespuesta> { return this.http.get<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`); }
   actualizar(id: string, version: number, payload: Partial<SolicitudPayload>): Observable<SolicitudRespuesta> { return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`, payload, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) }); }
+  eliminarBorrador(id: string, version: number): Observable<void> {
+    return this.http.delete<void>(`/api/v1/solicitudes/${id}`, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) });
+  }
+  actualizarTrazabilidad(id: string, version: number, muestras: MuestraTrazabilidadEntrada[]): Observable<SolicitudRespuesta> {
+    return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}/muestras/trazabilidad`, { muestras }, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) });
+  }
   validar(id: string): Observable<ValidacionRespuesta> { return this.http.post<ValidacionRespuesta>(`/api/v1/solicitudes/${id}/validar`, {}); }
   enviarRevision(id: string): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>(`/api/v1/solicitudes/${id}/enviar-revision`, {}); }
 }

@@ -108,13 +108,23 @@
 
       <div class="assignment-question" *ngIf="preguntaAsignacion">
         <div>
-          <h3>¿Deseas agregar esta orden a tu bandeja para poder editarla?</h3>
-          <p>La orden continuará visible para los demás analistas.</p>
+          <h3>Tomar orden de trabajo</h3>
+          <p>La orden se agregará a «Mis análisis». Otros analistas también podrán tomarla, pero cada análisis quedará reservado para una sola persona.</p>
         </div>
         <div class="question-actions">
           <button type="button" class="secondary-button" (click)="responderAsignacion(false)">Ahora no</button>
-          <button type="button" class="primary-button" (click)="responderAsignacion(true)" [disabled]="tomando">Sí, agregar</button>
+          <button type="button" class="primary-button" (click)="responderAsignacion(true)" [disabled]="tomando">
+            {{ tomando ? 'Tomando…' : 'Tomar orden de trabajo' }}
+          </button>
         </div>
+      </div>
+
+      <div class="order-taken-summary" *ngIf="vista === 'general' && estaAsignado(orden) && !preguntaAsignacion">
+        <div>
+          <h3>Esta orden ya está en tu bandeja</h3>
+          <p>En «Mis análisis» podrás reservar únicamente los análisis que vas a realizar y seleccionar su variante.</p>
+        </div>
+        <button type="button" class="primary-button" (click)="irAMisAnalisis()">Ir a Mis análisis</button>
       </div>
 
       <section class="assigned-section">
@@ -122,15 +132,35 @@
         <p *ngIf="orden.analistasAsignados.length === 0">Ningún analista ha tomado esta orden todavía.</p>
         <ul *ngIf="orden.analistasAsignados.length">
           <li *ngFor="let analista of orden.analistasAsignados">
-            <i class="pi pi-user" aria-hidden="true"></i>{{ analista.nombre }}
+            <i class="pi pi-user" aria-hidden="true"></i>{{ analista.nombre }}<ng-container *ngIf="analista.rol"> · {{ analista.rol }}</ng-container>
           </li>
         </ul>
+        <div class="assignment-exit" *ngIf="estaAsignado(orden)">
+          <p>Puedes dejar esta orden si ya liberaste todos los análisis que tomaste. Los análisis completados conservan su responsable.</p>
+          <button type="button" class="secondary-button" (click)="dejarOrden(orden)" [disabled]="dejando">
+            {{ dejando ? 'Dejando orden…' : 'Dejar orden de trabajo' }}
+          </button>
+          <p class="message error" *ngIf="errorDetalle" role="alert">{{ errorDetalle }}</p>
+        </div>
       </section>
 
       <section class="analysis-section">
-        <h3>Análisis solicitados</h3>
-        <div class="analysis-row" *ngFor="let analisis of orden.analisis">
+        <div class="analysis-heading">
           <div>
+            <h3>Análisis solicitados</h3>
+            <p *ngIf="vista === 'general'">Resumen de la orden. Para reservar un análisis, primero toma la orden y luego entra en «Mis análisis».</p>
+          </div>
+          <div class="analysis-metrics">
+            <span><strong>{{ orden.analisis.length }}</strong> Total</span>
+            <span><strong>{{ cantidadDisponibles(orden) }}</strong> Disponibles</span>
+            <span><strong>{{ cantidadEnCurso(orden) }}</strong> En curso</span>
+            <span><strong>{{ cantidadCompletados(orden) }}</strong> Completados</span>
+          </div>
+        </div>
+        <ng-container *ngFor="let grupo of seccionesOrden">
+        <h4 *ngIf="grupo.nombre">{{ grupo.nombre }}</h4>
+        <div class="analysis-row" [class.summary-row]="vista !== 'editables'" *ngFor="let analisis of grupo.analisis">
+          <div class="analysis-info">
             <strong>{{ analisis.codigoAnalisis }} · {{ analisis.descripcionAnalisis }}</strong>
             <span>{{ analisis.muestraNombre }}</span>
             <small>{{ analisis.metodoNorma || 'Método no especificado' }}<ng-container *ngIf="analisis.unidad"> · {{ analisis.unidad }}</ng-container></small>
@@ -140,25 +170,64 @@
             <small class="registered-result" *ngIf="resultadoVisible(analisis) as resultado">
               Resultado registrado: <strong>{{ resultado }}</strong>
             </small>
+            <span class="analysis-owner mine" *ngIf="esMio(analisis)">
+              <i class="pi pi-user" aria-hidden="true"></i> {{ analisis.estado === 'Completado' ? 'Completado por ti' : 'Reservado para ti' }} · {{ responsable(analisis) }}
+            </span>
+            <span class="analysis-owner occupied" *ngIf="estaOcupadoPorOtro(analisis)">
+              <i class="pi pi-lock" aria-hidden="true"></i> {{ analisis.estado === 'Completado' ? 'Completado por' : 'En curso por' }} {{ responsable(analisis) }}
+            </span>
+            <span class="analysis-owner available" *ngIf="!analisis.analistaAsignadoId && analisis.estado !== 'Completado'">
+              <i class="pi pi-unlock" aria-hidden="true"></i> Disponible
+            </span>
           </div>
           <span class="state">{{ estadoLegible(analisis.estado) }}</span>
-          <div class="variant-actions" *ngIf="estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'">
-            <ng-container *ngIf="analisis.tipoCaptura === 'formula' && !analisis.formulaVersionId && variantesDe(analisis).length > 1; else accesoResultado">
-              <label>Variante de cálculo
-                <select [(ngModel)]="variantesSeleccionadas[analisis.id]">
-                  <option value="">Seleccionar variante</option>
-                  <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.resumen }}</option>
-                </select>
-              </label>
-              <button type="button" class="primary-button" (click)="seleccionarVariante(orden, analisis.id)" [disabled]="!variantesSeleccionadas[analisis.id] || seleccionandoVariante === analisis.id">
-                {{ seleccionandoVariante === analisis.id ? 'Asignando…' : 'Usar variante' }}
+          <div class="analysis-actions" *ngIf="analisis.estado === 'Completado'">
+            <button type="button" class="result-link" (click)="abrirResultado(orden.id, analisis.id)">{{ puedeCorregirResultado(orden, analisis) ? 'Ver o corregir resultado' : 'Ver resultado completo' }} <span aria-hidden="true">→</span></button>
+          </div>
+          <div class="analysis-actions" *ngIf="vista === 'editables' && estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'">
+            <button
+              *ngIf="!analisis.analistaAsignadoId && analisis.estado !== 'Completado'"
+              type="button"
+              class="primary-button"
+              (click)="tomarAnalisis(orden, analisis)"
+              [disabled]="tomandoAnalisis === analisis.id">
+              {{ tomandoAnalisis === analisis.id ? 'Reservando…' : 'Tomar análisis' }}
+            </button>
+
+            <p class="occupied-message" *ngIf="estaOcupadoPorOtro(analisis) && analisis.estado !== 'Completado'">
+              Este análisis está reservado por {{ responsable(analisis) }}.
+            </p>
+
+            <ng-container *ngIf="esMio(analisis) && analisis.estado !== 'Completado'">
+              <ng-container *ngIf="analisis.tipoCaptura === 'formula' && ((!analisis.formulaVersionId && variantesDe(analisis).length > 1) || necesitaActualizarFormula(analisis)); else accesoResultado">
+                <p class="occupied-message" *ngIf="necesitaActualizarFormula(analisis)">
+                  Este análisis conserva una versión anterior. Selecciona la fórmula vigente antes de registrar el resultado; las mediciones compatibles se conservan.
+                </p>
+                <label>Variante de cálculo
+                  <select [(ngModel)]="variantesSeleccionadas[analisis.id]">
+                    <option value="">Seleccionar variante</option>
+                    <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.resumen }}</option>
+                  </select>
+                </label>
+                <button type="button" class="primary-button" (click)="seleccionarVariante(orden, analisis.id)" [disabled]="!variantesSeleccionadas[analisis.id] || seleccionandoVariante === analisis.id">
+                  {{ seleccionandoVariante === analisis.id ? 'Asignando…' : necesitaActualizarFormula(analisis) ? 'Actualizar fórmula' : 'Usar variante' }}
+                </button>
+              </ng-container>
+              <ng-template #accesoResultado>
+                <button type="button" class="result-link" (click)="abrirResultado(orden.id, analisis.id)"><i class="pi pi-pencil" aria-hidden="true"></i> {{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : analisis.estado === 'Completado' ? 'Ver o corregir' : 'Continuar resultado' }} <span aria-hidden="true">→</span></button>
+              </ng-template>
+              <button
+                *ngIf="analisis.estado !== 'Completado'"
+                type="button"
+                class="release-button"
+                (click)="liberarAnalisis(orden, analisis)"
+                [disabled]="liberandoAnalisis === analisis.id">
+                {{ liberandoAnalisis === analisis.id ? 'Liberando…' : 'Dejar de tomar' }}
               </button>
             </ng-container>
-            <ng-template #accesoResultado>
-              <a class="result-link" [routerLink]="['/registro-resultados', orden.id, analisis.id]">{{ analisis.estado === 'Pendiente' ? 'Registrar resultado' : analisis.estado === 'Completado' ? 'Ver o corregir' : 'Continuar' }}</a>
-            </ng-template>
           </div>
         </div>
+        </ng-container>
       </section>
 
       <footer class="close-actions" *ngIf="puedeCerrar(orden)">

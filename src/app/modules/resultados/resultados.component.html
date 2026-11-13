@@ -1,5 +1,5 @@
 <main class="results-page">
-  <a routerLink="/ordenes-analista" class="back-link">← Volver a órdenes</a>
+  <button type="button" class="back-link" (click)="volverAOrden()">← Volver a esta orden</button>
 
   <div class="loading" *ngIf="cargando">Cargando formulario…</div>
   <div class="message error" *ngIf="error" role="alert">
@@ -18,12 +18,46 @@
       <span class="state">{{ estadoLegible(f.estado) }}</span>
     </header>
 
-    <section class="form-panel">
+    <section class="completed-panel" *ngIf="resultadoCompletado && !modoCorreccion">
+      <p class="eyebrow">Resultado registrado</p>
+      <h2>Análisis completado</h2>
+      <p>Esta es la información guardada para el informe. Todos los analistas pueden consultarla. Quien completó el análisis, Administración y Dirección Técnica pueden corregirla con un motivo antes de enviar la orden al informe.</p>
+      <dl class="result-summary">
+        <dt>Resultado</dt><dd>{{ textoInforme || 'Sin resultado' }}</dd>
+        <dt>Unidad</dt><dd>{{ unidadResultado }}</dd>
+        <dt>Método aplicado</dt><dd>{{ f.presentacion?.metodo || 'Sin método' }}</dd>
+        <dt>Valor de referencia</dt><dd>{{ f.presentacion?.referencia || 'Vacío' }}</dd>
+        <dt>Observación</dt><dd>{{ f.presentacion?.observacion || 'Sin observación' }}</dd>
+        <dt>Completado por</dt><dd>{{ f.completadoPor?.nombre || f.editadoPor?.nombre || 'Usuario no disponible' }}</dd>
+        <dt>Última actualización</dt><dd>{{ f.editadoEn | date: 'medium' }}</dd>
+      </dl>
+      <div class="actions">
+        <button type="button" class="secondary" (click)="volverAOrden()">Ver otros análisis de la orden</button>
+        <button type="button" class="primary" *ngIf="puedeCorregir" (click)="iniciarCorreccion()">Corregir resultado</button>
+      </div>
+    </section>
+
+    <section class="form-panel" *ngIf="!resultadoCompletado || modoCorreccion">
       <h2>
-        {{ f.formula?.tipoConfiguracion === 'valorConstante' ? 'Valor fijo configurado' : (f.tipoCaptura === 'formula' ? 'Variables del cálculo' : 'Resultado del análisis') }}
+        {{ esFormulaCalculada ? '1. Fórmula y variables del cálculo' : '1. Resultado del análisis' }}
       </h2>
+      <div class="formula-display" *ngIf="esFormulaCalculada">
+        <strong>Fórmula cargada · V{{ f.formula?.numeroVersion }}</strong>
+        <p *ngIf="f.formula?.calculosDerivados?.length">El resultado se obtiene con estos pasos, en este orden:</p>
+        <ol class="formula-steps" *ngIf="f.formula?.calculosDerivados?.length">
+          <li *ngFor="let paso of f.formula?.calculosDerivados">
+            <strong>{{ paso.etiqueta }} <span *ngIf="paso.unidad">({{ paso.unidad }})</span> <span class="output-badge" *ngIf="paso.esResultado">Resultado calculado</span></strong>
+            <code>{{ mostrarExpresion(paso.expresion) }}</code>
+            <span class="step-value" *ngIf="paso.valor !== null && paso.valor !== undefined">Valor calculado: {{ paso.valor }} {{ paso.unidad }}</span>
+          </li>
+        </ol>
+        <strong>Resultado final</strong>
+        <code>{{ expresionLegible }}</code>
+        <small>Ingresa cada medición y pulsa «Calcular resultado». La versión de la fórmula queda registrada en esta orden.</small>
+      </div>
       <p class="capture-explanation" *ngIf="f.tipoCaptura === 'formula'; else valorDirecto">
-        <ng-container *ngIf="f.formula?.tipoConfiguracion === 'valorConstante'; else formulaCalculada">Esta variante no requiere mediciones: el sistema aplicará el valor fijo configurado y conservará la versión utilizada.</ng-container>
+        <ng-container *ngIf="f.formula?.tipoConfiguracion === 'resultadoDirecto'; else configuracionCalculada">Ingresa el resultado obtenido en esta orden. El sistema conservará el valor, la unidad, el analista y la versión de la variante utilizada.</ng-container>
+        <ng-template #configuracionCalculada><ng-container *ngIf="f.formula?.tipoConfiguracion === 'valorConstante'; else formulaCalculada">Esta versión histórica aplica automáticamente la constante con la que fue configurada.</ng-container></ng-template>
         <ng-template #formulaCalculada>Ingresa las mediciones requeridas. El sistema calcula el resultado con la fórmula <strong *ngIf="f.formula">V{{ f.formula.numeroVersion }}</strong> y conserva esa versión con este registro.</ng-template>
       </p>
       <ng-template #valorDirecto>
@@ -34,32 +68,76 @@
         <label *ngFor="let campo of f.campos; trackBy: identificar">
           <span>{{ campo.etiqueta }} <b *ngIf="campo.requerido">*</b></span>
           <input
+            #resultadoInput
             [type]="campo.tipo === 'texto' ? 'text' : 'text'"
-            inputmode="decimal"
+            [attr.inputmode]="campo.tipo === 'texto' ? 'text' : 'decimal'"
             [disabled]="resultadoCompletado && !modoCorreccion"
             [(ngModel)]="valores[campo.clave]"
+            (ngModelChange)="alCambiarValor(campo.clave, $event)"
+            (keydown)="escribirExponente($event, resultadoInput, campo.clave)"
             [name]="campo.clave"
             [placeholder]="campo.tipo === 'texto' ? 'Ingrese el resultado' : 'Ej. 0.100'"
+            (paste)="pegarValor($event, campo.clave, resultadoInput)"
+            (blur)="normalizarValor(campo.clave)"
           />
+          <div class="notation-tools" aria-label="Herramientas de notación científica">
+            <span>Insertar:</span>
+            <button type="button" (click)="insertarValor(campo.clave, resultadoInput, '×10²')"
+              [disabled]="resultadoCompletado && !modoCorreccion" title="Potencia de diez al cuadrado">×10²</button>
+            <button type="button" (click)="insertarValor(campo.clave, resultadoInput, '×10³')"
+              [disabled]="resultadoCompletado && !modoCorreccion" title="Potencia de diez al cubo">×10³</button>
+            <button type="button" (click)="insertarValor(campo.clave, resultadoInput, '×10⁴')"
+              [disabled]="resultadoCompletado && !modoCorreccion" title="Potencia de diez a la cuarta">×10⁴</button>
+            <button type="button" (click)="insertarValor(campo.clave, resultadoInput, '×10⁶')"
+              [disabled]="resultadoCompletado && !modoCorreccion" title="Potencia de diez a la sexta">×10⁶</button>
+            <ng-container *ngIf="esCapturaDirecta()">
+              <button type="button" (click)="insertarValor(campo.clave, resultadoInput, 'ND')" title="No detectado">ND</button>
+            </ng-container>
+          </div>
           <small>{{ campo.unidad || campo.tipo }}</small>
         </label>
       </div>
 
-      <div class="calculated" *ngIf="f.resultadoCalculado as calculado">
-        <span>{{ f.formula?.tipoConfiguracion === 'valorConstante' ? 'Valor constante' : (f.tipoCaptura === 'formula' ? 'Resultado calculado' : 'Resultado registrado') }}</span>
-        <strong>{{ calculado.valor }} {{ calculado.unidad }}</strong>
+      <div class="calculation-action" *ngIf="esFormulaCalculada && (!resultadoCompletado || modoCorreccion)">
+        <button type="button" class="primary" (click)="modoCorreccion ? previsualizarCorreccion() : guardar()" [disabled]="faltanRequeridos || guardando || conflicto">{{ guardando ? 'Calculando…' : 'Calcular resultado' }}</button>
+        <span>{{ modoCorreccion ? 'El cálculo se previsualiza; aún no se guarda ningún cambio.' : 'El cálculo se guarda con las mediciones ingresadas.' }}</span>
       </div>
 
-      <section class="report-presentation">
+      <div class="calculation-action" *ngIf="modoCorreccion && !esFormulaCalculada">
+        <button type="button" class="primary" (click)="previsualizarCorreccion()" [disabled]="faltanRequeridos || guardando || conflicto">{{ guardando ? 'Preparando…' : 'Preparar resultado' }}</button>
+        <span>Revisa el valor ingresado antes de continuar. Aún no se guarda la corrección.</span>
+      </div>
+
+      <div class="calculated" *ngIf="calculoVisible && (modoCorreccion ? resultadoPrevisualizado !== null : !!f.resultadoCalculado)">
+        <span>{{ f.formula?.tipoConfiguracion === 'resultadoDirecto' ? 'Resultado registrado' : (f.formula?.tipoConfiguracion === 'valorConstante' ? 'Constante histórica' : (f.tipoCaptura === 'formula' ? 'Resultado calculado' : 'Resultado registrado')) }}</span>
+        <strong>{{ modoCorreccion ? resultadoPrevisualizado : f.resultadoCalculado?.valor }} {{ unidadResultado }}</strong>
+      </div>
+      <p class="message" *ngIf="calculoVisible && !resultadoCompletado && esFibraCeroProvisional">
+        Las pesadas del residuo son iguales: Fibra da 0,00. Puedes completar este análisis; {{ dependenciasPendientes.join(' y ') }} continúan pendientes en la orden y deberán registrarse antes de emitir el informe.
+      </p>
+
+      <section class="report-presentation" *ngIf="(!esFormulaCalculada || calculoVisible) && (!modoCorreccion || calculoVisible)">
         <div class="section-heading">
           <div>
-            <h3>Presentación en el informe</h3>
-            <p>Estos datos quedan congelados con el resultado y no cambian si después se actualiza el catálogo.</p>
+            <h3>2. Resultado tal como saldrá en el informe</h3>
+            <p>Conserva el valor base y añade signos o anotaciones antes o después. Puedes escribir y pegar texto.</p>
           </div>
           <span class="origin">{{ estadoLegible(presentacion.origen) }}</span>
         </div>
+        <label class="report-editor">
+          <span>Texto del resultado <b>*</b></span>
+          <textarea #textoResultado rows="2" maxlength="250" [(ngModel)]="textoInforme" [disabled]="resultadoCompletado && !modoCorreccion" (keydown)="escribirExponente($event, textoResultado)" (blur)="normalizarTextoInforme()" placeholder="Ej. 0,70 (U: ±0,063)"></textarea>
+        </label>
+        <div class="notation-tools" aria-label="Insertar notación del resultado">
+          <span>Insertar:</span>
+          <button type="button" *ngFor="let signo of ['<', '≤', '>', '≥', '(', ')', 'U:', '±', '%', 'ND']" (click)="insertarTexto(textoResultado, signo)" [disabled]="resultadoCompletado && !modoCorreccion">{{ signo }}</button>
+          <button type="button" (click)="cambiarExponente(textoResultado, '2')" [disabled]="resultadoCompletado && !modoCorreccion" title="Inserta ×10²; puedes editar el exponente">×10ⁿ</button>
+        </div>
+        <small class="editor-help">Para cambiar el exponente, coloca el cursor al final de ×10ⁿ y escribe otro número; también puedes escribir 1×10^3 y se normalizará a 1×10³.</small>
+        <p class="message error" *ngIf="textoInforme && !textoInformeValido">El texto debe incluir el resultado {{ valorBase }} sin cambiarlo y ocupar hasta 50 caracteres en el formato guardado.</p>
+        <div class="report-preview"><span>Vista previa · RESULTADO</span><strong>{{ textoInforme || 'Pendiente' }}</strong></div>
         <div class="fields-grid compact">
-          <label>
+          <label hidden>
             <span>Operador</span>
             <select name="operador" [(ngModel)]="presentacion.operador" [disabled]="resultadoCompletado && !modoCorreccion">
               <option value="">Valor exacto</option>
@@ -69,25 +147,55 @@
               <option value="≥">Mayor o igual (≥)</option>
             </select>
           </label>
-          <label>
+          <label hidden>
             <span>Incertidumbre</span>
-            <input name="incertidumbre" maxlength="100" [(ngModel)]="presentacion.incertidumbre"
-              [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. ± 0.02" />
+            <input #incertidumbreInput name="incertidumbre" maxlength="100" [(ngModel)]="presentacion.incertidumbre"
+              [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. ± 0,02 o ± 9,9%"
+              (paste)="pegarPresentacion($event, 'incertidumbre', incertidumbreInput)"
+              (blur)="normalizarPresentacion('incertidumbre')" />
+            <div class="notation-tools">
+              <span>Insertar:</span>
+              <button type="button" (click)="insertarPresentacion('incertidumbre', incertidumbreInput, '± ')"
+                [disabled]="resultadoCompletado && !modoCorreccion">±</button>
+              <button type="button" (click)="insertarPresentacion('incertidumbre', incertidumbreInput, '%')"
+                [disabled]="resultadoCompletado && !modoCorreccion">%</button>
+              <button type="button" (click)="insertarPresentacion('incertidumbre', incertidumbreInput, '×10³')"
+                [disabled]="resultadoCompletado && !modoCorreccion">×10³</button>
+            </div>
           </label>
-          <label>
+          <label hidden>
             <span>Símbolo o marca</span>
             <input name="simbolo" maxlength="50" [(ngModel)]="presentacion.simbolo"
               [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. *" />
           </label>
           <label>
-            <span>Método aplicado</span>
+            <span>Método aplicado · se mostrará en el informe</span>
             <input name="metodo" maxlength="250" [(ngModel)]="presentacion.metodo"
               [disabled]="resultadoCompletado && !modoCorreccion" />
           </label>
           <label class="wide">
-            <span>Valor o norma de referencia</span>
-            <input name="referencia" maxlength="500" [(ngModel)]="presentacion.referencia"
-              [disabled]="resultadoCompletado && !modoCorreccion" />
+            <span>Valor o norma de referencia · se mostrará en el informe</span>
+            <input #referenciaInput name="referencia" maxlength="500" [(ngModel)]="presentacion.referencia"
+              [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. máx: 1×10³ o ND"
+              (paste)="pegarPresentacion($event, 'referencia', referenciaInput)"
+              (blur)="normalizarPresentacion('referencia')" />
+            <div class="notation-tools reference-tools">
+              <span>Insertar:</span>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '< ')" [disabled]="resultadoCompletado && !modoCorreccion">&lt;</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '≤ ')" [disabled]="resultadoCompletado && !modoCorreccion">≤</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '> ')" [disabled]="resultadoCompletado && !modoCorreccion">&gt;</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '≥ ')" [disabled]="resultadoCompletado && !modoCorreccion">≥</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, 'máx: ')" [disabled]="resultadoCompletado && !modoCorreccion">máx:</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, 'mín: ')" [disabled]="resultadoCompletado && !modoCorreccion">mín:</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, 'ND')" [disabled]="resultadoCompletado && !modoCorreccion">ND</button>
+              <button type="button" (click)="presentacion.referencia = ''" [disabled]="resultadoCompletado && !modoCorreccion">Vacío</button>
+              <button type="button" (click)="presentacion.referencia = 'NA'" [disabled]="resultadoCompletado && !modoCorreccion">NA</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '×10²')" [disabled]="resultadoCompletado && !modoCorreccion">×10²</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '×10³')" [disabled]="resultadoCompletado && !modoCorreccion">×10³</button>
+              <button type="button" (click)="insertarPresentacion('referencia', referenciaInput, '×10⁴')" [disabled]="resultadoCompletado && !modoCorreccion">×10⁴</button>
+            </div>
+            <small>Puedes pegar notación como 1x10^3; se mostrará como 1×10³.</small>
+            <small *ngIf="presentacion.referencia === ''">Referencia vacía seleccionada: esta celda quedará en blanco en el informe.</small>
           </label>
           <label class="wide">
             <span>Observación del resultado</span>
@@ -119,15 +227,15 @@
           <button
             type="button"
             class="primary"
-            (click)="corregir()"
-            [disabled]="corrigiendo || faltanRequeridos || !motivoCorreccion.trim() || conflicto"
-          >{{ corrigiendo ? 'Registrando…' : 'Registrar corrección' }}</button>
+            (click)="revisarCorreccion()"
+            [disabled]="corrigiendo || faltanRequeridos || !motivoCorreccion.trim() || !calculoVisible || !textoInformeValido || conflicto"
+          >Revisar corrección</button>
         </div>
       </section>
 
       <footer class="actions" *ngIf="!resultadoCompletado">
         <button
-          *ngIf="f.formula?.tipoConfiguracion !== 'valorConstante'"
+          *ngIf="!esFormulaCalculada"
           type="button"
           class="secondary"
           (click)="guardar()"
@@ -138,27 +246,46 @@
         <button
           type="button"
           class="primary"
-          (click)="completar()"
-          [disabled]="faltanRequeridos || guardando || completando || conflicto"
+          (click)="guardar(true)"
+          [disabled]="faltanRequeridos || !textoInformeValido || guardando || completando || conflicto || (esFormulaCalculada && !calculoVisible)"
         >
-          {{ completando ? 'Completando…' : 'Completar análisis' }}
+          {{ guardando ? 'Preparando…' : 'Revisar y completar análisis' }}
         </button>
       </footer>
 
-      <footer class="actions" *ngIf="resultadoCompletado && !modoCorreccion">
-        <button type="button" class="primary" (click)="iniciarCorreccion()">Corregir resultado</button>
-      </footer>
     </section>
 
 
     <section class="history-panel" *ngIf="f.correcciones.length">
       <h2>Historial de correcciones</h2>
-      <article *ngFor="let correccion of f.correcciones">
+      <article *ngFor="let correccion of f.correcciones; let i = index">
         <div>
           <strong>{{ correccion.motivo }}</strong>
           <span>{{ correccion.corregidoPor.nombre }} · {{ correccion.corregidoEn | date: 'medium' }}</span>
         </div>
-        <dl>
+        <div class="history-versions">
+          <div class="history-version">
+            <strong>Antes · V{{ f.correcciones.length - i }}</strong>
+            <dl>
+              <dt>Resultado</dt><dd>{{ textoDeVersion(correccion, true) }}</dd>
+              <dt>Unidad</dt><dd>{{ unidadResultado }}</dd>
+              <dt>Método aplicado</dt><dd>{{ correccion.presentacionAnterior?.metodo || 'Sin método registrado' }}</dd>
+              <dt>Valor de referencia</dt><dd>{{ correccion.presentacionAnterior?.referencia || 'Vacío' }}</dd>
+              <dt>Observación</dt><dd>{{ correccion.presentacionAnterior?.observacion || 'Sin observación' }}</dd>
+            </dl>
+          </div>
+          <div class="history-version">
+            <strong>Después · V{{ f.correcciones.length - i + 1 }}</strong>
+            <dl>
+              <dt>Resultado</dt><dd>{{ textoDeVersion(correccion, false) }}</dd>
+              <dt>Unidad</dt><dd>{{ unidadResultado }}</dd>
+              <dt>Método aplicado</dt><dd>{{ correccion.presentacionNueva?.metodo || 'Sin método registrado' }}</dd>
+              <dt>Valor de referencia</dt><dd>{{ correccion.presentacionNueva?.referencia || 'Vacío' }}</dd>
+              <dt>Observación</dt><dd>{{ correccion.presentacionNueva?.observacion || 'Sin observación' }}</dd>
+            </dl>
+          </div>
+        </div>
+        <dl class="history-fields">
           <ng-container *ngFor="let campo of f.campos">
             <dt>{{ campo.etiqueta }}</dt>
             <dd>{{ correccion.valoresAnteriores[campo.clave] }} → {{ correccion.valoresNuevos[campo.clave] }}</dd>
@@ -168,3 +295,44 @@
     </section>
   </ng-container>
 </main>
+<div class="confirm-backdrop" *ngIf="confirmarCierre && formulario as f">
+  <section class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmar-resultado">
+    <p class="eyebrow">Revisión final</p>
+    <h2 id="confirmar-resultado">¿Completar este análisis?</h2>
+    <p>Estos datos se incorporarán al informe y quedarán registrados con tu usuario.</p>
+    <dl>
+      <dt>Resultado</dt><dd>{{ textoInforme }}</dd>
+      <dt>Unidad</dt><dd>{{ f.resultadoCalculado?.unidad || f.formula?.unidadResultado || f.campos[0]?.unidad || 'Sin unidad' }}</dd>
+      <dt>Método aplicado</dt><dd>{{ presentacion.metodo || 'Sin método' }}</dd>
+      <dt>Valor de referencia</dt><dd>{{ presentacion.referencia || 'Vacío' }}</dd>
+      <dt>Observación</dt><dd>{{ presentacion.observacion || 'Sin observación' }}</dd>
+    </dl>
+    <div class="actions">
+      <button type="button" class="secondary" (click)="volverAEditar()">Volver y modificar</button>
+      <button type="button" class="primary" (click)="completar()" [disabled]="completando">{{ completando ? 'Completando…' : 'Confirmar y completar' }}</button>
+    </div>
+  </section>
+</div>
+<div class="confirm-backdrop" *ngIf="confirmarCorreccion && formulario as f">
+  <section class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmar-correccion">
+    <p class="eyebrow">Revisión final de corrección</p>
+    <h2 id="confirmar-correccion">¿Registrar esta corrección?</h2>
+    <p>Comprueba los datos que reemplazarán el resultado visible. El registro anterior quedará en el historial.</p>
+    <dl>
+      <ng-container *ngFor="let campo of f.campos">
+        <dt>{{ campo.etiqueta }}</dt><dd>{{ valores[campo.clave] }} {{ campo.unidad }}</dd>
+      </ng-container>
+      <dt>Resultado anterior</dt><dd>{{ f.resultadoCalculado?.valor || 'Ver historial' }}</dd>
+      <dt>Resultado nuevo</dt><dd>{{ textoInforme }}</dd>
+      <dt>Unidad</dt><dd>{{ unidadResultado }}</dd>
+      <dt>Método aplicado</dt><dd>{{ presentacion.metodo || 'Sin método' }}</dd>
+      <dt>Valor de referencia</dt><dd>{{ presentacion.referencia || 'Vacío' }}</dd>
+      <dt>Observación</dt><dd>{{ presentacion.observacion || 'Sin observación' }}</dd>
+      <dt>Motivo</dt><dd>{{ motivoCorreccion }}</dd>
+    </dl>
+    <div class="actions">
+      <button type="button" class="secondary" (click)="volverAEditar()" [disabled]="corrigiendo">Volver y modificar</button>
+      <button type="button" class="primary" (click)="corregir()" [disabled]="corrigiendo">{{ corrigiendo ? 'Registrando…' : 'Confirmar y registrar corrección' }}</button>
+    </div>
+  </section>
+</div>

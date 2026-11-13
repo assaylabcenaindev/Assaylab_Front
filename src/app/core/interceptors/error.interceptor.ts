@@ -93,6 +93,8 @@ function formatearDetalle(error: HttpErrorResponse): string | null {
   if (!error.error) return null;
   if (typeof error.error === 'string') return error.error;
   if (typeof error.error.detail === 'string') return error.error.detail;
+  if (typeof error.error.title === 'string') return error.error.title;
+  if (typeof error.error.mensaje === 'string') return error.error.mensaje;
   if (error.error.message) return error.error.message;
   if (error.error.errors) {
     if (Array.isArray(error.error.errors)) {

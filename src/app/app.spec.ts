@@ -22,4 +22,23 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
+
+  it('acepta coma o punto decimal en los campos marcados antes de actualizar el formulario', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const campo = document.createElement('input');
+    campo.setAttribute('data-decimal', '');
+    document.body.append(campo);
+    try {
+      campo.value = '12,34';
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(campo.value).toBe('12.34');
+      campo.value = '12.34';
+      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      expect(campo.value).toBe('12.34');
+    } finally {
+      campo.remove();
+      fixture.destroy();
+    }
+  });
 });

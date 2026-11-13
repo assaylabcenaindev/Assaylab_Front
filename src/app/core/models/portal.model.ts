@@ -34,11 +34,22 @@ export interface PortalProcesoDetalle {
   actualizadoEn: string; solicitud: PortalSolicitudDetalle;
   cotizaciones: PortalCotizacionDetalle[]; lineaTiempo: PortalHito[];
 }
-export interface PortalMuestraSolicitud { nombre: string; matriz?: string; cantidad?: string; observaciones?: string; }
+export interface PortalContactoSolicitud {
+  razonSocial?: string; identificacion?: string; email?: string; telefono?: string;
+  direccion?: string; destinatario?: string;
+}
+export interface PortalMuestraSolicitud {
+  nombre: string; matriz?: string; cantidad?: string; observaciones?: string;
+  marca?: string; lote?: string; conservacion?: string; descripcion?: string;
+  tipoEnvase?: string; contenidoDeclarado?: string; muestraTomadaPor?: string;
+  analisis: PortalAnalisisSolicitud[];
+}
 export interface PortalAnalisisSolicitud { codigo: string; nombre: string; }
 export interface PortalSolicitudDetalle {
   id: string; estado: string; numeroRevision: number; estadoRevision?: string;
   comentario?: string; enviadaEn?: string; respondidaEn?: string; puedeResponder: boolean;
+  numeroOfertaServicios?: string; formaEntrega?: string;
+  facturacion: PortalContactoSolicitud; datosInforme: PortalContactoSolicitud;
   muestras: PortalMuestraSolicitud[]; analisis: PortalAnalisisSolicitud[];
 }
 export interface RespuestaSolicitudPortal {

@@ -132,7 +132,7 @@
             </div>
             <label>
               Cantidad
-              <input type="number" min="0.000001" step="0.01" formControlName="cantidad" [readonly]="esSoloLectura">
+              <input type="text" inputmode="decimal" data-decimal formControlName="cantidad" [readonly]="esSoloLectura">
             </label>
             <div class="money"><span>Precio unitario</span><strong>{{ linea.get('precioUnitario')?.value | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div class="money"><span>Subtotal confirmado</span><strong>{{ linea.get('subtotal')?.value | currency:'USD':'symbol':'1.2-2' }}</strong></div>
@@ -148,11 +148,11 @@
           <div class="form-grid">
             <label>
               Descuento absoluto
-              <input type="number" min="0" step="0.01" formControlName="descuento" [readonly]="esSoloLectura">
+              <input type="text" inputmode="decimal" data-decimal formControlName="descuento" [readonly]="esSoloLectura">
             </label>
             <label>
               IVA (%)
-              <input type="number" min="0" max="100" step="0.01" formControlName="porcentajeImpuesto" [readonly]="esSoloLectura">
+              <input type="text" inputmode="decimal" data-decimal formControlName="porcentajeImpuesto" [readonly]="esSoloLectura">
             </label>
             <label>
               Vigente hasta

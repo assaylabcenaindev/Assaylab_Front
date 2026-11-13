@@ -1,6 +1,7 @@
 export interface AnalistaAsignado {
   usuarioId: string;
   nombre: string;
+  rol?: string | null;
   tomadaEn: string;
 }
 
@@ -34,12 +35,17 @@ export interface OrdenTrabajoAnalisis {
   valorResultado?: string | null;
   unidadResultado?: string | null;
   resultadoRegistradoEn?: string | null;
+  seccion?: string | null;
+  analistaAsignadoId?: string | null;
+  analistaAsignadoNombre?: string | null;
+  analistaAsignadoRol?: string | null;
+  analistaAsignadoEn?: string | null;
 }
 
 export interface VarianteFormulaOrdenTrabajo {
   id: string;
   numeroVersion: number;
-  tipo: 'formula' | 'valorConstante';
+  tipo: 'formula' | 'resultadoDirecto' | 'valorConstante';
   resumen: string;
   unidadResultado: string;
 }

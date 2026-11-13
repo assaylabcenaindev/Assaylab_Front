@@ -56,9 +56,10 @@ describe('MainLayoutComponent', () => {
 
   it('muestra fórmulas únicamente con FORMULAS_GESTIONAR', () => {
     permisos.add('FORMULAS_GESTIONAR');
-    const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
-    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeTrue();
+    const autorizado = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(autorizado.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeTrue();
     permisos.clear();
-    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeFalse();
+    const sinPermiso = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(sinPermiso.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeFalse();
   });
 });

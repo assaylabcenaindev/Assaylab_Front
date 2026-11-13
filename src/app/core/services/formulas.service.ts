@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 export type EstadoFormula = 'borrador' | 'validada' | 'aprobada' | 'activa' | 'retirada';
 export type TipoVariableFormula = 'decimal' | 'entero' | 'texto';
-export type TipoConfiguracionFormula = 'formula' | 'valorConstante';
+export type TipoConfiguracionFormula = 'formula' | 'resultadoDirecto' | 'valorConstante';
 
 export interface VariableFormula {
   nombre: string;
@@ -32,6 +32,7 @@ export interface CalculoDerivadoFormula {
   etiqueta: string;
   unidad: string;
   expresion: string;
+  esResultado?: boolean;
 }
 
 export interface CasoPruebaFormula {

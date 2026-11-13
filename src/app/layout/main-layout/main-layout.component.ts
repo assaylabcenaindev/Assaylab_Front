@@ -21,7 +21,7 @@ export class MainLayoutComponent implements OnInit {
   currentUser: UsuarioSesion | null = null;
   userInfo = { name: 'Usuario', email: '' };
 
-  menuItems: (SidebarMenuItem & { permiso?: string; permisos?: string[] })[] = [
+  private readonly menuItems: (SidebarMenuItem & { permiso?: string; permisos?: string[] })[] = [
     { label: 'Dashboard', icon: 'pi-home', route: '/dashboard', active: false },
     { label: 'Solicitud', icon: 'pi-file-edit', route: '/solicitud', permisos: ['SOLICITUD_REGISTRAR', 'SOLICITUD_EDITAR'], active: false },
     { label: 'Cotización', icon: 'pi-dollar', route: '/cotizacion', permisos: ['COTIZACION_EMITIR', 'PROCESOS_CONSULTAR'], active: false },
@@ -32,20 +32,15 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
     { label: 'Fórmulas', icon: 'pi-calculator', route: '/administracion/formulas', permiso: 'FORMULAS_GESTIONAR', active: false },
   ];
-
-  get filteredMenuItems(): SidebarMenuItem[] {
-    return this.menuItems.filter((item) =>
-      (!item.permiso || this.authService.tienePermiso(item.permiso))
-      && (!item.permisos || item.permisos.some((permiso) => this.authService.tienePermiso(permiso))));
-  }
+  filteredMenuItems: SidebarMenuItem[] = this.construirMenu(this.router.url);
 
   ngOnInit(): void {
     this.authService.currentUser$.subscribe((user) => {
       this.currentUser = user;
       this.updateUserInfo();
+      this.filteredMenuItems = this.construirMenu(this.router.url);
     });
     if (!this.authService.isAuthenticated()) this.authService.logout();
-    else this.authService.cargarUsuario().subscribe({ error: () => this.authService.finalizarLogout() });
 
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
       this.updateActiveMenuItem((event as NavigationEnd).urlAfterRedirects);
@@ -64,12 +59,18 @@ export class MainLayoutComponent implements OnInit {
   onSidebarItemClick(item: SidebarMenuItem): void { this.router.navigate([item.route]); }
 
   private updateActiveMenuItem(currentUrl: string): void {
-    this.menuItems.forEach((item) => (item.active = false));
-    const activeItem = [...this.menuItems]
+    this.filteredMenuItems = this.construirMenu(currentUrl);
+  }
+
+  private construirMenu(currentUrl: string): SidebarMenuItem[] {
+    const visibles = this.menuItems.filter((item) =>
+      (!item.permiso || this.authService.tienePermiso(item.permiso))
+      && (!item.permisos || item.permisos.some((permiso) => this.authService.tienePermiso(permiso))));
+    const rutaActiva = [...visibles]
       .filter((item) => item.route)
       .sort((a, b) => (b.route?.length || 0) - (a.route?.length || 0))
-      .find((item) => currentUrl === item.route || currentUrl.startsWith(`${item.route}/`));
-    if (activeItem) activeItem.active = true;
+      .find((item) => currentUrl === item.route || currentUrl.startsWith(`${item.route}/`))?.route;
+    return visibles.map((item) => ({ ...item, active: item.route === rutaActiva }));
   }
 
   onLogout(): void { this.authService.logout(); }

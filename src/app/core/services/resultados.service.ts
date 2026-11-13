@@ -1,7 +1,8 @@
-import { HttpClient, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { FormularioResultado, FormularioResultadoConEtag, PresentacionResultado } from '../models/resultado.model';
+import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 
 @Injectable({ providedIn: 'root' })
 export class ResultadosService {
@@ -32,7 +33,7 @@ export class ResultadosService {
     return this.http.post<FormularioResultado>(
       `/api/v1/ot/${encodeURIComponent(ordenId)}/analisis/${encodeURIComponent(otAnalisisId)}/completar`,
       {},
-      { observe: 'response', headers: { 'If-Match': etag } },
+      { observe: 'response', headers: { 'If-Match': etag }, context: new HttpContext().set(ERROR_SILENCIOSO, true) },
     ).pipe(map((respuesta) => this.mapear(respuesta)));
   }
 
@@ -48,6 +49,18 @@ export class ResultadosService {
       { motivo, valores, ...(presentacion ? { presentacion } : {}) },
       { observe: 'response', headers: { 'If-Match': etag } },
     ).pipe(map((respuesta) => this.mapear(respuesta)));
+  }
+
+  previsualizarCorreccion(
+    resultadoId: string,
+    valores: Record<string, string>,
+    etag: string,
+  ): Observable<{ valor: string | null; unidad: string }> {
+    return this.http.post<{ valor: string | null; unidad: string }>(
+      `/api/v1/resultados/${encodeURIComponent(resultadoId)}/correcciones/previsualizar`,
+      { valores },
+      { headers: { 'If-Match': etag } },
+    );
   }
 
   private mapear(respuesta: HttpResponse<FormularioResultado>): FormularioResultadoConEtag {

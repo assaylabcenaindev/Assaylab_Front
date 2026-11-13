@@ -1,0 +1,24 @@
+:host { display: contents; }
+.confirmacion-fondo { position: fixed; inset: 0; z-index: 15000; display: grid; place-items: center; padding: 1rem; overflow: auto; background: rgba(16, 28, 19, .64); backdrop-filter: blur(5px); animation: fondo-entrada 150ms ease-out; }
+.confirmacion-modal { position: relative; width: min(560px, 100%); max-height: calc(100dvh - 2rem); overflow: auto; padding: 2rem; border: 1px solid #b9dfb3; border-radius: 20px; color: #243149; background: #fff; box-shadow: 0 28px 80px rgba(0, 0, 0, .3); animation: modal-entrada 180ms ease-out; }
+.confirmacion-modal.peligro { border-color: #efc8c8; }
+.cerrar { position: absolute; top: .75rem; right: 1rem; padding: .2rem .45rem; border: 0; border-radius: 8px; color: #667085; background: transparent; font-size: 1.8rem; line-height: 1; cursor: pointer; }
+.cerrar:hover, .cerrar:focus-visible { color: #172033; background: #f1f5ef; outline: 2px solid #73c865; }
+.icono { display: grid; width: 48px; height: 48px; place-items: center; border-radius: 50%; color: #fff; background: #44ad33; font-size: 1.45rem; font-weight: 900; }
+.peligro .icono { background: #b42318; }
+.etiqueta { margin: 1rem 0 .25rem; color: #246f24; font-size: .76rem; font-weight: 900; letter-spacing: .12em; }
+.peligro .etiqueta { color: #a52218; }
+h2 { margin: 0 2rem .65rem 0; color: #172033; font-size: clamp(1.4rem, 4vw, 1.75rem); }
+.mensaje { margin: 0; color: #4e5b70; font-size: 1rem; line-height: 1.55; }
+.detalle { margin: 1rem 0 0; padding: .9rem 1rem; border-left: 4px solid #44ad33; border-radius: 9px; color: #355238; background: #f1faef; line-height: 1.45; }
+.peligro .detalle { border-left-color: #b42318; color: #7a271f; background: #fff4f2; }
+.acciones { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.5rem; }
+.acciones button { min-height: 44px; padding: .7rem 1.1rem; border-radius: 9px; font: inherit; font-weight: 800; cursor: pointer; }
+.secundario { border: 1px solid #b9dfb3; color: #246f24; background: #f6fbf5; }
+.principal { border: 1px solid #44ad33; color: #fff; background: #44ad33; box-shadow: 0 5px 14px rgba(68, 173, 51, .22); }
+.principal.danger { border-color: #b42318; background: #b42318; box-shadow: 0 5px 14px rgba(180, 35, 24, .2); }
+.acciones button:focus-visible { outline: 3px solid rgba(34, 88, 106, .28); outline-offset: 2px; }
+@keyframes fondo-entrada { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-entrada { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 560px) { .confirmacion-modal { padding: 1.35rem; } .acciones { flex-direction: column-reverse; } .acciones button { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .confirmacion-fondo, .confirmacion-modal { animation: none; } }

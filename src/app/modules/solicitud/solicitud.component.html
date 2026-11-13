@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">Laboratorio AssayLab</p>
       <h1>Solicitud de análisis</h1>
-      <p>{{ pestanaActiva === 'crear' ? 'Registra la información del cliente, las muestras y los análisis solicitados.' : 'Busca solicitudes, continúa borradores o consulta el avance de cada registro.' }}</p>
+      <p>{{ pestanaActiva === 'crear' ? 'Registra la información del cliente, las muestras y los análisis solicitados.' : pestanaActiva === 'guardadas' ? 'Continúa o elimina solicitudes que todavía no han sido enviadas.' : 'Consulta el estado, la revisión del cliente y las observaciones de cada solicitud.' }}</p>
     </div>
     <div class="request-id" *ngIf="pestanaActiva === 'crear' && editando">
       <span>Solicitud activa</span>
@@ -19,7 +19,11 @@
     </button>
     <button type="button" [class.active]="pestanaActiva === 'guardadas'" (click)="cambiarPestana('guardadas')">
       <span class="tab-number">2</span>
-      <span><strong>Solicitudes guardadas</strong><small>Borradores, revisiones y solicitudes finalizadas</small></span>
+      <span><strong>Solicitudes guardadas</strong><small>Borradores para ver, editar o eliminar</small></span>
+    </button>
+    <button type="button" [class.active]="pestanaActiva === 'estado'" (click)="cambiarPestana('estado')">
+      <span class="tab-number">3</span>
+      <span><strong>Estado de solicitudes</strong><small>Revisiones, cambios, aprobación y avance</small></span>
     </button>
   </nav>
 
@@ -45,18 +49,21 @@
   </nav>
 
   <form class="request-form" [formGroup]="formulario" (ngSubmit)="guardarBorrador()" *ngIf="pestanaActiva === 'crear'">
+    <p class="required-legend"><span aria-hidden="true">*</span> Campos obligatorios para continuar al siguiente paso.</p>
     <section class="form-section step-section" formGroupName="cliente" *ngIf="pasoActual === 1">
       <div class="step-title-row"><h2>1. Datos para facturación</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre datos para facturación" data-help="Identifica a la persona o empresa responsable del pago y de la factura. Estos datos son comerciales y pueden ser distintos de los que aparecerán en el informe final.">ⓘ</button></div>
+      <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(1)">{{ mensajePaso }}</p>
       <div class="form-grid">
-        <label>RUC / cédula *
-          <input formControlName="identificacion" inputmode="numeric" [readonly]="!!editando" aria-describedby="identificacion-ayuda">
+        <label>RUC / cédula <span class="required-mark">*</span>
+          <input formControlName="identificacion" inputmode="numeric" [readonly]="!!editando" aria-required="true" aria-describedby="identificacion-ayuda identificacion-error">
           <small id="identificacion-ayuda">Entre 10 y 13 dígitos; no cambia después del primer guardado.</small>
+          <small id="identificacion-error" class="field-error" *ngIf="campoConError(formulario.controls.cliente.controls.identificacion, 1)">{{ mensajeCampo(formulario.controls.cliente.controls.identificacion, 'RUC o cédula') }}</small>
         </label>
-        <label>Empresa / razón social *<input formControlName="razonSocial"></label>
-        <label>Correo de facturación<input type="email" formControlName="email"></label>
+        <label>Empresa / razón social <span class="required-mark">*</span><input formControlName="razonSocial" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.cliente.controls.razonSocial, 1)">{{ mensajeCampo(formulario.controls.cliente.controls.razonSocial, 'Empresa o razón social') }}</small></label>
+        <label>Correo de facturación <span class="required-mark">*</span><input type="email" formControlName="email" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.cliente.controls.email, 1)">{{ mensajeCampo(formulario.controls.cliente.controls.email, 'Correo de facturación') }}</small></label>
         <label>Teléfono<input formControlName="telefono"></label>
         <label>Celular<input formControlName="celular"></label>
-        <label class="wide">Dirección<input formControlName="direccion"></label>
+        <label class="wide">Dirección <span class="required-mark">*</span><input formControlName="direccion" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.cliente.controls.direccion, 1)">{{ mensajeCampo(formulario.controls.cliente.controls.direccion, 'Dirección') }}</small></label>
       </div>
       <div class="step-actions"><span></span><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: datos del informe →</button></div>
     </section>
@@ -66,21 +73,23 @@
         <div class="step-title-row"><h2>2. Datos del cliente que aparecerán en el informe</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre datos del informe" data-help="Estos datos aparecerán en el certificado final. El correo del informe recibirá las notificaciones y el documento emitido. Pueden ser distintos de los datos de facturación.">ⓘ</button></div>
         <button type="button" class="link-btn" (click)="copiarFacturacionAlInforme()">Copiar desde facturación</button>
       </div>
+      <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(2)">{{ mensajePaso }}</p>
       <div class="form-grid">
-        <label>Empresa / razón social<input formControlName="razonSocial"></label>
-        <label>Destinatario<input formControlName="destinatario"></label>
-        <label>RUC / cédula<input formControlName="identificacion" inputmode="numeric"></label>
-        <label>Correo del informe<input type="email" formControlName="email"></label>
+        <label>Empresa / razón social <span class="required-mark">*</span><input formControlName="razonSocial" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.datosInforme.controls.razonSocial, 2)">{{ mensajeCampo(formulario.controls.datosInforme.controls.razonSocial, 'Empresa o razón social') }}</small></label>
+        <label>Destinatario <span class="required-mark">*</span><input formControlName="destinatario" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.datosInforme.controls.destinatario, 2)">{{ mensajeCampo(formulario.controls.datosInforme.controls.destinatario, 'Destinatario') }}</small></label>
+        <label>RUC / cédula <span class="required-mark">*</span><input formControlName="identificacion" inputmode="numeric" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.datosInforme.controls.identificacion, 2)">{{ mensajeCampo(formulario.controls.datosInforme.controls.identificacion, 'RUC o cédula') }}</small></label>
+        <label>Correo del informe <span class="required-mark">*</span><input type="email" formControlName="email" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.datosInforme.controls.email, 2)">{{ mensajeCampo(formulario.controls.datosInforme.controls.email, 'Correo del informe') }}</small></label>
         <label>Teléfono<input formControlName="telefono"></label>
-        <label class="wide">Dirección<input formControlName="direccion"></label>
+        <label class="wide">Dirección <span class="required-mark">*</span><input formControlName="direccion" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.datosInforme.controls.direccion, 2)">{{ mensajeCampo(formulario.controls.datosInforme.controls.direccion, 'Dirección del informe') }}</small></label>
       </div>
       <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: servicio →</button></div>
     </section>
 
     <section class="form-section step-section" *ngIf="pasoActual === 3">
       <div class="step-title-row"><h2>3. Servicio y oferta</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre servicio y oferta" data-help="Describe el tipo general de ensayo solicitado. El número de oferta es opcional y solo se completa cuando ya existe una referencia comercial anterior.">ⓘ</button></div>
+      <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(3)">{{ mensajePaso }}</p>
       <div class="form-grid">
-        <label>Tipo de servicio<input [formControl]="formulario.controls.tipoServicio" placeholder="Ej. Análisis físico-químico de alimentos"></label>
+        <label>Tipo de servicio <span class="required-mark">*</span><input [formControl]="formulario.controls.tipoServicio" placeholder="Ej. Análisis físico-químico de alimentos" aria-required="true"><small class="field-error" *ngIf="campoConError(formulario.controls.tipoServicio, 3)">{{ mensajeCampo(formulario.controls.tipoServicio, 'Tipo de servicio') }}</small></label>
         <label>Número de oferta de servicios (opcional)<input [formControl]="formulario.controls.numeroOfertaServicios" placeholder="Solo si ya existe una oferta"></label>
       </div>
       <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: muestras →</button></div>
@@ -91,6 +100,7 @@
         <div class="step-title-row"><h2>4. Muestras</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre muestras" data-help="Registra una ficha por cada muestra solicitada. Completa ahora lo declarado por el cliente; la recepción física y el período de ensayo se registran después.">ⓘ</button></div>
         <button type="button" class="secondary-btn compact" (click)="agregarMuestra()">+ Agregar muestra</button>
       </div>
+      <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(4)">{{ mensajePaso }}</p>
       <div formArrayName="muestras" class="samples">
         <article class="sample" *ngFor="let muestra of muestras.controls; let i = index" [formGroupName]="i">
           <div class="sample-heading">
@@ -98,18 +108,19 @@
             <button type="button" class="link-btn danger" *ngIf="muestras.length > 1" (click)="quitarMuestra(i)">Quitar</button>
           </div>
           <div class="form-grid">
-            <label>Nombre<input formControlName="nombre"></label>
-            <label><span class="label-title">Matriz <button type="button" class="field-info" aria-label="Ayuda sobre matriz" data-help="Tipo general de material al que pertenece la muestra, por ejemplo: alimentos, agua, cosmético o superficie.">?</button></span><input formControlName="matriz"></label>
+            <label>Nombre <span class="required-mark">*</span><input formControlName="nombre" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('nombre'), 4)">{{ mensajeCampo(muestra.get('nombre'), 'Nombre de la muestra') }}</small></label>
+            <label><span class="label-title">Matriz <span class="required-mark">*</span> <button type="button" class="field-info" aria-label="Ayuda sobre matriz" data-help="Tipo general de material al que pertenece la muestra, por ejemplo: alimentos, agua, cosmético o superficie.">?</button></span><input formControlName="matriz" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('matriz'), 4)">{{ mensajeCampo(muestra.get('matriz'), 'Matriz') }}</small></label>
             <label>Marca<input formControlName="marca"></label>
             <label>Lote<input formControlName="lote"></label>
-            <label>Cantidad enviada<input formControlName="cantidad"></label>
-            <label><span class="label-title">Conservación <button type="button" class="field-info" aria-label="Ayuda sobre conservación" data-help="Condición en la que la muestra fue transportada o debe mantenerse: ambiente, refrigeración o congelación.">?</button></span>
-              <select formControlName="conservacion">
+            <label>Cantidad enviada <span class="required-mark">*</span><input formControlName="cantidad" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('cantidad'), 4)">{{ mensajeCampo(muestra.get('cantidad'), 'Cantidad enviada') }}</small></label>
+            <label><span class="label-title">Conservación <span class="required-mark">*</span> <button type="button" class="field-info" aria-label="Ayuda sobre conservación" data-help="Condición en la que la muestra fue transportada o debe mantenerse: ambiente, refrigeración o congelación.">?</button></span>
+              <select formControlName="conservacion" aria-required="true">
                 <option value="">Sin especificar</option>
                 <option value="ambiente">Ambiente</option>
                 <option value="refrigeracion">Refrigeración</option>
                 <option value="congelacion">Congelación</option>
               </select>
+              <small class="field-error" *ngIf="campoConError(muestra.get('conservacion'), 4)">{{ mensajeCampo(muestra.get('conservacion'), 'Conservación') }}</small>
             </label>
             <label>Fecha de elaboración<input type="date" formControlName="fechaElaboracion"></label>
             <label>Fecha de vencimiento<input type="date" formControlName="fechaVencimiento"></label>
@@ -124,12 +135,12 @@
             </div>
             <p class="helper-note">Aquí no se ingresan resultados de laboratorio. Registra únicamente lo declarado por el cliente o lo indicado en la etiqueta.</p>
             <div class="form-grid">
-              <label class="wide">Descripción de la muestra<input formControlName="descripcion" placeholder="Ej. Panela molida CANAPÉ"></label>
+              <label class="wide">Descripción de la muestra <span class="required-mark">*</span><input formControlName="descripcion" placeholder="Ej. Panela molida CANAPÉ" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('descripcion'), 4)">{{ mensajeCampo(muestra.get('descripcion'), 'Descripción de la muestra') }}</small></label>
               <label><span class="label-title">Fecha y hora de toma <button type="button" class="field-info" aria-label="Ayuda sobre fecha de toma" data-help="Momento en que la muestra fue recolectada. Déjalo vacío cuando el documento indique que no consta.">?</button></span><input type="datetime-local" formControlName="fechaHoraToma"></label>
               <label><span class="label-title">Lugar de toma <button type="button" class="field-info" aria-label="Ayuda sobre lugar de toma" data-help="Sitio donde se recolectó la muestra. Escribe “No consta” cuando esa información no fue entregada.">?</button></span><input formControlName="lugarToma" placeholder="Escribe No consta si así fue reportado"></label>
-              <label><span class="label-title">Muestra tomada por <button type="button" class="field-info" aria-label="Ayuda sobre quién tomó la muestra" data-help="Persona o entidad que realizó físicamente la recolección. Escribe Cliente si el cliente la trajo; personal del laboratorio solo si este efectuó el muestreo. No es el analista que procesa la orden.">?</button></span><input formControlName="muestraTomadaPor"></label>
-              <label><span class="label-title">Tipo de envase <button type="button" class="field-info" aria-label="Ayuda sobre envase" data-help="Recipiente o empaque en el que llegó la muestra, por ejemplo funda plástica, frasco o botella.">?</button></span><input formControlName="tipoEnvase" placeholder="Ej. Funda plástica"></label>
-              <label><span class="label-title">Contenido declarado <button type="button" class="field-info" aria-label="Ayuda sobre contenido declarado" data-help="Cantidad que el cliente afirma haber enviado según su documentación o rotulado.">?</button></span><input formControlName="contenidoDeclarado" placeholder="Ej. 4 unidades de 100 g c/u"></label>
+              <label><span class="label-title">Muestra tomada por <span class="required-mark">*</span> <button type="button" class="field-info" aria-label="Ayuda sobre quién tomó la muestra" data-help="Persona o entidad que realizó físicamente la recolección. Escribe Cliente si el cliente la trajo; personal del laboratorio solo si este efectuó el muestreo. No es el analista que procesa la orden.">?</button></span><input formControlName="muestraTomadaPor" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('muestraTomadaPor'), 4)">{{ mensajeCampo(muestra.get('muestraTomadaPor'), 'Muestra tomada por') }}</small></label>
+              <label><span class="label-title">Tipo de envase <span class="required-mark">*</span> <button type="button" class="field-info" aria-label="Ayuda sobre envase" data-help="Recipiente o empaque en el que llegó la muestra, por ejemplo funda plástica, frasco o botella.">?</button></span><input formControlName="tipoEnvase" placeholder="Ej. Funda plástica" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('tipoEnvase'), 4)">{{ mensajeCampo(muestra.get('tipoEnvase'), 'Tipo de envase') }}</small></label>
+              <label><span class="label-title">Contenido declarado <span class="required-mark">*</span> <button type="button" class="field-info" aria-label="Ayuda sobre contenido declarado" data-help="Cantidad que el cliente afirma haber enviado según su documentación o rotulado.">?</button></span><input formControlName="contenidoDeclarado" placeholder="Ej. 4 unidades de 100 g c/u" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('contenidoDeclarado'), 4)">{{ mensajeCampo(muestra.get('contenidoDeclarado'), 'Contenido declarado') }}</small></label>
             </div>
           </section>
 
@@ -139,6 +150,7 @@
               <span class="phase-badge">Etapa posterior</span>
             </summary>
             <p class="workflow-note"><strong>Solicitud normal:</strong> deja estos campos vacíos por ahora. <strong>Importación histórica:</strong> ábrelos y registra las fechas y observaciones del informe original.</p>
+            <label class="check reception-confirm" *ngIf="puedeCompletarTrazabilidad"><input type="checkbox" formControlName="confirmarRecepcion"> Confirmar recepción hoy si todavía no existe una fecha registrada</label>
             <div class="form-grid">
               <label><span class="label-title">Fecha de recepción <button type="button" class="field-info" aria-label="Ayuda sobre recepción" data-help="Día en que el laboratorio recibió formalmente la muestra. Se registra al ingresar la muestra, no al preparar la solicitud comercial.">?</button></span><input type="date" formControlName="fechaRecepcion"></label>
               <label><span class="label-title">Contenido encontrado <button type="button" class="field-info" aria-label="Ayuda sobre contenido encontrado" data-help="Cantidad que el laboratorio verificó físicamente al recibir la muestra.">?</button></span><input formControlName="contenidoEncontrado" placeholder="Ej. 4 unidades de 100 g c/u"></label>
@@ -166,29 +178,29 @@
           <fieldset formGroupName="informacionSanitariaNutricional">
             <legend><label class="check"><input type="checkbox" formControlName="aplica"> Información sanitaria, estabilidad o nutricional</label></legend>
             <div class="form-grid conditional" *ngIf="muestra.get('informacionSanitariaNutricional.aplica')?.value">
-              <label>Tipo de empaque<input formControlName="tipoEmpaque"></label>
-              <label>Tamaños de presentación<input formControlName="tamanosPresentacion"></label>
-              <label>Tiempo de vida útil<input formControlName="tiempoVidaUtil"></label>
-              <label>Tamaño de porción<input formControlName="tamanoPorcion"></label>
+              <label>Tipo de empaque <span class="required-mark">*</span><input formControlName="tipoEmpaque" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('informacionSanitariaNutricional.tipoEmpaque'), 4)">{{ mensajeCampo(muestra.get('informacionSanitariaNutricional.tipoEmpaque'), 'Tipo de empaque') }}</small></label>
+              <label>Tamaños de presentación <span class="required-mark">*</span><input formControlName="tamanosPresentacion" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('informacionSanitariaNutricional.tamanosPresentacion'), 4)">{{ mensajeCampo(muestra.get('informacionSanitariaNutricional.tamanosPresentacion'), 'Tamaños de presentación') }}</small></label>
+              <label>Tiempo de vida útil <span class="required-mark">*</span><input formControlName="tiempoVidaUtil" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('informacionSanitariaNutricional.tiempoVidaUtil'), 4)">{{ mensajeCampo(muestra.get('informacionSanitariaNutricional.tiempoVidaUtil'), 'Tiempo de vida útil') }}</small></label>
+              <label>Tamaño de porción <span class="required-mark">*</span><input formControlName="tamanoPorcion" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('informacionSanitariaNutricional.tamanoPorcion'), 4)">{{ mensajeCampo(muestra.get('informacionSanitariaNutricional.tamanoPorcion'), 'Tamaño de porción') }}</small></label>
             </div>
           </fieldset>
 
           <fieldset formGroupName="superficie">
             <legend><label class="check"><input type="checkbox" formControlName="aplica"> Muestreo de superficie</label></legend>
             <div class="form-grid conditional" *ngIf="muestra.get('superficie.aplica')?.value">
-              <label>Descripción<input formControlName="descripcion"></label>
-              <label>Tipo de superficie
-                <select formControlName="tipo"><option value="">Seleccionar</option><option value="viva">Viva</option><option value="inerte">Inerte</option></select>
+              <label>Descripción <span class="required-mark">*</span><input formControlName="descripcion" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('superficie.descripcion'), 4)">{{ mensajeCampo(muestra.get('superficie.descripcion'), 'Descripción de la superficie') }}</small></label>
+              <label>Tipo de superficie <span class="required-mark">*</span>
+                <select formControlName="tipo" aria-required="true"><option value="">Seleccionar</option><option value="viva">Viva</option><option value="inerte">Inerte</option></select><small class="field-error" *ngIf="campoConError(muestra.get('superficie.tipo'), 4)">{{ mensajeCampo(muestra.get('superficie.tipo'), 'Tipo de superficie') }}</small>
               </label>
-              <label>Dimensión del área muestreada<input formControlName="dimensionAreaMuestreada"></label>
-              <label>Diluciones<input formControlName="diluciones"></label>
+              <label>Dimensión del área muestreada <span class="required-mark">*</span><input formControlName="dimensionAreaMuestreada" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('superficie.dimensionAreaMuestreada'), 4)">{{ mensajeCampo(muestra.get('superficie.dimensionAreaMuestreada'), 'Dimensión del área muestreada') }}</small></label>
+              <label>Diluciones <span class="required-mark">*</span><input formControlName="diluciones" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('superficie.diluciones'), 4)">{{ mensajeCampo(muestra.get('superficie.diluciones'), 'Diluciones') }}</small></label>
             </div>
           </fieldset>
 
           <fieldset formGroupName="validacionDesinfectante">
             <legend><label class="check"><input type="checkbox" formControlName="aplica"> Validación de desinfectante</label></legend>
             <div class="conditional" *ngIf="muestra.get('validacionDesinfectante.aplica')?.value">
-              <label>Tiempos de acción<input formControlName="tiemposAccion"></label>
+              <label>Tiempos de acción <span class="required-mark">*</span><input formControlName="tiemposAccion" aria-required="true"><small class="field-error" *ngIf="campoConError(muestra.get('validacionDesinfectante.tiemposAccion'), 4)">{{ mensajeCampo(muestra.get('validacionDesinfectante.tiemposAccion'), 'Tiempos de acción') }}</small></label>
             </div>
           </fieldset>
         </article>
@@ -197,50 +209,64 @@
     </section>
 
     <section class="form-section step-section" *ngIf="pasoActual === 5">
-      <div class="step-title-row"><h2>5. Análisis solicitados</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre análisis solicitados" data-help="Marca únicamente los análisis solicitados por el cliente. En esta etapa no se ingresan resultados, métodos ni valores de referencia; esos datos corresponden al trabajo posterior del analista.">ⓘ</button></div>
-      <label>Caso de estudio
-        <select [formControl]="formulario.controls.casoEstudioId" (change)="cambiarCaso()">
-          <option value="">Seleccionar caso</option>
-          <option *ngFor="let caso of casos" [value]="caso.id">{{ caso.codigo }} — {{ caso.nombre }}</option>
-        </select>
-      </label>
-      <label class="analysis-search">Buscar análisis por código o nombre
-        <input type="search" placeholder="Ej. Humedad, sodio o SODIO" [(ngModel)]="busquedaAnalisis" [ngModelOptions]="{standalone: true}">
-        <small>{{ analisisFiltrados.length }} resultado(s) · {{ seleccionados.length }} seleccionado(s)</small>
-      </label>
-      <div class="analysis-groups" *ngIf="analisis.length; else sinAnalisis">
-        <div class="analysis-group" *ngIf="analisisFisicoquimicos.length">
-          <h3>Físico-químicos</h3>
-          <label class="analysis" *ngFor="let item of analisisFisicoquimicos">
-            <input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
-            <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
-          </label>
-        </div>
-        <div class="analysis-group" *ngIf="analisisMicrobiologicos.length">
-          <h3>Microbiológicos</h3>
-          <label class="analysis" *ngFor="let item of analisisMicrobiologicos">
-            <input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
-            <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
-          </label>
-        </div>
-        <p class="empty-filter" *ngIf="busquedaAnalisis && !analisisFiltrados.length">No hay análisis cuyo código o nombre coincida con “{{ busquedaAnalisis }}”.</p>
+      <div class="step-title-row"><h2>5. Análisis solicitados por muestra</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre análisis solicitados" data-help="Selecciona primero una muestra y luego marca únicamente los análisis pedidos para ella. La variante de fórmula se elige después en la orden de trabajo; aquí no se ingresan resultados.">ⓘ</button></div>
+      <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(5)">{{ mensajePaso }}</p>
+      <p class="workflow-note">Puedes crear secciones para organizar los ensayos como aparecerán en el informe. Si el informe no lleva encabezados, selecciona los análisis en «Sin sección».</p>
+      <div class="sample-analysis-selector" role="tablist" aria-label="Muestra para asignar análisis">
+        <button type="button" role="tab" *ngFor="let muestra of muestras.controls; let i = index"
+          [class.active]="indiceMuestraAnalisis === i" [attr.aria-selected]="indiceMuestraAnalisis === i"
+          (click)="seleccionarMuestraAnalisis(i)">
+          <span>Muestra {{ i + 1 }}</span>
+          <strong>{{ muestra.get('nombre')?.value || 'Sin nombre' }}</strong>
+          <small>{{ (muestra.get('analisisIds')?.value || []).length }} análisis</small>
+          <small class="field-error" *ngIf="faltaAnalisis(muestra)">Selecciona al menos un análisis para esta muestra.</small>
+        </button>
       </div>
-      <ng-template #sinAnalisis><p class="muted">{{ formulario.controls.casoEstudioId.value ? 'Este caso todavía no tiene análisis con una fórmula o valor constante activo.' : 'Selecciona un caso para consultar sus análisis disponibles.' }}</p></ng-template>
+      <p class="workflow-note" *ngIf="muestras.length">Asignando análisis a <strong>{{ muestras.at(indiceMuestraAnalisis).get('nombre')?.value || ('Muestra ' + (indiceMuestraAnalisis + 1)) }}</strong>. Cada muestra conserva su propia selección.</p>
+      <div class="sample-analysis-selector" role="tablist" aria-label="Sección de análisis">
+        <button type="button" role="tab" [class.active]="indiceSeccionAnalisis === -1" [attr.aria-selected]="indiceSeccionAnalisis === -1" (click)="indiceSeccionAnalisis = -1">Sin sección <small>{{ analisisSinSeccion.length }} análisis</small></button>
+        <button type="button" role="tab" *ngFor="let seccion of seccionesActuales; let i = index" [class.active]="indiceSeccionAnalisis === i" [attr.aria-selected]="indiceSeccionAnalisis === i" (click)="indiceSeccionAnalisis = i">{{ seccion.nombre || ('Sección ' + (i + 1)) }} <small>{{ seccion.analisisIds.length }} análisis</small></button>
+        <button type="button" class="secondary-btn" (click)="agregarSeccion()">+ Crear sección</button>
+      </div>
+      <div *ngIf="indiceSeccionAnalisis >= 0" class="form-grid">
+        <label>Nombre de la sección <span class="required-mark">*</span><input [value]="seccionesActuales[indiceSeccionAnalisis].nombre" (input)="renombrarSeccion(indiceSeccionAnalisis, $any($event.target).value)" placeholder="Ej. Ensayos fisicoquímicos o Metales pesados" maxlength="120"></label>
+        <button type="button" class="secondary-btn" (click)="quitarSeccion(indiceSeccionAnalisis)">Quitar sección</button>
+      </div>
+      <label class="analysis-search">Buscar análisis por código o nombre
+        <input type="search" placeholder="Ej. Humedad, sodio o SODIO" [ngModel]="busquedaAnalisis" (ngModelChange)="cambiarBusquedaAnalisis($event)" [ngModelOptions]="{standalone: true}">
+        <small>{{ totalAnalisisDisponibles }} resultado(s) · {{ seleccionados.length }} seleccionado(s) en esta muestra · {{ totalAnalisisSeleccionados }} asignación(es) en total</small>
+      </label>
+      <div class="analysis-list" aria-live="polite" [attr.aria-busy]="cargandoAnalisis">
+        <div class="analysis-list-heading"><h3>Lista de análisis</h3><small *ngIf="cargandoAnalisis">Consultando…</small></div>
+        <label class="analysis" *ngFor="let item of analisis">
+          <input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
+          <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
+        </label>
+        <p class="empty-filter" *ngIf="!cargandoAnalisis && !analisis.length && busquedaAnalisis">No hay análisis cuyo código o nombre coincida con “{{ busquedaAnalisis }}”.</p>
+        <p class="empty-filter" *ngIf="!cargandoAnalisis && !analisis.length && !busquedaAnalisis">No hay análisis activos con una fórmula calculada o una variante de resultado directo.</p>
+      </div>
+      <nav class="analysis-pagination" *ngIf="totalAnalisisDisponibles" aria-label="Paginación de análisis">
+        <span>Mostrando {{ primerAnalisisVisible }}–{{ ultimoAnalisisVisible }} de {{ totalAnalisisDisponibles }}</span>
+        <div>
+          <button type="button" class="secondary-btn" [disabled]="paginaAnalisis <= 1 || cargandoAnalisis" (click)="cambiarPaginaAnalisis(paginaAnalisis - 1)">← Anterior</button>
+          <strong>Página {{ paginaAnalisis }} de {{ totalPaginasAnalisis }}</strong>
+          <button type="button" class="secondary-btn" [disabled]="paginaAnalisis >= totalPaginasAnalisis || cargandoAnalisis" (click)="cambiarPaginaAnalisis(paginaAnalisis + 1)">Siguiente →</button>
+        </div>
+      </nav>
       <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button type="button" class="primary-btn" (click)="continuarPaso()">Continuar: entrega →</button></div>
     </section>
 
     <section class="form-section step-section" formGroupName="entrega" *ngIf="pasoActual === 6">
-      <div class="step-title-row"><h2>6. Entrega del informe</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre entrega del informe" data-help="En la solicitud solo se define la forma prevista de entrega. Los responsables y las fechas pueden quedar vacíos hasta que el informe realmente sea emitido y entregado.">ⓘ</button></div>
+      <div class="step-title-row"><h2>6. Forma prevista de entrega</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre entrega del informe" data-help="Aquí solo se define cómo desea recibir el cliente el informe terminado. La persona que entrega, quien recibe y las fechas se registran al final del proceso, cuando la entrega realmente ocurre.">ⓘ</button></div>
+      <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(6)">{{ mensajePaso }}</p>
       <div class="form-grid">
-        <label>Forma de entrega
-          <select formControlName="formaInforme"><option value="">Sin especificar</option><option value="fisico">Físico</option><option value="digital">Digital</option><option value="fisicoYDigital">Físico y digital</option></select>
+        <label>Forma de entrega <span class="required-mark">*</span>
+          <select formControlName="formaInforme" aria-required="true"><option value="digital">Digital</option><option value="fisico">Físico</option><option value="fisicoYDigital">Físico y digital</option></select>
+          <small class="field-error" *ngIf="campoConError(formulario.controls.entrega.controls.formaInforme, 6)">{{ mensajeCampo(formulario.controls.entrega.controls.formaInforme, 'Forma de entrega') }}</small>
         </label>
-        <label>Entregado por<input formControlName="entregadoPor"></label>
-        <label>Recibido por<input formControlName="recibidoPor"></label>
-        <label>Fecha de envío<input type="date" formControlName="fechaEnvio"></label>
-        <label>Fecha de recepción<input type="date" formControlName="fechaRecepcion"></label>
+        <div class="delivery-note"><strong>Entrega digital seleccionada por defecto</strong><span>Los responsables y las fechas de entrega se completarán cuando el informe final sea emitido.</span></div>
       </div>
-      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><span></span></div>
+      <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button *ngIf="puedeEditar && formularioEditable" type="button" class="primary-btn" [disabled]="generandoSolicitud || guardando" (click)="generarSolicitud()">{{ generandoSolicitud ? 'Generando y enviando…' : (editando?.estado?.toUpperCase() === 'CORRECCIONSOLICITADA' ? 'Actualizar y reenviar solicitud' : 'Generar solicitud de análisis') }}</button></div>
     </section>
 
     <section class="missing-panel" *ngIf="faltantes.length">
@@ -250,26 +276,27 @@
 
     <div class="actions">
       <button type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud || !formularioEditable">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button>
-      <button *ngIf="puedeEditar" type="button" class="secondary-btn" [disabled]="!editando || cargandoSolicitud || !formularioEditable" (click)="validar()">Validar mínimos</button>
-      <button *ngIf="editando && puedeEnviarRevision(editando)" type="button" class="primary-btn" [disabled]="!!enviandoRevisionId" (click)="enviarRevision(editando)">{{ enviandoRevisionId ? 'Enviando…' : 'Enviar al cliente para revisión' }}</button>
+      <button *ngIf="puedeCompletarTrazabilidad" type="button" class="primary-btn" [disabled]="guardando" (click)="guardarTrazabilidad()">{{ guardando ? 'Guardando…' : 'Guardar recepción y trazabilidad' }}</button>
+      <button *ngIf="puedeEditar && formularioEditable && pasoActual !== 6" type="button" class="primary-btn" [disabled]="generandoSolicitud || guardando" (click)="generarSolicitud()">{{ generandoSolicitud ? 'Generando y enviando…' : (editando?.estado?.toUpperCase() === 'CORRECCIONSOLICITADA' ? 'Actualizar y reenviar solicitud' : 'Generar solicitud de análisis') }}</button>
     </div>
   </form>
 
-  <section class="form-section request-list" *ngIf="pestanaActiva === 'guardadas'">
+  <section class="form-section request-list" *ngIf="pestanaActiva === 'guardadas' || pestanaActiva === 'estado'">
     <div class="saved-header">
-      <div><p class="eyebrow">Archivo de solicitudes</p><h2>Solicitudes guardadas</h2><p>Se muestran 20 registros por página. Continúa los borradores o consulta los registros que ya avanzaron.</p></div>
+      <div *ngIf="pestanaActiva === 'guardadas'; else encabezadoEstado"><p class="eyebrow">Trabajo sin enviar</p><h2>Solicitudes guardadas</h2><p>Solo aparecen borradores e incompletas. Puedes continuar, revisar o eliminarlas con doble confirmación.</p></div>
+      <ng-template #encabezadoEstado><div><p class="eyebrow">Seguimiento del flujo</p><h2>Estado de solicitudes</h2><p>Revisa la respuesta del cliente, sus observaciones y el avance comercial u operativo. Se muestran 20 por página.</p></div></ng-template>
       <button type="button" class="primary-btn compact" (click)="nuevaSolicitud()">+ Nueva solicitud</button>
     </div>
     <div class="saved-filters">
       <label>Buscar por número, cliente o identificación
         <input placeholder="Ej. 2026-00001, empresa o RUC" [(ngModel)]="filtro" [ngModelOptions]="{standalone: true}" (keyup.enter)="buscar()">
       </label>
-      <label>Etapa de la solicitud
+      <label *ngIf="pestanaActiva === 'estado'">Etapa de la solicitud
         <select [(ngModel)]="grupoEstado" [ngModelOptions]="{standalone: true}" (change)="cambiarGrupoEstado()">
-          <option value="todas">Todas las solicitudes</option>
-          <option value="borradores">Borradores y correcciones</option>
+          <option value="seguimiento">Todas en seguimiento</option>
           <option value="listas">Completas, listas para enviar</option>
           <option value="revision">En revisión del cliente</option>
+          <option value="correcciones">Devueltas con cambios solicitados</option>
           <option value="aprobadas">Aprobadas y en flujo comercial</option>
           <option value="cerradas">Rechazadas o dadas de baja</option>
         </select>
@@ -277,16 +304,20 @@
       <button type="button" class="secondary-btn" (click)="buscar()">Buscar</button>
     </div>
     <p class="muted" *ngIf="cargando">Cargando solicitudes persistidas…</p>
-    <div class="empty-state" *ngIf="!cargando && !error && !solicitudes.length"><strong>No hay solicitudes en esta vista</strong><span>Prueba otro texto o selecciona una etapa diferente.</span></div>
+    <div class="empty-state" *ngIf="!cargando && !error && !solicitudes.length"><strong>{{ pestanaActiva === 'guardadas' ? 'No hay borradores guardados' : 'No hay solicitudes en este estado' }}</strong><span>{{ pestanaActiva === 'guardadas' ? 'Crea una solicitud nueva o cambia a Estado de solicitudes para consultar las ya enviadas.' : 'Prueba otro texto o selecciona una etapa diferente.' }}</span></div>
     <div class="table-wrap" *ngIf="!cargando && solicitudes.length">
       <table><thead><tr><th>Número</th><th>Estado</th><th>Cliente</th><th>Revisión / observación</th><th>Muestras</th><th>Acciones</th></tr></thead><tbody>
         <tr *ngFor="let solicitud of solicitudes">
           <td>{{ solicitud.numeroOrden }}</td>
           <td><span class="status-chip">{{ estadoLegible(solicitud.estado) }}</span></td>
           <td>{{ solicitud.cliente.razonSocial }}</td>
-          <td><ng-container *ngIf="solicitud.revisionCliente as revision; else sinRevision">R{{ revision.numeroRevision }} · {{ estadoLegible(revision.estado) }}<small *ngIf="revision.comentario">{{ revision.comentario }}</small></ng-container><ng-template #sinRevision>Sin enviar al cliente</ng-template></td>
+          <td><ng-container *ngIf="solicitud.revisionCliente as revision; else sinRevision">R{{ revision.numeroRevision }} · {{ estadoLegible(revision.estado) }}<small *ngIf="revision.comentario"><strong>Observación del cliente:</strong> {{ revision.comentario }}</small><small>Enviada: {{ revision.enviadaEn | date:'short' }}<ng-container *ngIf="revision.respondidaEn"> · Respondida: {{ revision.respondidaEn | date:'short' }}</ng-container></small></ng-container><ng-template #sinRevision>Sin enviar al cliente</ng-template></td>
           <td>{{ solicitud.muestras.length }}</td>
-          <td class="row-actions"><button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">{{ puedeModificar(solicitud) ? 'Continuar borrador' : 'Ver solicitud' }}</button><button *ngIf="puedeEnviarRevision(solicitud)" type="button" class="link-btn" [disabled]="!!enviandoRevisionId" (click)="enviarRevision(solicitud)">Enviar a revisión</button></td>
+          <td class="row-actions">
+            <button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">{{ pestanaActiva === 'guardadas' ? 'Ver y editar' : solicitud.estado.toUpperCase() === 'CORRECCIONSOLICITADA' ? 'Corregir solicitud' : 'Ver detalle' }}</button>
+            <button *ngIf="pestanaActiva === 'guardadas' && puedeEliminarBorrador(solicitud)" type="button" class="link-btn danger" [disabled]="!!eliminandoBorradorId" (click)="eliminarBorrador(solicitud)">{{ eliminandoBorradorId === solicitud.id ? 'Eliminando…' : 'Eliminar borrador' }}</button>
+            <button *ngIf="pestanaActiva === 'estado' && puedeEnviarRevision(solicitud)" type="button" class="link-btn" [disabled]="!!enviandoRevisionId" (click)="enviarRevision(solicitud)">Enviar a revisión</button>
+          </td>
         </tr>
       </tbody></table>
     </div>

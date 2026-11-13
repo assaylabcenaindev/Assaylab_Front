@@ -15,8 +15,8 @@ export interface ListaPrecio { id: string; nombre: string; vigenteDesde: string;
 export class CatalogoComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService); private readonly cdr = inject(ChangeDetectorRef);
-  readonly analisisForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01)]] });
-  readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01)]] });
+  readonly analisisForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
+  readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
   pestana: 'lista' | 'crear' | 'importar' = 'lista'; analisis: AnalisisCatalogo[] = []; listas: ListaPrecio[] = [];
   archivoLista: File | null = null; vistaLista: VistaListaAnalisis | null = null; editarId: string | null = null; panelEdicionAbierto = false; confirmarEdicion = false;
   retiroSeleccionado: AnalisisCatalogo | null = null;
@@ -28,11 +28,12 @@ export class CatalogoComponent implements OnInit {
   guardarAnalisis(): void {
     if (this.analisisForm.invalid) { this.analisisForm.markAllAsTouched(); return; }
     this.guardando = true; this.error = ''; const cuerpo = this.analisisForm.getRawValue();
+    cuerpo.valorUnitarioSinIva = Number(String(cuerpo.valorUnitarioSinIva).replace(',', '.'));
     this.http.post('/api/v1/catalogo/analisis-basico', cuerpo).subscribe({ next: () => { this.aviso = 'Análisis agregado a la Lista AssayLab.'; this.analisisForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 }); this.guardando = false; this.pestana = 'lista'; this.cargar(); }, error: respuesta => { this.error = respuesta.status === 409 ? 'Ese código ya pertenece a otro análisis.' : respuesta.error?.title ?? 'No se pudo guardar el análisis.'; this.guardando = false; this.cdr.markForCheck(); } });
   }
   abrirEdicion(item: AnalisisCatalogo): void { this.editarId = item.id; this.edicionForm.setValue({ codigo: item.codigo, descripcion: item.nombre, valorUnitarioSinIva: item.precioVigente ?? 0 }); this.confirmarEdicion = false; this.panelEdicionAbierto = true; }
   solicitarConfirmacionEdicion(): void { if (this.edicionForm.invalid) { this.edicionForm.markAllAsTouched(); return; } this.confirmarEdicion = true; }
-  guardarEdicion(): void { if (!this.editarId || this.edicionForm.invalid) return; this.guardando = true; this.error = ''; this.http.put(`/api/v1/catalogo/analisis-basico/${this.editarId}`, this.edicionForm.getRawValue()).subscribe({ next: () => { this.aviso = 'Cambio guardado para procesos futuros. Los históricos conservaron sus datos originales.'; this.cerrarEdicion(); this.guardando = false; this.cargar(); }, error: respuesta => { this.error = respuesta.status === 409 ? 'Ese código ya pertenece a otro análisis.' : respuesta.error?.title ?? 'No se pudo actualizar el análisis.'; this.guardando = false; this.confirmarEdicion = false; this.cdr.markForCheck(); } }); }
+  guardarEdicion(): void { if (!this.editarId || this.edicionForm.invalid) return; this.guardando = true; this.error = ''; const cuerpo = this.edicionForm.getRawValue(); cuerpo.valorUnitarioSinIva = Number(String(cuerpo.valorUnitarioSinIva).replace(',', '.')); this.http.put(`/api/v1/catalogo/analisis-basico/${this.editarId}`, cuerpo).subscribe({ next: () => { this.aviso = 'Cambio guardado para procesos futuros. Los históricos conservaron sus datos originales.'; this.cerrarEdicion(); this.guardando = false; this.cargar(); }, error: respuesta => { this.error = respuesta.status === 409 ? 'Ese código ya pertenece a otro análisis.' : respuesta.error?.title ?? 'No se pudo actualizar el análisis.'; this.guardando = false; this.confirmarEdicion = false; this.cdr.markForCheck(); } }); }
   cerrarEdicion(): void { this.editarId = null; this.panelEdicionAbierto = false; this.confirmarEdicion = false; this.edicionForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 }); }
   solicitarRetiro(item: AnalisisCatalogo): void { this.retiroSeleccionado = item; this.error = ''; }
   cancelarRetiro(): void { if (!this.guardando) this.retiroSeleccionado = null; }

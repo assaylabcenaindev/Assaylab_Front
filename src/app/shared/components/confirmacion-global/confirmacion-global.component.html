@@ -1,0 +1,21 @@
+<div class="confirmacion-fondo" *ngIf="confirmacion.actual() as actual" (click)="confirmacion.resolver(false)">
+  <section
+    class="confirmacion-modal"
+    [class.peligro]="actual.tono === 'peligro'"
+    [attr.role]="actual.tono === 'peligro' ? 'alertdialog' : 'dialog'"
+    aria-modal="true"
+    aria-labelledby="confirmacion-global-titulo"
+    aria-describedby="confirmacion-global-mensaje"
+    (click)="$event.stopPropagation()">
+    <button type="button" class="cerrar" aria-label="Cerrar confirmación" (click)="confirmacion.resolver(false)">×</button>
+    <span class="icono" aria-hidden="true">{{ actual.tono === 'peligro' ? '!' : '?' }}</span>
+    <p class="etiqueta">CONFIRMACIÓN</p>
+    <h2 id="confirmacion-global-titulo">{{ actual.titulo }}</h2>
+    <p id="confirmacion-global-mensaje" class="mensaje">{{ actual.mensaje }}</p>
+    <p class="detalle" *ngIf="actual.detalle">{{ actual.detalle }}</p>
+    <div class="acciones">
+      <button type="button" class="secundario" (click)="confirmacion.resolver(false)">{{ actual.textoCancelar }}</button>
+      <button type="button" class="principal" [class.danger]="actual.tono === 'peligro'" autofocus (click)="confirmacion.resolver(true)">{{ actual.textoConfirmar }}</button>
+    </div>
+  </section>
+</div>

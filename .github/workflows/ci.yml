@@ -8,6 +8,8 @@ on:
         default: regresion
   push:
     branches: [developer]
+  pull_request:
+    branches: [developer]
 permissions:
   contents: read
 concurrency:
@@ -48,6 +50,9 @@ jobs:
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npm run test:ci
+      - name: Crear manifiesto de integridad del frontend
+        if: success()
+        run: find dist/assaylab-front/browser -type f -print0 | sort -z | xargs -0 sha256sum > frontend-estatico.sha256
       - name: Emitir dictamen del agente QA
         if: always()
         env:
@@ -80,6 +85,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: frontend-estatico
-          path: dist/assaylab-front/browser
+          name: frontend-estatico-${{ github.sha }}
+          path: |
+            dist/assaylab-front/browser/
+            frontend-estatico.sha256
+          if-no-files-found: error
           retention-days: 7

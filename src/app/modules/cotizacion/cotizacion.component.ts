@@ -30,8 +30,8 @@ export class CotizacionComponent implements OnInit {
 
   readonly formulario = this.fb.nonNullable.group({
     solicitudId: ['', Validators.required],
-    descuento: [0, Validators.min(0)],
-    porcentajeImpuesto: [0, [Validators.min(0), Validators.max(100)]],
+    descuento: [0, [Validators.min(0), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]],
+    porcentajeImpuesto: [0, [Validators.min(0), Validators.max(100), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]],
     vigenteHasta: [''],
     observaciones: [''],
     lineas: this.fb.array([this.nuevaLinea()]),
@@ -100,11 +100,11 @@ export class CotizacionComponent implements OnInit {
     this.analisisNuevoId = '';
     this.filtroAnalisis = '';
     const solicitud = this.solicitudSeleccionada;
-    if (!solicitud?.casoEstudioId) {
+    if (!solicitud) {
       this.cdr.markForCheck();
       return;
     }
-    this.solicitudesApi.analisisPorCaso(solicitud.casoEstudioId).subscribe({
+    this.solicitudesApi.analisisDisponibles().subscribe({
       next: (analisis) => { this.catalogo = analisis; this.cdr.markForCheck(); },
       error: () => {
         this.error = 'No se pudo cargar el catálogo asociado a la solicitud.';
@@ -410,7 +410,7 @@ export class CotizacionComponent implements OnInit {
       descripcion: [linea?.descripcion ?? ''],
       metodoNorma: [linea?.metodoNorma ?? ''],
       unidad: [linea?.unidad ?? ''],
-      cantidad: [linea?.cantidad ?? 1, Validators.min(0.000001)],
+      cantidad: [linea?.cantidad ?? 1, [Validators.min(0.000001), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]],
       precioUnitario: [linea?.precioUnitario ?? 0],
       subtotal: [linea?.subtotal ?? 0],
     });

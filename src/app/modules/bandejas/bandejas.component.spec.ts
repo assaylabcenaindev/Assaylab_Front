@@ -1,7 +1,9 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
 import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
 import { BandejasComponent } from './bandejas.component';
@@ -9,6 +11,9 @@ import { BandejasComponent } from './bandejas.component';
 describe('BandejasComponent', () => {
   let fixture: ComponentFixture<BandejasComponent>;
   let api: jasmine.SpyObj<OrdenesTrabajoService>;
+  let confirmacion: jasmine.SpyObj<ConfirmacionService>;
+  let navegar: jasmine.Spy;
+  let ordenIdInicial: string | null;
   const orden = {
     id: 'ot-1', numeroOrden: '2026-00001', estado: 'Pendiente', prioridad: 'Normal',
     creadaEn: '2026-10-19T00:00:00Z', avancePorcentaje: 0, totalAnalisis: 1,
@@ -16,14 +21,22 @@ describe('BandejasComponent', () => {
   };
 
   beforeEach(() => {
-    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar', 'seleccionarVariante', 'enviarAInforme']);
+    ordenIdInicial = null;
+    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar', 'dejar', 'tomarAnalisis', 'liberarAnalisis', 'seleccionarVariante', 'enviarAInforme']);
+    confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
+    confirmacion.confirmar.and.resolveTo(true);
     api.listarGeneral.and.returnValue(of([orden]));
     api.listarPersonal.and.returnValue(of([]));
     TestBed.configureTestingModule({
       imports: [BandejasComponent],
       providers: [
         provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: {
+          snapshot: { queryParamMap: { get: (clave: string) => clave === 'ordenId' ? ordenIdInicial : null } },
+        } },
         { provide: OrdenesTrabajoService, useValue: api },
+        { provide: ConfirmacionService, useValue: confirmacion },
         { provide: AuthService, useValue: {
           getCurrentUser: () => ({ id: 'u-1' }),
           tienePermiso: (permiso: string) => permiso === 'OT_CERRAR',
@@ -31,6 +44,7 @@ describe('BandejasComponent', () => {
       ],
     });
     fixture = TestBed.createComponent(BandejasComponent);
+    navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
   });
 
   it('muestra la bandeja general y sus estados vacíos', async () => {
@@ -41,6 +55,71 @@ describe('BandejasComponent', () => {
 
     fixture.componentInstance.cambiarVista('editables');
     expect(fixture.componentInstance.ordenesVisibles).toEqual([]);
+  });
+
+  it('reabre la misma orden al volver desde un resultado completado', async () => {
+    ordenIdInicial = 'ot-1';
+    api.obtener.and.returnValue(of({
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista Uno', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [],
+    }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(api.obtener).toHaveBeenCalledWith('ot-1');
+    expect(fixture.componentInstance.vista).toBe('editables');
+    expect(fixture.componentInstance.detalle?.id).toBe('ot-1');
+  });
+
+  it('muestra una orden ya completada sin pedir tomarla nuevamente', async () => {
+    ordenIdInicial = 'ot-1';
+    api.obtener.and.returnValue(of({
+      ...orden, estado: 'Completada', solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [], analisis: [],
+    }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.componentInstance.vista).toBe('completadas');
+    expect(fixture.componentInstance.detalle?.id).toBe('ot-1');
+    expect(fixture.componentInstance.preguntaAsignacion).toBeFalse();
+  });
+
+  it('permite dejar una orden sin análisis propios y actualiza la bandeja', async () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista Uno', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [],
+    };
+    api.dejar.and.returnValue(of(void 0));
+    fixture.componentInstance.detalle = detalle;
+    fixture.componentInstance.vista = 'editables';
+
+    await fixture.componentInstance.dejarOrden(detalle);
+
+    expect(confirmacion.confirmar).toHaveBeenCalledWith(jasmine.objectContaining({ textoConfirmar: 'Dejar orden' }));
+    expect(api.dejar).toHaveBeenCalledWith('ot-1');
+    expect(fixture.componentInstance.detalle).toBeUndefined();
+    expect(fixture.componentInstance.vista).toBe('general');
+    expect(fixture.componentInstance.aviso).toContain('Dejaste la orden');
+  });
+
+  it('explica qué análisis debe liberar antes de dejar la orden', async () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista Uno', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [{
+        id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1',
+        codigoAnalisis: 'HUMEDAD', descripcionAnalisis: 'Humedad', estado: 'EnProceso',
+        tipoCaptura: 'directa', analistaAsignadoId: 'u-1',
+      }],
+    };
+    fixture.componentInstance.detalle = detalle;
+
+    await fixture.componentInstance.dejarOrden(detalle);
+
+    expect(fixture.componentInstance.errorDetalle).toContain('Humedad');
+    expect(confirmacion.confirmar).not.toHaveBeenCalled();
+    expect(api.dejar).not.toHaveBeenCalled();
   });
 
   it('pregunta antes de tomar y permite que otro analista siga visible', async () => {
@@ -55,8 +134,46 @@ describe('BandejasComponent', () => {
 
     fixture.componentInstance.responderAsignacion(true);
     expect(api.tomar).toHaveBeenCalledWith('ot-1');
-    expect(fixture.componentInstance.detalle?.analistasAsignados[0].nombre).toBe('Analista Uno');
+    expect(fixture.componentInstance.vista).toBe('editables');
+    expect(fixture.componentInstance.detalle).toBeUndefined();
+    expect(fixture.componentInstance.aviso).toContain('Ábrela allí');
     expect(fixture.componentInstance.general.length).toBe(1);
+  });
+
+  it('oculta las acciones de análisis en el resumen general', async () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden,
+      solicitudId: 's-1',
+      cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [{
+        id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1',
+        codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente', tipoCaptura: 'directa',
+      }],
+    };
+    fixture.componentInstance.detalle = detalle;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).not.toContain('Tomar análisis');
+    expect(fixture.nativeElement.textContent).toContain('Resumen de la orden');
+  });
+
+  it('habilita las acciones de análisis únicamente en Mis análisis', async () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden,
+      solicitudId: 's-1',
+      cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [{
+        id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1',
+        codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente', tipoCaptura: 'directa',
+      }],
+    };
+    fixture.componentInstance.vista = 'editables';
+    fixture.componentInstance.detalle = detalle;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('Tomar análisis');
   });
 
   it('presenta un error recuperable cuando falla la consulta', () => {
@@ -96,6 +213,20 @@ describe('BandejasComponent', () => {
     expect(fixture.componentInstance.resultadoVisible(analisis)).toBe('7.25 mg/L');
   });
 
+  it('distingue consulta y corrección del resultado según el responsable y el cierre', () => {
+    const analisis = {
+      id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1',
+      codigoAnalisis: 'ANA-01', descripcionAnalisis: 'Humedad', estado: 'Completado',
+      tipoCaptura: 'formula' as const, analistaAsignadoId: 'u-1',
+    };
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analistasAsignados: [], analisis: [analisis],
+    };
+    expect(fixture.componentInstance.puedeCorregirResultado(detalle, analisis)).toBeTrue();
+    expect(fixture.componentInstance.puedeCorregirResultado(detalle, { ...analisis, analistaAsignadoId: 'u-2' })).toBeFalse();
+    expect(fixture.componentInstance.puedeCorregirResultado({ ...detalle, estado: 'EnviadaAInforme' }, analisis)).toBeFalse();
+  });
+
   it('exige elegir una variante cuando el análisis tiene varias fórmulas activas', () => {
     const detalle: OrdenTrabajoDetalle = {
       ...orden,
@@ -122,5 +253,56 @@ describe('BandejasComponent', () => {
 
     expect(api.seleccionarVariante).toHaveBeenCalledWith('ot-1', 'a-1', 'f-2');
     expect(fixture.componentInstance.detalle?.analisis[0].formulaVersionId).toBe('f-2');
+    expect(navegar).toHaveBeenCalledWith(['/registro-resultados', 'ot-1', 'a-1']);
+  });
+
+  it('reserva y libera un análisis sin bloquear toda la orden', () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden,
+      solicitudId: 's-1',
+      cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [{
+        id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1',
+        codigoAnalisis: 'ANA-01', descripcionAnalisis: 'pH', estado: 'Pendiente', tipoCaptura: 'directa',
+      }],
+    };
+    const reservado = {
+      ...detalle,
+      analisis: [{ ...detalle.analisis[0], analistaAsignadoId: 'u-1', analistaAsignadoNombre: 'Analista' }],
+    };
+    api.tomarAnalisis.and.returnValue(of(reservado));
+    api.liberarAnalisis.and.returnValue(of(detalle));
+    fixture.componentInstance.detalle = detalle;
+
+    fixture.componentInstance.tomarAnalisis(detalle, detalle.analisis[0]);
+    expect(api.tomarAnalisis).toHaveBeenCalledWith('ot-1', 'a-1');
+    expect(fixture.componentInstance.esMio(fixture.componentInstance.detalle!.analisis[0])).toBeTrue();
+    expect(navegar).toHaveBeenCalledWith(['/registro-resultados', 'ot-1', 'a-1']);
+
+    fixture.componentInstance.liberarAnalisis(reservado, reservado.analisis[0]);
+    expect(api.liberarAnalisis).toHaveBeenCalledWith('ot-1', 'a-1');
+    expect(fixture.componentInstance.detalle?.analisis[0].analistaAsignadoId).toBeUndefined();
+  });
+
+  it('identifica a quien tiene reservado cada análisis y destaca el acceso al resultado', async () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Ana', rol: 'Analista', tomadaEn: '2026-10-19T00:00:00Z' }],
+      analisis: [
+        { id: 'a-1', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-1', codigoAnalisis: 'HUMEDAD', descripcionAnalisis: 'Humedad', estado: 'Pendiente', tipoCaptura: 'directa', analistaAsignadoId: 'u-1', analistaAsignadoNombre: 'Ana', analistaAsignadoRol: 'Analista' },
+        { id: 'a-2', muestraId: 'm-1', muestraNombre: 'Agua', analisisId: 'x-2', codigoAnalisis: 'PROTEINA', descripcionAnalisis: 'Proteína', estado: 'Pendiente', tipoCaptura: 'directa', analistaAsignadoId: 'u-2', analistaAsignadoNombre: 'Luis', analistaAsignadoRol: 'Dirección Técnica' },
+      ],
+    };
+    fixture.componentInstance.vista = 'editables';
+    fixture.componentInstance.detalle = detalle;
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.textContent).toContain('Reservado para ti · Ana · Analista');
+    expect(fixture.nativeElement.textContent).toContain('En curso por Luis · Dirección Técnica');
+    const boton: HTMLButtonElement = fixture.nativeElement.querySelector('.result-link');
+    expect(boton.tagName).toBe('BUTTON');
+    expect(boton.textContent).toContain('Registrar resultado');
   });
 });

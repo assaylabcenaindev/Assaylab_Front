@@ -122,41 +122,40 @@ describe('FormulasComponent', () => {
     expect(variantes[0].id).toBe('variante-1');
   });
 
-  it('permite crear un valor constante sin simulación aunque el análisis ya tenga fórmula', () => {
+  it('permite crear un resultado directo indicando únicamente la unidad', () => {
     const componente = TestBed.createComponent(FormulasComponent).componentInstance;
     const analisis = {
       id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL',
       tieneFormula: true, activo: true,
     };
-    const constante: FormulaVersionRespuesta = {
+    const directo: FormulaVersionRespuesta = {
       ...version,
       id: 'formula-2',
       numeroVersion: 2,
-      expresion: '1.25',
+      expresion: 'resultado',
       estado: 'activa',
-      tipoConfiguracion: 'valorConstante',
-      valorConstante: '1.25',
-      variables: [],
+      tipoConfiguracion: 'resultadoDirecto',
+      variables: [
+        { nombre: 'resultado', etiqueta: 'Resultado obtenido', unidad: 'g/mL', tipo: 'decimal' },
+      ],
     };
     componente.catalogo = [analisis];
     componente.analisis = [analisis];
     componente.crearOtraVariante(analisis);
-    componente.elegirTipo('valorConstante');
-    componente.valorConstante = 1.25;
+    componente.elegirTipo('resultadoDirecto');
     componente.formulario.controls.unidadResultado.setValue('g/mL');
-    api.crear.and.returnValue(of(constante));
+    api.crear.and.returnValue(of(directo));
 
-    componente.guardarValorConstante();
+    componente.guardarResultadoDirecto();
 
     expect(api.crear).toHaveBeenCalledWith(jasmine.objectContaining({
       analisisId: 'analisis-1',
-      tipoConfiguracion: 'valorConstante',
-      valorConstante: 1.25,
+      tipoConfiguracion: 'resultadoDirecto',
       variables: [],
       casosPrueba: [],
       varianteId: undefined,
     }));
-    expect(componente.aviso).toContain('guardado');
+    expect(componente.aviso).toContain('cada orden');
     expect(componente.editorAbierto).toBeFalse();
   });
 
@@ -200,9 +199,21 @@ describe('FormulasComponent', () => {
       analisisId: item.id,
     }));
 
+    componente.catalogo = [...componente.analisis, {
+      id: 'sin-formula', codigo: 'SIN-01', nombre: 'Pendiente', unidad: '%',
+      tieneFormula: false, activo: true,
+    }];
+
     expect(componente.analisisConFormulaFiltrados().length).toBe(20);
+    expect(componente.totalFormulasConfiguradas).toBe(25);
+    expect(componente.totalVariantesConfiguradas).toBe(25);
+    expect(componente.totalAnalisisCatalogoActivos).toBe(26);
+    expect(componente.totalCoincidenciasEdicion).toBe(25);
+    expect(componente.totalFormulasVisibles).toBe(20);
     componente.filtroEdicion = 'cenizas';
     expect(componente.analisisConFormulaFiltrados().map((item) => item.codigo)).toEqual(['COD-24']);
+    expect(componente.totalCoincidenciasEdicion).toBe(1);
+    expect(componente.totalFormulasVisibles).toBe(1);
   });
 
   it('inserta un campo calculado exactamente en la selección del editor', () => {
