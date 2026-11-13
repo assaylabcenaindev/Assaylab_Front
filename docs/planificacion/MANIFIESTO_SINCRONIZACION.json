@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "5c8b246f4954f286ff54f05c00d1fdbd4712a9d1"
+    "commit": "72a85f341624b13081d605baebac949ff4ce0313"
   },
-  "sincronizado_utc": "2026-11-13T15:03:27Z",
+  "sincronizado_utc": "2026-11-13T15:09:15Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261113-replicas-excel"
@@ -30,11 +30,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "53cc7dc2581fb7fc3c7a488e6b7520cbd5e9e2a427d1f870607a87d473e7e885"
+      "sha256": "0e9fa89d8e06b700fd425c08c6f407fb0886fcd8e8bf53c66a22e55e15359460"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "cf30b4fc792421fe1d9a33925899503f4074c3ed451b9b67f5e3dc8c51710e9e"
+      "sha256": "b31f2016e53bdc4c93e040b7b714892ea53fbc5f5ee078767b3cd280c0fd7f32"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "67789b728366d75d0dcf0f98731d3beb738e3edb076ffbfb91c892129ada08a3"
+      "sha256": "a2093179fabee79d5a4645eb44a0ef56f579970421667051b3e1e573935df38b"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
