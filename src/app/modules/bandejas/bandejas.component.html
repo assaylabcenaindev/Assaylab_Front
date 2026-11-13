@@ -201,7 +201,7 @@
             <ng-container *ngIf="esMio(analisis) && analisis.estado !== 'Completado'">
               <ng-container *ngIf="analisis.tipoCaptura === 'formula' && ((!analisis.formulaVersionId && variantesDe(analisis).length > 1) || necesitaActualizarFormula(analisis)); else accesoResultado">
                 <p class="occupied-message" *ngIf="necesitaActualizarFormula(analisis)">
-                  Este análisis conserva una versión anterior. Selecciona la fórmula vigente antes de registrar el resultado; las mediciones compatibles se conservan.
+                  Este análisis conserva una versión anterior. Selecciona la fórmula vigente; antes de reiniciar los campos del borrador se pedirá confirmación y las mediciones anteriores quedarán en auditoría.
                 </p>
                 <label>Variante de cálculo
                   <select [(ngModel)]="variantesSeleccionadas[analisis.id]">

@@ -96,8 +96,12 @@ export class ResultadosComponent implements OnInit {
       ...(formula?.calculosDerivados ?? []),
       ...(this.formulario?.campos ?? []).map((campo) => ({ nombre: campo.clave, etiqueta: campo.etiqueta })),
     ];
-    const etiquetas = new Map(nombres.map(({ nombre, etiqueta }) => [nombre, etiqueta]));
+    const etiquetas = new Map(nombres.map(({ nombre, etiqueta }) => [nombre, this.etiquetaVisible(etiqueta)]));
     return expresion.replace(/\b[A-Za-z][A-Za-z0-9_]*\b/g, (nombre) => etiquetas.get(nombre) ?? nombre);
+  }
+
+  etiquetaVisible(etiqueta: string): string {
+    return etiqueta.replace(/\s*\([A-Z]{1,3}\d+\)/g, '').trim();
   }
 
   ngOnInit(): void {

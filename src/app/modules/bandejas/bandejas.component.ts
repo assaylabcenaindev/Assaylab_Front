@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { forkJoin, interval, of } from 'rxjs';
+import { finalize, forkJoin, interval, of, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { OrdenTrabajoAnalisis, OrdenTrabajoBandeja, OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
 import { AuthService } from '../../core/services/auth.service';
@@ -281,7 +281,11 @@ export class BandejasComponent implements OnInit {
     if (this.tomandoAnalisis || this.liberandoAnalisis || analisis.analistaAsignadoId) return;
     this.tomandoAnalisis = analisis.id;
     this.error = '';
-    this.api.tomarAnalisis(orden.id, analisis.id).subscribe({
+    this.errorDetalle = '';
+    this.api.tomarAnalisis(orden.id, analisis.id).pipe(
+      timeout(45000),
+      finalize(() => { this.tomandoAnalisis = undefined; this.cdr.markForCheck(); }),
+    ).subscribe({
       next: (detalle) => {
         this.detalle = detalle;
         this.tomandoAnalisis = undefined;
@@ -296,7 +300,8 @@ export class BandejasComponent implements OnInit {
       },
       error: (respuesta) => {
         this.tomandoAnalisis = undefined;
-        this.error = respuesta.error?.title ?? 'No se pudo tomar el análisis. Puede que otro analista lo haya reservado.';
+        this.error = respuesta.error?.title ?? 'No se pudo confirmar la reserva. Actualiza la orden y vuelve a intentar; si quedó reservada para ti, podrás continuar.';
+        this.errorDetalle = this.error;
         this.actualizarSilenciosamente();
         this.cdr.markForCheck();
       },

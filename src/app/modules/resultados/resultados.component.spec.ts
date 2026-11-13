@@ -10,6 +10,10 @@ import { ResultadosComponent } from './resultados.component';
 class OrdenPruebaComponent {}
 
 describe('ResultadosComponent', () => {
+  it('oculta coordenadas históricas y conserva los símbolos químicos de las etiquetas', () => {
+    expect(fixture.componentInstance.etiquetaVisible('Meq blanco (G65)')).toBe('Meq blanco');
+    expect(fixture.componentInstance.etiquetaVisible('Peso atómico Sodio (Na)')).toBe('Peso atómico Sodio (Na)');
+  });
   let fixture: ComponentFixture<ResultadosComponent>;
   let api: jasmine.SpyObj<ResultadosService>;
   let roles: string[];

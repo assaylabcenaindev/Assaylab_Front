@@ -70,6 +70,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
               formatearDetalle(error) ||
               'Ocurrió un problema interno. Intenta más tarde.';
             break;
+          case 503:
+            summary = 'Conexión temporalmente interrumpida';
+            detail = formatearDetalle(error) || 'No se pudo conectar con la base de datos. Vuelve a intentar la acción.';
+            severity = 'warn';
+            break;
           default:
             summary = `Error ${error.status}`;
             detail = formatearDetalle(error) || error.message || detail;

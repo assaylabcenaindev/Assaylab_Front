@@ -43,10 +43,14 @@
       </h2>
       <div class="formula-display" *ngIf="esFormulaCalculada">
         <strong>Fórmula cargada · V{{ f.formula?.numeroVersion }}</strong>
+        <div *ngIf="f.formula?.constantes?.length">
+          <p>Valores fijos de esta fórmula:</p>
+          <ul><li *ngFor="let constante of f.formula?.constantes">{{ constante.etiqueta }}: <strong>{{ constante.valor }}</strong> {{ constante.unidad }}</li></ul>
+        </div>
         <p *ngIf="f.formula?.calculosDerivados?.length">El resultado se obtiene con estos pasos, en este orden:</p>
         <ol class="formula-steps" *ngIf="f.formula?.calculosDerivados?.length">
           <li *ngFor="let paso of f.formula?.calculosDerivados">
-            <strong>{{ paso.etiqueta }} <span *ngIf="paso.unidad">({{ paso.unidad }})</span> <span class="output-badge" *ngIf="paso.esResultado">Resultado calculado</span></strong>
+            <strong>{{ etiquetaVisible(paso.etiqueta) }} <span *ngIf="paso.unidad">({{ paso.unidad }})</span> <span class="output-badge" *ngIf="paso.esResultado">Resultado calculado</span></strong>
             <code>{{ mostrarExpresion(paso.expresion) }}</code>
             <span class="step-value" *ngIf="paso.valor !== null && paso.valor !== undefined">Valor calculado: {{ paso.valor }} {{ paso.unidad }}</span>
           </li>
