@@ -249,12 +249,20 @@ export class BandejasComponent implements OnInit {
     return orden.analisis.filter((item) => item.estado === 'Completado').length;
   }
 
-  seleccionarVariante(orden: OrdenTrabajoDetalle, analisisId: string): void {
+  async seleccionarVariante(orden: OrdenTrabajoDetalle, analisisId: string): Promise<void> {
     const formulaVersionId = this.variantesSeleccionadas[analisisId];
     if (!formulaVersionId || this.seleccionandoVariante) return;
+    const analisis = orden.analisis.find(a => a.id === analisisId);
+    const reiniciar = !!analisis && this.necesitaActualizarFormula(analisis);
+    if (reiniciar && !await this.confirmacion.confirmar({
+      titulo: 'Actualizar fórmula del borrador',
+      mensaje: 'Se abrirán los campos de la versión corregida. Tendrás que ingresar nuevamente las mediciones del borrador.',
+      detalle: 'Las mediciones anteriores quedan conservadas en auditoría. Los resultados completados conservan su versión original.',
+      textoConfirmar: 'Actualizar y revisar campos',
+    })) return;
     this.seleccionandoVariante = analisisId;
     this.error = '';
-    this.api.seleccionarVariante(orden.id, analisisId, formulaVersionId).subscribe({
+    this.api.seleccionarVariante(orden.id, analisisId, formulaVersionId, reiniciar).subscribe({
       next: (detalle) => {
         this.detalle = detalle;
         this.seleccionandoVariante = undefined;

@@ -64,6 +64,12 @@
         <p class="capture-explanation">Ingresa el valor final medido o validado por el analista. Este análisis no usa una fórmula automática.</p>
       </ng-template>
 
+      <div class="message" *ngIf="esFormulaCalculada && f.formula?.dependencias?.length">
+        <strong>Resultados de otros análisis de esta muestra</strong>
+        <p>Se obtienen automáticamente de los análisis completados; no se ingresan de nuevo.</p>
+        <ul><li *ngFor="let dependencia of f.formula?.dependencias">{{ dependencia.etiqueta }}: {{ dependencia.valor ?? 'Pendiente: completa este análisis primero' }} {{ dependencia.valor ? dependencia.unidad : '' }}</li></ul>
+        <p *ngIf="dependenciasPendientes.length">Antes de calcular, completa: {{ dependenciasPendientes.join(', ') }}. Fibra admite el caso de residuo nulo comprobado.</p>
+      </div>
       <div class="fields-grid">
         <label *ngFor="let campo of f.campos; trackBy: identificar">
           <span>{{ campo.etiqueta }} <b *ngIf="campo.requerido">*</b></span>

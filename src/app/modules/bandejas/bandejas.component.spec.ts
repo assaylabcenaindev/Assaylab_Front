@@ -227,7 +227,7 @@ describe('BandejasComponent', () => {
     expect(fixture.componentInstance.puedeCorregirResultado({ ...detalle, estado: 'EnviadaAInforme' }, analisis)).toBeFalse();
   });
 
-  it('exige elegir una variante cuando el análisis tiene varias fórmulas activas', () => {
+  it('elige variante y exige confirmar antes de reiniciar una versión retirada', async () => {
     const detalle: OrdenTrabajoDetalle = {
       ...orden,
       solicitudId: 's-1',
@@ -249,11 +249,19 @@ describe('BandejasComponent', () => {
     fixture.componentInstance.detalle = detalle;
     fixture.componentInstance.variantesSeleccionadas['a-1'] = 'f-2';
 
-    fixture.componentInstance.seleccionarVariante(detalle, 'a-1');
+    await fixture.componentInstance.seleccionarVariante(detalle, 'a-1');
 
-    expect(api.seleccionarVariante).toHaveBeenCalledWith('ot-1', 'a-1', 'f-2');
+    expect(api.seleccionarVariante).toHaveBeenCalledWith('ot-1', 'a-1', 'f-2', false);
     expect(fixture.componentInstance.detalle?.analisis[0].formulaVersionId).toBe('f-2');
     expect(navegar).toHaveBeenCalledWith(['/registro-resultados', 'ot-1', 'a-1']);
+    detalle.analisis[0].formulaVersionId = 'retirada';
+    confirmacion.confirmar.and.resolveTo(false);
+    api.seleccionarVariante.calls.reset();
+    await fixture.componentInstance.seleccionarVariante(detalle, 'a-1');
+    expect(api.seleccionarVariante).not.toHaveBeenCalled();
+    confirmacion.confirmar.and.resolveTo(true);
+    await fixture.componentInstance.seleccionarVariante(detalle, 'a-1');
+    expect(api.seleccionarVariante).toHaveBeenCalledWith('ot-1', 'a-1', 'f-2', true);
   });
 
   it('reserva y libera un análisis sin bloquear toda la orden', () => {

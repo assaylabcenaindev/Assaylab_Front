@@ -35,10 +35,10 @@ export class OrdenesTrabajoService {
     return this.http.post<void>(`/api/v1/ot/${encodeURIComponent(id)}/dejar`, {});
   }
 
-  seleccionarVariante(id: string, otAnalisisId: string, formulaVersionId: string): Observable<OrdenTrabajoDetalle> {
+  seleccionarVariante(id: string, otAnalisisId: string, formulaVersionId: string, reiniciarMediciones = false): Observable<OrdenTrabajoDetalle> {
     return this.http.post<OrdenTrabajoDetalle>(
       `/api/v1/ot/${encodeURIComponent(id)}/analisis/${encodeURIComponent(otAnalisisId)}/seleccionar-variante`,
-      { formulaVersionId },
+      { formulaVersionId, reiniciarMediciones },
     );
   }
 
