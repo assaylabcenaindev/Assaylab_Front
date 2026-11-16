@@ -40,8 +40,8 @@ describe('InformesService', () => {
     http.expectOne('/api/v1/informes/inf-1/documento').flush(new Blob([], { type: 'application/pdf' }));
   });
 
-  it('reemite un informe con el formato vigente y una clave idempotente', () => {
-    servicio.reemitirFormato('inf-1', 'reemitir-4474-1').subscribe((resultado) => {
+  it('asegura el formato vigente antes de abrir un informe final', () => {
+    servicio.asegurarFormatoFinal('inf-1', 'reemitir-4474-1').subscribe((resultado) => {
       expect(resultado.id).toBe('inf-2');
       expect(resultado.numeroVersion).toBe(2);
     });

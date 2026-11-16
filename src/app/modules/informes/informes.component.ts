@@ -630,26 +630,35 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   abrirInformeFinal(item: InformeFinalVista): void {
-    if (item.informe) this.descargar(item.informe);
-    else if (item.historico) this.descargarHistorico(item.historico);
-  }
-
-  async reemitirFormato(informe: InformeBandeja): Promise<void> {
-    if (!informe.informeId || informe.estado !== 'Emitido' || this.procesandoId
-      || !this.auth.tienePermiso('INFORME_AUTORIZAR')) return;
-    const continuar = await this.confirmacion.confirmar({
-      titulo: 'Actualizar formato del informe',
-      mensaje: `Se generará una nueva versión de ${informe.numeroOrden} con el formato institucional vigente.`,
-      detalle: 'El PDF actual quedará anulado, pero se conservará íntegro para auditoría. El portal y esta bandeja mostrarán la nueva versión.',
-      textoConfirmar: 'Generar nueva versión',
-    });
-    if (!continuar) return;
+    if (item.historico) {
+      this.descargarHistorico(item.historico);
+      return;
+    }
+    const informe = item.informe;
+    if (!informe?.informeId) return;
+    if (informe.estado !== 'Emitido' || !this.auth.tienePermiso('INFORME_AUTORIZAR')) {
+      this.descargar(informe);
+      return;
+    }
     this.iniciar(informe.informeId);
-    this.api.reemitirFormato(informe.informeId, crypto.randomUUID()).subscribe({
-      next: (resultado) => this.completar(
-        `La versión ${resultado.numeroVersion} de ${informe.numeroOrden} quedó emitida con el formato institucional vigente.`,
-      ),
-      error: (error) => this.fallar(error.error?.title ?? 'No se pudo actualizar el formato del informe final.'),
+    this.api.asegurarFormatoFinal(informe.informeId, crypto.randomUUID()).subscribe({
+      next: (resultado) => {
+        const actualizado: InformeBandeja = {
+          ...informe,
+          informeId: resultado.id,
+          numeroVersion: resultado.numeroVersion,
+          estado: resultado.estado,
+          documentoFinalId: resultado.documentoFinalId,
+        };
+        const fueActualizado = resultado.id !== informe.informeId;
+        this.procesandoId = undefined;
+        if (fueActualizado) {
+          this.aviso = `El PDF de ${informe.numeroOrden} se actualizó automáticamente al formato institucional vigente.`;
+          this.cargar();
+        }
+        this.descargar(actualizado);
+      },
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudo preparar el informe final para abrirlo.'),
     });
   }
 

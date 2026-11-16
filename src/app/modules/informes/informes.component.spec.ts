@@ -87,6 +87,46 @@ describe('InformesComponent', () => {
     expect(preparar.disabled).toBeFalse();
   });
 
+  it('actualiza el formato al abrir el PDF sin mostrar un botón manual', async () => {
+    const api = jasmine.createSpyObj<InformesService>('InformesService', [
+      'listarPendientes', 'listarFinales', 'asegurarFormatoFinal',
+    ]);
+    const informe = {
+      ordenTrabajoId: 'ot-1', informeId: 'inf-1', numeroOrden: '2026-00001',
+      clienteNombre: 'Cliente prueba', clienteEmail: 'cliente@example.com', cantidadAnalisis: 7,
+      numeroVersion: 1, estado: 'Emitido' as const, documentoFinalId: 'doc-1',
+    };
+    api.listarPendientes.and.returnValue(of({ items: [], pagina: 1, haySiguiente: false }));
+    api.listarFinales.and.returnValue(of({
+      items: [{ informe, historico: null }], pagina: 1, total: 1,
+    }));
+    api.asegurarFormatoFinal.and.returnValue(of({
+      id: 'inf-2', ordenTrabajoId: 'ot-1', numeroVersion: 2,
+      estado: 'Emitido', documentoFinalId: 'doc-2',
+    }));
+    const auth = { tienePermiso: (permiso: string) => permiso === 'INFORME_AUTORIZAR' };
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+      provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
+      { provide: AuthService, useValue: auth },
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(InformesComponent);
+    fixture.componentInstance.vista = 'finales';
+    const descargar = spyOn(fixture.componentInstance, 'descargar');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Actualizar formato PDF');
+    fixture.componentInstance.abrirInformeFinal({
+      id: informe.informeId, informe, origen: 'AssayLab', codigo: informe.numeroOrden,
+      clienteNombre: informe.clienteNombre, clienteEmail: informe.clienteEmail,
+      muestra: '7 análisis', fecha: '',
+    });
+
+    expect(api.asegurarFormatoFinal).toHaveBeenCalledOnceWith('inf-1', jasmine.any(String));
+    expect(descargar).toHaveBeenCalledWith(jasmine.objectContaining({
+      informeId: 'inf-2', documentoFinalId: 'doc-2', numeroVersion: 2,
+    }));
+  });
+
   it('emite sin imágenes desde la bandeja, aunque todavía no se haya preparado ni compartido un borrador', async () => {
     const api = jasmine.createSpyObj<InformesService>('InformesService', [
       'listarPendientes', 'obtenerFirmaActiva', 'obtenerSelloActivo', 'obtenerFirmaImagen', 'obtenerSelloImagen',

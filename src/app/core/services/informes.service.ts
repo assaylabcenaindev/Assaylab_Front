@@ -335,7 +335,7 @@ export class InformesService {
     );
   }
 
-  reemitirFormato(informeId: string, idempotencyKey: string): Observable<InformeRespuesta> {
+  asegurarFormatoFinal(informeId: string, idempotencyKey: string): Observable<InformeRespuesta> {
     return this.http.post<InformeRespuesta>(
       `/api/v1/informes/${encodeURIComponent(informeId)}/reemitir-formato`, {},
       { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
