@@ -28,7 +28,8 @@ export class MainLayoutComponent implements OnInit {
     { label: 'Órdenes de trabajo', icon: 'pi-briefcase', route: '/ordenes-analista', permiso: 'OT_BANDEJA', active: false },
     { label: 'Informes de resultados', icon: 'pi-file-pdf', route: '/informes', permiso: 'INFORME_REVISAR', active: false },
     { label: 'Auditoría', icon: 'pi-history', route: '/auditoria', permiso: 'AUDITORIA_CONSULTAR', active: false },
-    { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios', permiso: 'USUARIOS_GESTIONAR', active: false },
+    { label: 'Usuarios', icon: 'pi-users', route: '/administracion/usuarios',
+      permisos: ['USUARIOS_GESTIONAR', 'USUARIOS_OPERATIVOS_GESTIONAR'], active: false },
     { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
     { label: 'Fórmulas', icon: 'pi-calculator', route: '/administracion/formulas', permiso: 'FORMULAS_GESTIONAR', active: false },
   ];
@@ -63,8 +64,12 @@ export class MainLayoutComponent implements OnInit {
   }
 
   private construirMenu(currentUrl: string): SidebarMenuItem[] {
+    const unicaFuncion = this.currentUser?.roles.length === 1;
+    const rutaPrincipal = unicaFuncion && this.currentUser?.roles.includes('AUDITOR') ? '/auditoria'
+      : unicaFuncion && this.currentUser?.roles.includes('ANALISTA') ? '/ordenes-analista' : null;
     const visibles = this.menuItems.filter((item) =>
-      (!item.permiso || this.authService.tienePermiso(item.permiso))
+      (!rutaPrincipal || item.route === rutaPrincipal)
+      && (!item.permiso || this.authService.tienePermiso(item.permiso))
       && (!item.permisos || item.permisos.some((permiso) => this.authService.tienePermiso(permiso))));
     const rutaActiva = [...visibles]
       .filter((item) => item.route)

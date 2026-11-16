@@ -12,35 +12,50 @@ describe('CatalogoComponent', () => {
     fixture = TestBed.createComponent(CatalogoComponent); componente = fixture.componentInstance; http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
-  function cargar(): void {
-    componente.cargar();
-    http.expectOne('/api/v1/catalogo/analisis').flush([
-      { id: 'a1', codigo: 'A-1', nombre: 'pH', precioVigente: 10, activo: true },
-      { id: 'a2', codigo: 'B-2', nombre: 'Zinc', precioVigente: 35, activo: true }
-    ]);
-    http.expectOne('/api/v1/catalogo/listas-precio').flush([{ id: 'l1', nombre: 'Lista AssayLab', vigenteDesde: '2026-10-30', activa: true, cantidadPrecios: 2 }]);
+  const zinc = { id: 'a2', codigo: 'B-2', nombre: 'Zinc', precioVigente: 35, activo: true };
+
+  function responderPagina(items: typeof zinc[] = [], total = items.length): void {
+    http.expectOne(req => req.url === '/api/v1/catalogo/analisis/pagina').flush({ items, total, valorTotal: 35 });
+    http.expectOne('/api/v1/catalogo/listas-precio/activa').flush({ id: 'l1', nombre: 'Lista AssayLab', vigenteDesde: '2026-10-30', activa: true, cantidadPrecios: 1 });
   }
-  it('carga la lista vigente con sus precios', () => { cargar(); expect(componente.analisis.length).toBe(2); expect(componente.listaActiva?.nombre).toBe('Lista AssayLab'); });
-  it('filtra por código, nombre y rango de precio', () => { cargar(); componente.filtroNombre = 'zinc'; componente.precioMinimo = 30; componente.precioMaximo = 40; expect(componente.analisisFiltrados.map(x => x.id)).toEqual(['a2']); });
-  it('la búsqueda principal encuentra coincidencias tanto en código como en descripción', () => {
-    componente.analisis = [
-      { id: 's1', codigo: 'Sodio', nombre: 'Sodio', precioVigente: 25, activo: true },
-      { id: 's2', codigo: 'ClSo-Vol', nombre: 'Cloruro de Sodio/Sodio por Volumetría', precioVigente: 15, activo: true },
-      { id: 'x1', codigo: 'ZnCuant', nombre: 'Zinc cuantitativo', precioVigente: 35, activo: true },
-    ];
-    componente.filtroCodigo = 'sodio';
-    expect(componente.analisisFiltrados.map(x => x.id)).toEqual(['s1', 's2']);
+
+  it('muestra los análisis antes de que llegue el resumen de precios', () => {
+    componente.cargar();
+    const pagina = http.expectOne(req => req.url === '/api/v1/catalogo/analisis/pagina');
+    expect(pagina.request.params.get('pagina')).toBe('1');
+    pagina.flush({ items: [zinc], total: 1, valorTotal: 35 });
+    expect(componente.cargando).toBeFalse();
+    expect(componente.analisisPagina).toEqual([zinc]);
+    http.expectOne('/api/v1/catalogo/listas-precio/activa').flush(null);
   });
-  it('pagina el catálogo sin saturar la vista', () => { componente.analisis = Array.from({ length: 30 }, (_, i) => ({ id: `${i}`, codigo: `C-${i}`, nombre: `Análisis ${i}`, precioVigente: i + 1, activo: true })); expect(componente.analisisPagina.length).toBe(25); componente.irPagina(2); expect(componente.analisisPagina.length).toBe(5); });
+
+  it('filtra en el servidor y conserva la página anterior durante la consulta', () => {
+    componente.cargar();
+    responderPagina([zinc], 35);
+    componente.irPagina(2);
+    const pagina = http.expectOne(req => req.url === '/api/v1/catalogo/analisis/pagina');
+    expect(pagina.request.params.get('pagina')).toBe('2');
+    expect(componente.analisisPagina).toEqual([zinc]);
+    componente.filtroNombre = 'zinc';
+    componente.precioMinimo = 30;
+    componente.aplicarFiltros();
+    expect(pagina.cancelled).toBeTrue();
+    const filtro = http.expectOne(req => req.url === '/api/v1/catalogo/analisis/pagina');
+    expect(filtro.request.params.get('nombre')).toBe('zinc');
+    expect(filtro.request.params.get('minimo')).toBe('30');
+    filtro.flush({ items: [zinc], total: 1, valorTotal: 35 });
+    http.expectOne('/api/v1/catalogo/listas-precio/activa').flush(null);
+  });
+
   it('crea un análisis sólo con código, descripción y precio sin IVA', () => {
     componente.analisisForm.setValue({ codigo: 'ACIDEZ', descripcion: 'Acidez', valorUnitarioSinIva: 15 }); componente.guardarAnalisis();
     const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico'); expect(solicitud.request.method).toBe('POST'); expect(solicitud.request.body).toEqual({ codigo: 'ACIDEZ', descripcion: 'Acidez', valorUnitarioSinIva: 15 }); solicitud.flush({ id: 'a3' });
-    http.expectOne('/api/v1/catalogo/analisis').flush([]); http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
+    responderPagina();
   });
   it('edita en un panel y exige confirmación antes de versionar', () => {
     componente.abrirEdicion({ id: 'a1', codigo: 'A-1', nombre: 'pH', precioVigente: 10, activo: true }); componente.edicionForm.patchValue({ valorUnitarioSinIva: 12 }); componente.solicitarConfirmacionEdicion();
     expect(componente.panelEdicionAbierto).toBeTrue(); expect(componente.confirmarEdicion).toBeTrue(); componente.guardarEdicion();
-    const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico/a1'); expect(solicitud.request.method).toBe('PUT'); solicitud.flush({ id: 'a1' }); http.expectOne('/api/v1/catalogo/analisis').flush([]); http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
+    const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico/a1'); expect(solicitud.request.method).toBe('PUT'); solicitud.flush({ id: 'a1' }); responderPagina();
   });
   it('retira un análisis solo después de completar la confirmación doble', () => {
     const item = { id: 'a1', codigo: 'A-1', nombre: 'pH', precioVigente: 10, activo: true };
@@ -52,8 +67,7 @@ describe('CatalogoComponent', () => {
     const solicitud = http.expectOne('/api/v1/catalogo/analisis-basico/a1');
     expect(solicitud.request.method).toBe('DELETE');
     solicitud.flush(null);
-    http.expectOne('/api/v1/catalogo/analisis').flush([]);
-    http.expectOne('/api/v1/catalogo/listas-precio').flush([]);
+    responderPagina();
     expect(componente.aviso).toContain('históricos');
   });
 });

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -8,33 +8,20 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { concatMap, map } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { concatMap, finalize, map, Subscription, timeout } from 'rxjs';
 import {
   FormulaVersionRespuesta,
   FormulasService,
   CalculoDerivadoFormula,
   TipoConfiguracionFormula,
   VariableFormula,
+  AnalisisCatalogoFormula, PaginaFormula, ResumenVarianteFormula, ResumenVersionFormula,
 } from '../../../core/services/formulas.service';
 import { ConfirmacionDobleComponent } from '../../../shared/components/confirmacion-doble/confirmacion-doble.component';
 import { ConfirmacionService } from '../../../core/services/confirmacion.service';
 
-interface AnalisisFormula {
-  id: string;
-  codigo: string;
-  nombre: string;
-  unidad: string;
-  tieneFormula: boolean;
-  precioVigente?: number | null;
-  activo?: boolean;
-}
-
-interface VarianteFormulaVista {
-  id: string;
-  versiones: FormulaVersionRespuesta[];
-  actual: FormulaVersionRespuesta;
-}
+type AnalisisFormula = AnalisisCatalogoFormula;
 
 type PestanaFormula = 'crear' | 'editar';
 
@@ -45,9 +32,9 @@ type PestanaFormula = 'crear' | 'editar';
   templateUrl: './formulas.component.html',
   styleUrl: './formulas.component.css',
 })
-export class FormulasComponent implements OnInit {
+export class FormulasComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly api = inject(FormulasService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly confirmacion = inject(ConfirmacionService);
@@ -67,8 +54,20 @@ export class FormulasComponent implements OnInit {
 
   catalogo: AnalisisFormula[] = [];
   analisis: AnalisisFormula[] = [];
-  todasVersiones: FormulaVersionRespuesta[] = [];
-  versiones: FormulaVersionRespuesta[] = [];
+  versiones: ResumenVersionFormula[] = [];
+  variantesVisibles: ResumenVarianteFormula[] = [];
+  paginaCatalogo?: PaginaFormula<AnalisisFormula>;
+  paginaEdicion?: PaginaFormula<AnalisisFormula>;
+  paginaHistorial?: PaginaFormula<ResumenVersionFormula>;
+  paginaDependencias?: PaginaFormula<AnalisisFormula>;
+  dependenciaSeleccionada?: number;
+  filtroDependencia = '';
+  cargandoLista = false;
+  cargandoHistorial = false;
+  private seleccionado?: AnalisisFormula;
+  private peticionLista?: Subscription;
+  private peticionHistorial?: Subscription;
+  private peticionEditor?: Subscription;
   valoresPrueba: Record<string, string> = {};
   versionPrueba?: FormulaVersionRespuesta;
   resultadoPrueba = '';
@@ -76,10 +75,10 @@ export class FormulasComponent implements OnInit {
     [];
   valoresCasos: Record<number, Record<string, string>> = {};
   versionBase?: number;
-  cargando = true;
+  cargando = false;
   guardando = false;
   procesandoId?: string;
-  formulaRetiro?: FormulaVersionRespuesta;
+  formulaRetiro?: ResumenVersionFormula;
   error = '';
   aviso = '';
   pestana: PestanaFormula = 'crear';
@@ -131,33 +130,36 @@ export class FormulasComponent implements OnInit {
     return this.calculosDerivados.getRawValue().filter((calculo) => calculo.esResultado).length || 1;
   }
 
-  ngOnInit(): void {
-    this.http.get<AnalisisFormula[]>('/api/v1/catalogo/analisis').subscribe({
-      next: (analisis) => {
-        this.catalogo = analisis;
-        this.analisis = analisis.filter((item) => item.activo !== false && item.tieneFormula);
-        this.api.listar().subscribe({
-          next: (versiones) => {
-            this.todasVersiones = versiones;
-            this.cargando = false;
-            this.cdr.markForCheck();
-          },
-          error: () => {
-            this.cargando = false;
-            this.error = 'No se pudieron cargar las fórmulas existentes.';
-            this.cdr.markForCheck();
-          },
-        });
-      },
-      error: () => {
-        this.cargando = false;
-        this.error = 'No se pudieron cargar los análisis configurables.';
+  buscarLista(tipo: 'crear' | 'editar' | 'dependencia', pagina = 1): void {
+    this.peticionLista?.unsubscribe();
+    this.error = '';
+    this.cargandoLista = true;
+    const filtro = tipo === 'crear' ? this.filtroSelector : tipo === 'editar' ? this.filtroEdicion : this.filtroDependencia;
+    const precio = (valor: string | number | null) => valor === null || String(valor).trim() === ''
+      ? undefined : Number(String(valor).replace(',', '.'));
+    const minimo = tipo === 'crear' ? precio(this.precioMinimo) : undefined;
+    const maximo = tipo === 'crear' ? precio(this.precioMaximo) : undefined;
+    if ((minimo !== undefined && !Number.isFinite(minimo)) || (maximo !== undefined && !Number.isFinite(maximo))) {
+      this.cargandoLista = false;
+      this.error = 'Ingresa precios válidos.';
+      return;
+    }
+    this.peticionLista = this.api.buscarCatalogo(pagina, filtro, tipo === 'editar', minimo, maximo)
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.cargandoLista = false;
         this.cdr.markForCheck();
-      },
-    });
+      })).subscribe({
+        next: (respuesta) => {
+          if (tipo === 'editar') { this.paginaEdicion = respuesta; this.analisis = respuesta.items; }
+          else if (tipo === 'crear') { this.paginaCatalogo = respuesta; this.catalogo = respuesta.items; }
+          else this.paginaDependencias = respuesta;
+        },
+        error: () => { this.error = 'No pudimos cargar los análisis. Vuelve a buscar.'; },
+      });
   }
 
   cambiarPestana(pestana: PestanaFormula): void {
+    this.cancelarLecturasEditor();
     this.pestana = pestana;
     this.editorAbierto = false;
     this.selectorAbierto = false;
@@ -171,6 +173,7 @@ export class FormulasComponent implements OnInit {
     this.error = '';
     this.aviso = '';
     this.pasoEditor = 1;
+    if (pestana === 'editar') this.buscarLista('editar');
   }
 
   abrirSelector(): void {
@@ -180,26 +183,12 @@ export class FormulasComponent implements OnInit {
     this.filtroSelector = '';
     this.precioMinimo = null;
     this.precioMaximo = null;
+    this.buscarLista('crear');
   }
 
   cerrarSelector(): void {
+    this.peticionLista?.unsubscribe();
     this.selectorAbierto = false;
-  }
-
-  analisisFiltrados(): AnalisisFormula[] {
-    const termino = this.filtroSelector.trim().toLocaleLowerCase();
-    const origen =
-      this.pestana === 'crear'
-        ? this.catalogo.filter((item) => item.activo !== false)
-        : this.analisis;
-    return origen.filter((item) => {
-      const precio = item.precioVigente ?? 0;
-      return (
-        (!termino || `${item.codigo} ${item.nombre}`.toLocaleLowerCase().includes(termino)) &&
-        (this.precioMinimo === null || precio >= this.precioMinimo) &&
-        (this.precioMaximo === null || precio <= this.precioMaximo)
-      );
-    }).slice(0, 20);
   }
 
   seleccionarDesdePanel(item: AnalisisFormula): void {
@@ -217,7 +206,9 @@ export class FormulasComponent implements OnInit {
   elegirTipo(tipo: TipoConfiguracionFormula): void {
     const item = this.analisisPendiente;
     if (!item) return;
+    this.seleccionado = item;
     this.tipoCreacion = tipo;
+    this.errorVersionBase = '';
     this.formulario.controls.analisisId.setValue(item.id);
     this.tipoSelectorAbierto = false;
     this.editorAbierto = true;
@@ -242,113 +233,65 @@ export class FormulasComponent implements OnInit {
   }
 
   analisisSeleccionado(): AnalisisFormula | undefined {
-    return this.catalogo.find((item) => item.id === this.formulario.controls.analisisId.value);
-  }
-
-  versionesDe(analisisId: string): FormulaVersionRespuesta[] {
-    return this.todasVersiones
-      .filter((version) => version.analisisId === analisisId)
-      .sort((a, b) => b.numeroVersion - a.numeroVersion);
-  }
-
-  variantesDe(analisisId: string): VarianteFormulaVista[] {
-    const agrupadas = new Map<string, FormulaVersionRespuesta[]>();
-    for (const version of this.versionesDe(analisisId)) {
-      const varianteId = version.varianteId || version.id;
-      agrupadas.set(varianteId, [...(agrupadas.get(varianteId) ?? []), version]);
-    }
-    return [...agrupadas.entries()]
-      .map(([id, versiones]) => ({
-        id,
-        versiones: [...versiones].sort((a, b) => b.numeroVersion - a.numeroVersion),
-        actual: [...versiones].sort((a, b) => b.numeroVersion - a.numeroVersion)[0],
-      }))
-      .filter((variante) => variante.versiones.some((version) => version.estado !== 'retirada'))
-      .sort((a, b) =>
-        Math.min(...a.versiones.map((version) => version.numeroVersion))
-        - Math.min(...b.versiones.map((version) => version.numeroVersion)));
-  }
-
-  resumenVariante(variante: VarianteFormulaVista): string {
-    const activa = this.varianteActiva(variante) ?? variante.actual;
-    if (activa.tipoConfiguracion === 'resultadoDirecto') {
-      return `El analista registra el resultado en ${activa.unidadResultado}`;
-    }
-    if (activa.tipoConfiguracion === 'valorConstante') {
-      return `Constante histórica: ${activa.valorConstante ?? activa.expresion} ${activa.unidadResultado}`.trim();
-    }
-    return this.expresionLegible(activa.expresion);
-  }
-
-  varianteActiva(variante: VarianteFormulaVista): FormulaVersionRespuesta | undefined {
-    return variante.versiones.find((version) => version.estado === 'activa');
-  }
-
-  versionActivaDe(analisisId: string): FormulaVersionRespuesta | undefined {
-    return this.versionesDe(analisisId).find((version) => version.estado === 'activa');
-  }
-
-  analisisConFormula(): AnalisisFormula[] {
-    return this.analisis.filter((item) => this.variantesDe(item.id).length > 0);
-  }
-
-  get totalAnalisisCatalogoActivos(): number {
-    return this.catalogo.filter((item) => item.activo !== false).length;
-  }
-
-  get totalFormulasConfiguradas(): number {
-    return this.analisisConFormula().length;
-  }
-
-  get totalVariantesConfiguradas(): number {
-    return this.analisisConFormula().reduce(
-      (total, item) => total + this.variantesDe(item.id).length,
-      0,
-    );
-  }
-
-  get totalCoincidenciasEdicion(): number {
-    return this.analisisConFormulaCoincidentes().length;
-  }
-
-  get totalFormulasVisibles(): number {
-    return Math.min(20, this.totalCoincidenciasEdicion);
-  }
-
-  analisisConFormulaFiltrados(): AnalisisFormula[] {
-    return this.analisisConFormulaCoincidentes().slice(0, 20);
-  }
-
-  private analisisConFormulaCoincidentes(): AnalisisFormula[] {
-    const termino = this.filtroEdicion.trim().toLocaleLowerCase();
-    return this.analisisConFormula()
-      .filter((item) =>
-        !termino || `${item.codigo} ${item.nombre}`.toLocaleLowerCase().includes(termino),
-      );
+    return this.seleccionado?.id === this.formulario.controls.analisisId.value ? this.seleccionado : undefined;
   }
 
   abrirEdicion(item: AnalisisFormula): void {
-    const variantes = this.variantesDe(item.id);
-    if (variantes.length > 1) {
-      this.analisisParaVariante = item;
-      this.selectorVarianteAbierto = true;
-      return;
-    }
-    if (variantes.length === 1) this.abrirVariante(item, variantes[0].id);
+    this.peticionEditor?.unsubscribe();
+    this.analisisParaVariante = item;
+    this.variantesVisibles = [];
+    this.selectorVarianteAbierto = true;
+    this.error = '';
+    this.peticionEditor = this.api.variantes(item.id).pipe(timeout(15000),
+      takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (variantes) => {
+        this.variantesVisibles = variantes;
+        if (variantes.length === 1) queueMicrotask(() => {
+          if (this.analisisParaVariante?.id === item.id && this.selectorVarianteAbierto) this.abrirVariante(item, variantes[0].id);
+        });
+        this.cdr.markForCheck();
+      },
+      error: () => { this.error = 'No pudimos cargar las variantes.'; this.cdr.markForCheck(); },
+    });
+  }
+
+  cerrarVariantes(): void {
+    this.peticionEditor?.unsubscribe();
+    this.selectorVarianteAbierto = false;
+    this.analisisParaVariante = undefined;
   }
 
   abrirVariante(item: AnalisisFormula, varianteId: string): void {
-    const historial = this.versionesDe(item.id)
-      .filter((version) => (version.varianteId || version.id) === varianteId);
-    const version = historial[0];
-    if (!version) return;
-    this.selectorVarianteAbierto = false;
-    this.analisisParaVariante = undefined;
+    this.cerrarVariantes();
+    this.seleccionado = item;
     this.varianteSeleccionadaId = varianteId;
     this.formulario.controls.analisisId.setValue(item.id);
-    this.versiones = historial;
+    this.versiones = [];
+    this.paginaHistorial = undefined;
     this.editorAbierto = true;
     this.limpiarPruebaVersion();
+    this.cargarVersiones(item.id);
+    const version = this.variantesVisibles.find(variante => variante.id === varianteId);
+    if (version) this.cargarBase(version.actual.id);
+  }
+
+  errorVersionBase = '';
+
+  cargarBase(id: string): void {
+    this.peticionEditor?.unsubscribe();
+    this.errorVersionBase = '';
+    this.cargando = true;
+    this.peticionEditor = this.api.obtenerVersion(id).pipe(timeout(15000),
+      takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.cargando = false;
+        this.cdr.markForCheck();
+      })).subscribe({
+      next: (version) => this.aplicarVersionBase(version),
+      error: () => { this.errorVersionBase = 'No pudimos cargar la definición. Selecciona una versión del historial.'; },
+    });
+  }
+
+  private aplicarVersionBase(version: FormulaVersionRespuesta): void {
     if (version.tipoConfiguracion === 'resultadoDirecto') {
       this.tipoCreacion = 'resultadoDirecto';
       this.versionBase = version.numeroVersion;
@@ -373,6 +316,8 @@ export class FormulasComponent implements OnInit {
   }
 
   cerrarEditor(): void {
+    this.cancelarLecturasEditor();
+    if (this.pestana === 'editar') this.buscarLista('editar');
     this.editorAbierto = false;
     this.selectorAbierto = false;
     this.tipoSelectorAbierto = false;
@@ -387,6 +332,28 @@ export class FormulasComponent implements OnInit {
     this.pasoEditor = 1;
   }
 
+  private cancelarLecturasEditor(): void {
+    this.peticionLista?.unsubscribe();
+    this.peticionHistorial?.unsubscribe();
+    this.peticionEditor?.unsubscribe();
+    this.dependenciaSeleccionada = undefined;
+  }
+
+  abrirDependencia(indice: number): void {
+    this.dependenciaSeleccionada = indice;
+    this.filtroDependencia = '';
+    this.paginaDependencias = undefined;
+    this.buscarLista('dependencia');
+  }
+
+  elegirDependencia(item: AnalisisFormula): void {
+    if (this.dependenciaSeleccionada === undefined) return;
+    const fila = this.dependencias.at(this.dependenciaSeleccionada);
+    fila.patchValue({ analisisId: item.id, etiqueta: item.nombre, unidad: item.unidad });
+    this.dependenciaSeleccionada = undefined;
+    this.invalidarSimulacion();
+  }
+
   private limpiarPruebaVersion(): void {
     this.versionPrueba = undefined;
     this.valoresPrueba = {};
@@ -395,7 +362,7 @@ export class FormulasComponent implements OnInit {
 
   seleccionarAnalisis(): void {
     const id = this.formulario.controls.analisisId.value;
-    const seleccionado = this.catalogo.find((item) => item.id === id);
+    const seleccionado = this.analisisSeleccionado();
     this.versionBase = undefined;
     this.formulario.patchValue({
       expresion: '',
@@ -448,10 +415,6 @@ export class FormulasComponent implements OnInit {
     }).subscribe({
       next: (version) => {
         this.guardando = false;
-        this.todasVersiones = [version, ...this.todasVersiones];
-        const item = this.catalogo.find((x) => x.id === analisisId);
-        if (item) item.tieneFormula = true;
-        if (item && !this.analisis.some((x) => x.id === item.id)) this.analisis = [...this.analisis, item];
         this.aviso = `Resultado directo V${version.numeroVersion} guardado. En cada orden el analista ingresará su propio valor.`;
         this.editorAbierto = false;
         this.cargarVersiones(analisisId);
@@ -842,7 +805,7 @@ export class FormulasComponent implements OnInit {
   }
 
   esHumedadSeleccionada(): boolean {
-    const seleccion = this.catalogo.find((item) => item.id === this.formulario.controls.analisisId.value);
+    const seleccion = this.analisisSeleccionado();
     return !!seleccion && (seleccion.codigo.toLocaleLowerCase() === 'hum' || seleccion.nombre.toLocaleLowerCase().includes('humedad'));
   }
 
@@ -1011,10 +974,6 @@ export class FormulasComponent implements OnInit {
           this.guardando = false;
           this.aviso = `Versión V${version.numeroVersion} simulada, aprobada y publicada correctamente.`;
           this.simulacionExitosa = false;
-          this.todasVersiones = [version, ...this.todasVersiones];
-          const item = this.catalogo.find((x) => x.id === valor.analisisId);
-          if (item) item.tieneFormula = true;
-          if (item && !this.analisis.some((x) => x.id === item.id)) this.analisis = [...this.analisis, item];
           this.cargarVersiones(valor.analisisId);
         },
         error: (respuesta) => {
@@ -1158,7 +1117,7 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  async activar(version: FormulaVersionRespuesta): Promise<void> {
+  async activar(version: ResumenVersionFormula): Promise<void> {
     if (version.estado !== 'aprobada' || this.procesandoId) return;
     const publicar = await this.confirmacion.confirmar({
       titulo: 'Publicar fórmula',
@@ -1188,7 +1147,7 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  validar(version: FormulaVersionRespuesta): void {
+  validar(version: ResumenVersionFormula): void {
     if (version.estado !== 'borrador' || this.procesandoId) return;
     this.procesandoId = version.id;
     this.error = '';
@@ -1212,7 +1171,7 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  async aprobar(version: FormulaVersionRespuesta): Promise<void> {
+  async aprobar(version: ResumenVersionFormula): Promise<void> {
     if (version.estado !== 'validada' || this.procesandoId) return;
     const aprobar = await this.confirmacion.confirmar({
       titulo: 'Aprobar fórmula',
@@ -1236,7 +1195,7 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  solicitarRetiro(version: FormulaVersionRespuesta): void {
+  solicitarRetiro(version: ResumenVersionFormula): void {
     if (version.estado !== 'activa' || this.procesandoId) return;
     this.formulaRetiro = version;
     this.error = '';
@@ -1265,28 +1224,18 @@ export class FormulasComponent implements OnInit {
     });
   }
 
-  private cargarVersiones(analisisId: string): void {
-    if (!analisisId) {
-      this.versiones = [];
-      return;
-    }
-    this.api.listar(analisisId).subscribe({
-      next: (versiones) => {
-        const ordenadas = [...versiones].sort((a, b) => b.numeroVersion - a.numeroVersion);
-        this.todasVersiones = [
-          ...this.todasVersiones.filter((version) => version.analisisId !== analisisId),
-          ...ordenadas,
-        ];
-        this.versiones = this.varianteSeleccionadaId
-          ? ordenadas.filter((version) => (version.varianteId || version.id) === this.varianteSeleccionadaId)
-          : ordenadas;
+  cargarVersiones(analisisId: string, pagina = 1): void {
+    this.peticionHistorial?.unsubscribe();
+    if (!analisisId) { this.versiones = []; return; }
+    this.cargandoHistorial = true;
+    this.peticionHistorial = this.api.historial(analisisId, pagina, this.varianteSeleccionadaId)
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.cargandoHistorial = false;
         this.cdr.markForCheck();
-      },
-      error: () => {
-        this.error = 'No se pudieron cargar las versiones.';
-        this.cdr.markForCheck();
-      },
-    });
+      })).subscribe({
+        next: (respuesta) => { this.paginaHistorial = respuesta; this.versiones = respuesta.items; },
+        error: () => { this.error = 'No se pudieron cargar las versiones.'; },
+      });
   }
 
   private crearVariable(variable?: VariableFormula) {

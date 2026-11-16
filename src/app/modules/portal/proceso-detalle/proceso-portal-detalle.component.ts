@@ -1,15 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, interval, Subscription, timeout } from 'rxjs';
 import { DecisionCotizacionPortal, DecisionSolicitudPortal, PortalCotizacionDetalle, PortalProcesoDetalle } from '../../../core/models/portal.model';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SeguimientoProcesoComponent } from '../../../shared/components/seguimiento-proceso/seguimiento-proceso.component';
 import { PortalService } from '../../../core/services/portal.service';
 import { ConfirmacionService } from '../../../core/services/confirmacion.service';
 
 @Component({
   selector: 'app-proceso-portal-detalle', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, SeguimientoProcesoComponent],
   templateUrl: './proceso-portal-detalle.component.html', styleUrl: './proceso-portal-detalle.component.css',
 })
 export class ProcesoPortalDetalleComponent implements OnInit {
@@ -19,15 +21,27 @@ export class ProcesoPortalDetalleComponent implements OnInit {
   proceso?: PortalProcesoDetalle; cotizacion?: PortalCotizacionDetalle;
   comentario = ''; cargando = true; respondiendo = false; descargando = false; error = ''; aviso = '';
   comentarioSolicitud = ''; respondiendoSolicitud = false;
+  private readonly destroyRef = inject(DestroyRef);
+  private peticion?: Subscription;
+  private actualizando = false;
+  comentarioInforme = ''; respondiendoInforme = false;
   private claveIdempotencia?: string; private decisionPendiente?: DecisionCotizacionPortal;
   private claveSolicitud?: string; private decisionSolicitudPendiente?: DecisionSolicitudPortal;
 
-  ngOnInit(): void { this.cargar(); }
-  cargar(): void {
-    this.cargando = true; this.error = '';
-    this.portal.obtenerProceso(this.numeroOrden).pipe(finalize(() => { this.cargando = false; this.cdr.markForCheck(); }))
+  ngOnInit(): void {
+    this.cargar();
+    interval(20000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (!this.actualizando && !this.respondiendo && !this.respondiendoSolicitud && !this.respondiendoInforme
+        && !this.descargando && !this.comentario.trim() && !this.comentarioSolicitud.trim() && !this.comentarioInforme.trim()) this.cargar(true);
+    });
+  }
+  cargar(silencioso = false): void {
+    this.peticion?.unsubscribe();
+    this.cargando = !silencioso && !this.proceso; this.actualizando = true; this.error = '';
+    const seleccionada = this.cotizacion?.id;
+    this.peticion = this.portal.obtenerProceso(this.numeroOrden).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => { this.cargando = false; this.actualizando = false; this.cdr.markForCheck(); }))
       .subscribe({
-        next: (proceso) => { this.proceso = proceso; this.cotizacion = proceso.cotizaciones[0]; this.cdr.markForCheck(); },
+        next: (proceso) => { this.proceso = proceso; this.cotizacion = proceso.cotizaciones.find(x => x.id === seleccionada) ?? proceso.cotizaciones[0]; this.cdr.markForCheck(); },
         error: (error) => { this.error = error.status === 404 ? 'No encontramos este proceso en tu cuenta.' : 'No pudimos cargar el proceso.'; this.cdr.markForCheck(); },
       });
   }
@@ -68,7 +82,7 @@ export class ProcesoPortalDetalleComponent implements OnInit {
             : decision === 'CORREGIR'
               ? 'Tus observaciones fueron enviadas al laboratorio.'
               : 'La solicitud fue rechazada y el proceso quedó dado de baja.';
-          this.claveSolicitud = undefined; this.decisionSolicitudPendiente = undefined; this.cdr.markForCheck();
+          this.claveSolicitud = undefined; this.decisionSolicitudPendiente = undefined; this.comentarioSolicitud = ''; this.refrescarSeguimiento(); this.cdr.markForCheck();
         },
         error: (error) => {
           if (error.status === 409) { this.aviso = 'La solicitud cambió. Actualizamos la información.'; this.cargar(); }
@@ -109,7 +123,7 @@ export class ProcesoPortalDetalleComponent implements OnInit {
         next: (respuesta) => {
           cotizacion.decision = respuesta.decision; cotizacion.comentarioRespuesta = respuesta.comentario;
           cotizacion.respondidaEn = respuesta.respondidaEn; cotizacion.puedeResponder = false;
-          this.aviso = 'Tu respuesta fue registrada.'; this.reiniciarOperacion(); this.cdr.markForCheck();
+          this.aviso = 'Tu respuesta fue registrada.'; this.comentario = ''; this.reiniciarOperacion(); this.refrescarSeguimiento(); this.cdr.markForCheck();
         },
         error: (error) => {
           if (error.status === 409) { this.aviso = 'El proceso cambió. Actualizamos la información antes de que vuelvas a responder.'; this.cargar(); }
@@ -129,6 +143,41 @@ export class ProcesoPortalDetalleComponent implements OnInit {
         enlace.href = url; enlace.download = `cotizacion-${this.numeroOrden}-V${cotizacion.numeroVersion}.pdf`;
         enlace.click(); URL.revokeObjectURL(url); this.aviso = 'Cotización descargada.'; this.cdr.markForCheck();
       }, error: (error) => { this.error = error.status === 409 ? 'El documento no superó la verificación de integridad.' : 'No pudimos descargar la cotización.'; this.cdr.markForCheck(); } });
+  }
+  private refrescarSeguimiento(): void {
+    this.portal.obtenerProceso(this.numeroOrden).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (actual) => {
+        if (this.proceso) {
+          this.proceso.estado = actual.estado; this.proceso.seguimiento = actual.seguimiento;
+          this.proceso.lineaTiempo = actual.lineaTiempo; this.proceso.actualizadoEn = actual.actualizadoEn;
+        }
+        this.cdr.markForCheck();
+      }, error: () => { /* La respuesta ya se registró; el refresco periódico recuperará el seguimiento. */ },
+    });
+  }
+  descargarInforme(vistaPrevia = false): void {
+    const informe = this.proceso?.seguimiento?.informe;
+    if (!informe || this.descargando) return;
+    this.descargando = true; this.error = '';
+    const peticion = vistaPrevia ? this.portal.descargarVistaPreviaInforme(informe.id) : this.portal.descargarInforme(informe.id);
+    peticion.pipe(timeout(30000), takeUntilDestroyed(this.destroyRef), finalize(() => { this.descargando = false; this.cdr.markForCheck(); })).subscribe({
+      next: (archivo) => {
+        const url = URL.createObjectURL(archivo); const enlace = document.createElement('a'); enlace.href = url;
+        enlace.download = `${vistaPrevia ? 'vista-previa' : 'informe-final'}-${this.numeroOrden}-v${informe.numeroVersion}.pdf`; enlace.click(); URL.revokeObjectURL(url);
+      }, error: () => { this.error = 'No pudimos descargar el documento. Actualiza el proceso y vuelve a intentarlo.'; this.cdr.markForCheck(); },
+    });
+  }
+  async corregirInforme(): Promise<void> {
+    const informe = this.proceso?.seguimiento?.informe;
+    const motivo = this.comentarioInforme.trim();
+    if (!informe?.vistaPreviaDisponible || this.respondiendoInforme) return;
+    if (!motivo) { this.error = 'Describe qué información del informe debe revisar el laboratorio.'; return; }
+    if (!await this.confirmacion.confirmar({ titulo: 'Enviar observaciones del informe', mensaje: '¿Deseas solicitar estos cambios al laboratorio?', detalle: motivo, textoConfirmar: 'Enviar observaciones' })) return;
+    this.respondiendoInforme = true; this.error = '';
+    this.portal.solicitarCorreccionInforme(informe.id, motivo).pipe(timeout(30000), takeUntilDestroyed(this.destroyRef), finalize(() => { this.respondiendoInforme = false; this.cdr.markForCheck(); })).subscribe({
+      next: () => { this.comentarioInforme = ''; this.aviso = 'Tus observaciones se enviaron al laboratorio. Podrás consultar aquí el avance de la corrección.'; this.cargar(true); },
+      error: (error) => { this.error = error.status === 409 ? 'La versión del informe cambió. Actualiza el proceso antes de volver a responder.' : 'No pudimos enviar tus observaciones. Puedes volver a intentarlo.'; this.cdr.markForCheck(); },
+    });
   }
   estado(valor: string): string { return valor.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ').toLowerCase().replace(/^./, (x) => x.toUpperCase()); }
   private reiniciarOperacion(): void { this.claveIdempotencia = undefined; this.decisionPendiente = undefined; }

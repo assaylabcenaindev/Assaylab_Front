@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 import {
   DecisionCotizacionPortal, DecisionSolicitudPortal, PortalInformeHistorico, PortalInformeResumen, PortalProcesoDetalle, PortalProcesoResumen,
-  RespuestaCotizacionPortal, RespuestaSolicitudPortal,
+  RespuestaCotizacionPortal, RespuestaSolicitudPortal, VerificacionInformePublica,
 } from '../models/portal.model';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +17,21 @@ export class PortalService {
   }
   listarProcesos(): Observable<PortalProcesoResumen[]> {
     return this.http.get<PortalProcesoResumen[]>('/api/v1/portal/procesos', { context: this.contextoListado });
+  }
+
+  paginaProcesos(pagina: number, filtro: string, estado: string) {
+    return this.http.get<{ items: PortalProcesoResumen[]; total: number; pagina: number }>('/api/v1/portal/procesos', {
+      context: this.contextoListado,
+      params: { pagina, filtro, estado },
+    });
+  }
+
+  paginaInformes(pagina: number) {
+    return this.http.get<{ items: PortalInformeResumen[]; pagina: number; haySiguiente: boolean }>('/api/v1/portal/informes', { context: this.contextoListado, params: { pagina } });
+  }
+
+  paginaHistoricos(pagina: number) {
+    return this.http.get<{ items: PortalInformeHistorico[]; pagina: number; haySiguiente: boolean }>('/api/v1/portal/informes-historicos', { context: this.contextoListado, params: { pagina } });
   }
   obtenerProceso(numeroOrden: string): Observable<PortalProcesoDetalle> {
     return this.http.get<PortalProcesoDetalle>(`/api/v1/portal/procesos/${encodeURIComponent(numeroOrden)}`);
@@ -35,6 +50,15 @@ export class PortalService {
   }
   descargarInforme(id: string): Observable<Blob> {
     return this.http.get(`/api/v1/portal/informes/${id}/documento`, { responseType: 'blob' });
+  }
+  descargarVistaPreviaInforme(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/portal/informes/${encodeURIComponent(id)}/vista-previa`, { responseType: 'blob' });
+  }
+  solicitarCorreccionInforme(id: string, motivo: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/portal/informes/${encodeURIComponent(id)}/correccion`, { motivo });
+  }
+  verificarInforme(token: string): Observable<VerificacionInformePublica> {
+    return this.http.get<VerificacionInformePublica>(`/api/v1/public/informes/verificar/${encodeURIComponent(token)}`, { context: this.contextoListado });
   }
   responderCotizacion(
     id: string, decision: DecisionCotizacionPortal, comentario: string | undefined,

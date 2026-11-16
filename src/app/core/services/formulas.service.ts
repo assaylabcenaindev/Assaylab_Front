@@ -66,6 +66,33 @@ export interface FormulaVersionRespuesta {
   casosPrueba: CasoPruebaFormula[];
 }
 
+export type ResumenVersionFormula = Pick<FormulaVersionRespuesta,
+  'id' | 'analisisId' | 'varianteId' | 'numeroVersion' | 'expresion' | 'unidadResultado' | 'estado' | 'tipoConfiguracion' | 'valorConstante'>;
+
+export interface AnalisisCatalogoFormula {
+  id: string;
+  codigo: string;
+  nombre: string;
+  unidad: string;
+  tieneFormula: boolean;
+  precioVigente?: number | null;
+  activo?: boolean;
+  variantes?: number;
+  versiones?: number;
+  activa?: boolean;
+  estado?: EstadoFormula | null;
+}
+
+export interface ResumenVarianteFormula {
+  id: string;
+  cantidad: number;
+  activa: boolean;
+  actual: Pick<ResumenVersionFormula, 'id' | 'numeroVersion' | 'estado' | 'expresion' | 'unidadResultado'>
+    & { esDirecta: boolean; sinEntradas: boolean };
+}
+
+export interface PaginaFormula<T> { items: T[]; pagina: number; haySiguiente: boolean; }
+
 export interface CrearFormulaVersionRequest {
   analisisId: string;
   expresion: string;
@@ -116,6 +143,27 @@ export interface ResultadoValidacionFormula {
 @Injectable({ providedIn: 'root' })
 export class FormulasService {
   private readonly http = inject(HttpClient);
+
+  buscarCatalogo(pagina: number, filtro: string, configuradas: boolean, minimo?: number, maximo?: number) {
+    const params: Record<string, string | number | boolean> = { pagina, filtro, configuradas };
+    if (minimo !== undefined) params['minimo'] = minimo;
+    if (maximo !== undefined) params['maximo'] = maximo;
+    return this.http.get<PaginaFormula<AnalisisCatalogoFormula>>('/api/v1/formulas/catalogo', { params });
+  }
+
+  variantes(analisisId: string) {
+    return this.http.get<ResumenVarianteFormula[]>(`/api/v1/formulas/analisis/${encodeURIComponent(analisisId)}/variantes`);
+  }
+
+  historial(analisisId: string, pagina: number, varianteId?: string) {
+    const params: Record<string, string | number> = { pagina };
+    if (varianteId) params['varianteId'] = varianteId;
+    return this.http.get<PaginaFormula<ResumenVersionFormula>>(`/api/v1/formulas/analisis/${encodeURIComponent(analisisId)}/historial`, { params });
+  }
+
+  obtenerVersion(id: string) {
+    return this.http.get<FormulaVersionRespuesta>(`/api/v1/formulas/${encodeURIComponent(id)}`);
+  }
 
   listar(analisisId?: string): Observable<FormulaVersionRespuesta[]> {
     const params = analisisId ? new HttpParams().set('analisisId', analisisId) : undefined;

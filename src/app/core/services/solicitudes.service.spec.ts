@@ -13,6 +13,18 @@ describe('SolicitudesService', () => {
   it('consulta veinte análisis por página y busca por código o nombre', () => { service.analisisDisponiblesPaginados(2, 20, 'Cenizas').subscribe((pagina) => expect(pagina.total).toBe(21)); const request = http.expectOne('/api/v1/catalogo/analisis-disponibles/pagina?pagina=2&tamano=20&buscar=Cenizas'); expect(request.request.method).toBe('GET'); request.flush({ items: [{}], pagina: 2, tamano: 20, total: 21 }); });
   it('lista solicitudes desde la persistencia paginada', () => { service.listar().subscribe((pagina) => expect(pagina.total).toBe(1)); const request = http.expectOne('/api/v1/solicitudes?pagina=1&tamano=20'); expect(request.request.method).toBe('GET'); request.flush({ items: [{}], pagina: 1, tamano: 20, total: 1 }); });
   it('filtra solicitudes por etapa y texto', () => { service.listar(2, 20, 'Cliente', 'borradores').subscribe(); const request = http.expectOne('/api/v1/solicitudes?pagina=2&tamano=20&filtro=Cliente&grupoEstado=borradores'); expect(request.request.method).toBe('GET'); request.flush({ items: [], pagina: 2, tamano: 20, total: 0 }); });
+  it('envía los filtros de pendientes al servidor sin descargar todas las solicitudes', () => {
+    service.listar(2, 20, '', 'pendientesCotizacion', { cliente: '  Cliente & socios  ', identificacion: '0991234567001', numeroOrden: '2026-00001' }).subscribe();
+    const request = http.expectOne((r) => r.url.startsWith('/api/v1/solicitudes?'));
+    const url = new URL(request.request.url, 'http://localhost');
+    expect(url.searchParams.get('pagina')).toBe('2');
+    expect(url.searchParams.get('tamano')).toBe('20');
+    expect(url.searchParams.get('grupoEstado')).toBe('pendientesCotizacion');
+    expect(url.searchParams.get('cliente')).toBe('Cliente & socios');
+    expect(url.searchParams.get('identificacion')).toBe('0991234567001');
+    expect(url.searchParams.get('numeroOrden')).toBe('2026-00001');
+    request.flush({ items: [], pagina: 2, tamano: 20, total: 0 });
+  });
   it('envía If-Match al editar una solicitud', () => { service.actualizar('sol-1', 4, { analisisIds: [] }).subscribe(); const request = http.expectOne('/api/v1/solicitudes/sol-1'); expect(request.request.headers.get('If-Match')).toBe('"4"'); expect(request.request.method).toBe('PUT'); request.flush({}); });
   it('elimina un borrador enviando su versión con If-Match', () => { service.eliminarBorrador('sol-1', 4).subscribe(); const request = http.expectOne('/api/v1/solicitudes/sol-1'); expect(request.request.headers.get('If-Match')).toBe('"4"'); expect(request.request.method).toBe('DELETE'); request.flush(null); });
   it('valida una solicitud guardada y recibe la versión actualizada', () => { service.validar('sol-1').subscribe((respuesta) => expect(respuesta.version).toBe(7)); const request = http.expectOne('/api/v1/solicitudes/sol-1/validar'); expect(request.request.method).toBe('POST'); request.flush({ completa: false, faltantes: ['analisis'], version: 7 }); });

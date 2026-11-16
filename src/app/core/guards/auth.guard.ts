@@ -25,7 +25,7 @@ export const noAuthGuard: CanActivateFn = () => {
 export const permisoGuard = (permiso: string): CanActivateFn => () => {
   const auth = inject(AuthService); const router = inject(Router);
   return auth.restaurarSesion().pipe(
-    map((ok) => ok && auth.tienePermiso(permiso) ? true : router.createUrlTree([ok ? '/dashboard' : '/login'])),
+    map((ok) => ok && auth.tienePermiso(permiso) ? true : router.createUrlTree([ok ? auth.rutaInicial() : '/login'])),
     catchError(() => of(router.createUrlTree(['/login']))));
 };
 
@@ -33,7 +33,7 @@ export const cualquieraPermisoGuard = (permisos: string[]): CanActivateFn => () 
   const auth = inject(AuthService); const router = inject(Router);
   return auth.restaurarSesion().pipe(
     map((ok) => ok && permisos.some((permiso) => auth.tienePermiso(permiso))
-      ? true : router.createUrlTree([ok ? '/dashboard' : '/login'])),
+      ? true : router.createUrlTree([ok ? auth.rutaInicial() : '/login'])),
     catchError(() => of(router.createUrlTree(['/login']))));
 };
 
@@ -51,4 +51,10 @@ export const usuarioInternoGuard: CanActivateFn = () => {
     map((ok) => ok && !auth.esClientePortal()
       ? true : router.createUrlTree([ok ? '/portal/procesos' : '/login'])),
     catchError(() => of(router.createUrlTree(['/login']))));
+};
+
+export const dashboardGuard: CanActivateFn = () => {
+  const auth = inject(AuthService); const router = inject(Router);
+  const inicio = auth.rutaInicial();
+  return inicio === '/dashboard' ? true : router.createUrlTree([inicio]);
 };

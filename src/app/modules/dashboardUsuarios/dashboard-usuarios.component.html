@@ -124,7 +124,7 @@
           <p>Actualiza análisis, métodos, unidades y tarifas vigentes.</p>
           <span class="step-action">Administrar <i class="pi pi-arrow-right"></i></span>
         </a>
-        <a class="workflow-step" routerLink="/administracion/usuarios" *ngIf="auth.tienePermiso('USUARIOS_GESTIONAR')">
+        <a class="workflow-step" routerLink="/administracion/usuarios" *ngIf="auth.tienePermiso('USUARIOS_GESTIONAR') || auth.tienePermiso('USUARIOS_OPERATIVOS_GESTIONAR')">
           <div class="step-top"><span class="step-icon"><i class="pi pi-users"></i></span><span class="step-order">02</span></div>
           <h3>Usuarios</h3>
           <p>Crea cuentas, asigna funciones y mantén sus datos al día.</p>

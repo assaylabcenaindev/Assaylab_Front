@@ -15,11 +15,11 @@ describe('InformesComponent', () => {
 
   it('retira la verificación al editar un resultado histórico', async () => {
     const api = jasmine.createSpyObj<InformesService>('InformesService', [
-      'listar', 'listarHistoricos', 'listarClientesHistoricos', 'obtenerHistorico',
+      'listarPendientes', 'listarFinales', 'listarClientesHistoricos', 'obtenerHistorico',
       'listarRevisionesHistoricas', 'guardarTranscripcionHistorica',
     ]);
-    api.listar.and.returnValue(of([]));
-    api.listarHistoricos.and.returnValue(of([historico]));
+    api.listarPendientes.and.returnValue(of({ items: [], pagina: 1, haySiguiente: false }));
+    api.listarFinales.and.returnValue(of({ items: [{ informe: null, historico }], pagina: 1, total: 1 }));
     api.listarClientesHistoricos.and.returnValue(of([]));
     api.obtenerHistorico.and.returnValue(of({
       id: historico.id, numeroOriginal: historico.numeroOriginal,
@@ -59,4 +59,66 @@ describe('InformesComponent', () => {
     expect(fixture.nativeElement.querySelector('input[name="transcripcionVerificada"]').checked).toBeFalse();
     expect(api.guardarTranscripcionHistorica).not.toHaveBeenCalled();
   });
+  it('muestra las observaciones del cliente en la bandeja interna de corrección', async () => {
+    const api = jasmine.createSpyObj<InformesService>('InformesService', ['listarPendientes', 'listarFinales']);
+    api.listarFinales.and.returnValue(of({ items: [], pagina: 1, total: 0 }));
+    api.listarPendientes.and.returnValue(of({ items: [{ ordenTrabajoId: 'ot-1', informeId: 'i-1', numeroOrden: 'OT-PRUEBA', clienteNombre: 'Cliente prueba', clienteEmail: '', cantidadAnalisis: 12, estado: 'ObservacionesPendientes', observacionRevision: 'Observación del cliente: Corregir descripción de la muestra' }], pagina: 1, haySiguiente: false }));
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideZonelessChangeDetection(), { provide: InformesService, useValue: api }, { provide: AuthService, useValue: { tienePermiso: (permiso: string) => permiso === 'INFORME_REVISAR' } }] }).compileComponents();
+    const fixture = TestBed.createComponent(InformesComponent); fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Observaciones para corregir');
+    expect(fixture.nativeElement.textContent).toContain('Corregir descripción de la muestra');
+  });
+  it('permite preparar el borrador y oculta el formulario de anulación antes de emitir', async () => {
+    const api = jasmine.createSpyObj<InformesService>('InformesService', ['listarPendientes']);
+    api.listarPendientes.and.returnValue(of({ items: [{
+      ordenTrabajoId: 'ot-1', numeroOrden: 'OT-PRUEBA', clienteNombre: 'Cliente prueba',
+      clienteEmail: '', cantidadAnalisis: 12,
+    }], pagina: 1, haySiguiente: false }));
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+      provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
+      { provide: AuthService, useValue: { tienePermiso: () => false } },
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(InformesComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.reason-form')).toBeNull();
+    const preparar = fixture.nativeElement.querySelector('.report-card .actions button') as HTMLButtonElement;
+    expect(preparar.textContent).toContain('Preparar vista previa');
+    expect(preparar.disabled).toBeFalse();
+  });
+
+  it('emite sin imágenes desde la bandeja, aunque todavía no se haya preparado ni compartido un borrador', async () => {
+    const api = jasmine.createSpyObj<InformesService>('InformesService', [
+      'listarPendientes', 'obtenerFirmaActiva', 'obtenerSelloActivo', 'obtenerFirmaImagen', 'obtenerSelloImagen',
+      'crearVistaPrevia', 'emitirFinal', 'enviarVistaPrevia',
+    ]);
+    const orden = { ordenTrabajoId: 'ot-1', numeroOrden: 'OT-PRUEBA', clienteNombre: 'Cliente prueba',
+      clienteEmail: '', cantidadAnalisis: 12 };
+    const base = { id: 'i-1', ordenTrabajoId: orden.ordenTrabajoId, numeroVersion: 1 };
+    api.listarPendientes.and.returnValue(of({ items: [orden], pagina: 1, haySiguiente: false }));
+    api.obtenerFirmaActiva.and.returnValue(of());
+    api.obtenerSelloActivo.and.returnValue(of());
+    api.crearVistaPrevia.and.returnValue(of({ ...base, estado: 'EnRevision' }));
+    api.emitirFinal.and.returnValue(of({ ...base, estado: 'Emitido' }));
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+      provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
+      { provide: AuthService, useValue: { tienePermiso: () => true } },
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(InformesComponent);
+    fixture.detectChanges();
+    const emitir = Array.from(fixture.nativeElement.querySelectorAll('.report-card .actions button') as NodeListOf<HTMLButtonElement>)
+      .find(boton => boton.textContent?.includes('Emitir informe final'))!;
+    emitir.click();
+    await fixture.whenStable();
+    const sinImagenes = fixture.nativeElement.querySelector('.emission-panel input[type="radio"]') as HTMLInputElement;
+    sinImagenes.click();
+    await fixture.whenStable();
+    const confirmar = fixture.nativeElement.querySelector('.emission-panel button[type="submit"]') as HTMLButtonElement;
+    confirmar.click();
+
+    expect(api.crearVistaPrevia).toHaveBeenCalledOnceWith(orden.ordenTrabajoId);
+    expect(api.emitirFinal).toHaveBeenCalledOnceWith(base.id, false, jasmine.any(String));
+    expect(api.enviarVistaPrevia).not.toHaveBeenCalled();
+  });
+
 });

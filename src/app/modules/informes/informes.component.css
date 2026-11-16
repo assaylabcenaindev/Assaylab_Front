@@ -79,7 +79,7 @@ button:disabled { cursor: wait; opacity: .55; }
 .report-details h3, .report-details h4 { color: #26334c; margin: 0; }
 .report-fields { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .report-details label { color: #26334c; display: grid; font-weight: 700; gap: .3rem; }
-.report-details input, .report-details textarea { background: #fff; border: 1px solid #bac3d0; border-radius: 8px; min-height: 42px; padding: .55rem; width: 100%; }
+.report-details input, .report-details textarea { background: #fff; border: 1px solid #bac3d0; border-radius: 8px; box-sizing: border-box; min-height: 42px; min-width: 0; padding: .55rem; width: 100%; }
 .report-details textarea { min-height: 90px; resize: vertical; }
 .report-details > button { justify-self: start; }
 .annex-editor { border-top: 1px solid #b9dfb3; display: grid; gap: .8rem; padding-top: .6rem; }
@@ -94,3 +94,17 @@ button:disabled { cursor: wait; opacity: .55; }
 .pdf-dialog-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
 .pdf-dialog iframe { border: 0; flex: 1; min-height: 0; width: 100%; }
 @media (max-width: 720px) { .page-header, .signature-panel, .historical-heading, .pdf-dialog-header { align-items: stretch; flex-direction: column; } .credentials-grid, .final-filters { grid-template-columns: 1fr; } .report-card { grid-template-columns: 1fr; } .actions { justify-content: flex-start; } .pagination { align-items: stretch; flex-direction: column; text-align: center; } .reason-form { grid-column: 1; } .annex-row { grid-template-columns: 1fr; } }
+.review-observation { margin-top: 1rem; padding: 1rem; border-left: 4px solid #44ad33; border-radius: 8px; background: #edf8eb; color: #24364b; overflow-wrap: anywhere; }
+.review-observation p { white-space: pre-wrap; }
+
+.report-help { background: #f6fbf5; border-radius: 12px; padding: .8rem 1rem; color: #26334c; }
+.report-help summary { cursor: pointer; color: #246f24; font-weight: 700; }
+.report-help dt { font-weight: 700; margin-top: .55rem; }
+.report-help dd { margin-left: 0; color: #525f73; }
+.review-observation { grid-column: 1 / -1; margin-top: 0; }
+.emission-panel { margin-top: 1rem; }
+.emission-panel h2, .emission-panel p { margin: 0; }
+.emission-panel fieldset { border: 1px solid #b9dfb3; border-radius: 10px; display: grid; gap: .55rem; padding: .8rem; }
+.emission-panel fieldset label { display: flex; align-items: center; gap: .55rem; }
+.emission-panel input[type=radio] { width: auto; min-height: auto; accent-color: #246f24; }
+.reports-panel button:disabled { cursor: default; }

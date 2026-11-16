@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { UsuariosComponent } from './usuarios.component';
+import { AuthService } from '../../../core/services/auth.service';
 
 describe('UsuariosComponent', () => {
   let componente: UsuariosComponent;
@@ -11,7 +12,8 @@ describe('UsuariosComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [UsuariosComponent],
-      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideZonelessChangeDetection(), provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { tienePermiso: () => true } }],
     });
     componente = TestBed.createComponent(UsuariosComponent).componentInstance;
     http = TestBed.inject(HttpTestingController);
@@ -40,7 +42,7 @@ describe('UsuariosComponent', () => {
     });
     expect(solicitud.request.body.activo).toBeUndefined();
     solicitud.flush({ id: '0199b4aa-1000-7000-8000-000000000001' });
-    http.expectOne('/api/v1/usuarios').flush([]);
+    http.expectOne(req => req.url === '/api/v1/usuarios/pagina').flush({ items: [], total: 0 });
   });
 
   it('conserva activo del contrato al editar y lo envía explícitamente', () => {
@@ -64,7 +66,7 @@ describe('UsuariosComponent', () => {
       activo: false,
     });
     solicitud.flush(null);
-    http.expectOne('/api/v1/usuarios').flush([]);
+    http.expectOne(req => req.url === '/api/v1/usuarios/pagina').flush({ items: [], total: 0 });
   });
 
   it('elimina el acceso solo después de la confirmación doble y conserva el mensaje histórico', () => {
@@ -84,7 +86,7 @@ describe('UsuariosComponent', () => {
     const solicitud = http.expectOne(`/api/v1/usuarios/${usuario.id}/deshabilitar`);
     expect(solicitud.request.method).toBe('POST');
     solicitud.flush(null);
-    http.expectOne('/api/v1/usuarios').flush([]);
+    http.expectOne(req => req.url === '/api/v1/usuarios/pagina').flush({ items: [], total: 0 });
     expect(componente.aviso).toContain('históricos');
   });
 
@@ -105,7 +107,7 @@ describe('UsuariosComponent', () => {
     const solicitud = http.expectOne(`/api/v1/usuarios/${usuario.id}`);
     expect(solicitud.request.method).toBe('DELETE');
     solicitud.flush(null);
-    http.expectOne('/api/v1/usuarios').flush([]);
+    http.expectOne(req => req.url === '/api/v1/usuarios/pagina').flush({ items: [], total: 0 });
     expect(componente.aviso).toContain('definitivamente');
   });
 

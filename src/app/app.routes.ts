@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import {
-  authGuard, clientePortalGuard, cualquieraPermisoGuard, noAuthGuard, permisoGuard,
+  authGuard, clientePortalGuard, cualquieraPermisoGuard, dashboardGuard, noAuthGuard, permisoGuard,
   usuarioInternoGuard,
 } from './core/guards/auth.guard';
 
@@ -26,6 +26,10 @@ export const routes: Routes = [
   {
     path: 'activar-cuenta',
     loadComponent: () => import('./modules/portal/activar-cuenta/activar-cuenta.component').then((m) => m.ActivarCuentaComponent),
+  },
+  {
+    path: 'verificar-informe/:token',
+    loadComponent: () => import('./modules/portal/verificar-informe/verificar-informe.component').then(m => m.VerificarInformeComponent),
   },
   {
     path: 'portal',
@@ -79,7 +83,8 @@ export const routes: Routes = [
   { path: 'versiones-cotizacion', redirectTo: '/cotizacion', pathMatch: 'full' },
   { path: 'procesos', redirectTo: '/cotizacion/seguimiento', pathMatch: 'full' },
   {
-    path: 'administracion/usuarios', canActivate: [authGuard, usuarioInternoGuard, permisoGuard('USUARIOS_GESTIONAR')],
+    path: 'administracion/usuarios', canActivate: [authGuard, usuarioInternoGuard,
+      cualquieraPermisoGuard(['USUARIOS_GESTIONAR', 'USUARIOS_OPERATIVOS_GESTIONAR'])],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/usuarios/usuarios.component').then((m) => m.UsuariosComponent) }],
   },
@@ -99,7 +104,7 @@ export const routes: Routes = [
   },
   {
     path: 'dashboard',
-    canActivate: [authGuard, usuarioInternoGuard],
+    canActivate: [authGuard, usuarioInternoGuard, dashboardGuard],
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{
       path: '',

@@ -1,16 +1,25 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
-import { finalize } from 'rxjs';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { finalize, Subscription, timeout } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PortalInformeHistorico, PortalInformeResumen } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
 
 @Component({
-  selector: 'app-informes-portal', standalone: true, imports: [CommonModule],
+  selector: 'app-informes-portal', standalone: true, imports: [CommonModule, RouterLink],
   templateUrl: './informes-portal.component.html', styleUrl: './informes-portal.component.css',
 })
 export class InformesPortalComponent implements OnInit {
   private readonly portal = inject(PortalService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private lectura?: Subscription;
+  private lecturaHistorica?: Subscription;
+  pagina = 1;
+  paginaHistorica = 1;
+  haySiguiente = false;
+  haySiguienteHistorica = false;
   informes: PortalInformeResumen[] = [];
   historicos: PortalInformeHistorico[] = [];
   cargandoHistoricos = true;
@@ -22,20 +31,26 @@ export class InformesPortalComponent implements OnInit {
   ngOnInit(): void { this.cargar(); }
 
   cargar(): void {
-    this.cargando = true; this.error = '';
-    this.portal.listarInformes().pipe(finalize(() => { this.cargando = false; this.cdr.markForCheck(); }))
-      .subscribe({
-        next: (informes) => { this.informes = informes; this.cdr.markForCheck(); },
-        error: () => { this.error = 'No pudimos cargar tus informes. Intenta nuevamente.'; this.cdr.markForCheck(); },
-      });
-    this.cargarHistoricos();
+    this.cargarEmitidos(this.pagina);
+    this.cargarHistoricos(this.paginaHistorica);
   }
 
-  private cargarHistoricos(): void {
-    this.cargandoHistoricos = true; this.errorHistoricos = '';
-    this.portal.listarInformesHistoricos().pipe(finalize(() => { this.cargandoHistoricos = false; this.cdr.markForCheck(); }))
+  cargarEmitidos(pagina: number): void {
+    this.lectura?.unsubscribe();
+    this.cargando = true; this.error = '';
+    this.lectura = this.portal.paginaInformes(pagina).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => { this.cargando = false; this.cdr.markForCheck(); }))
       .subscribe({
-        next: (informes) => { this.historicos = informes; this.cdr.markForCheck(); },
+        next: (respuesta) => { this.informes = respuesta.items; this.pagina = respuesta.pagina; this.haySiguiente = respuesta.haySiguiente; this.cdr.markForCheck(); },
+        error: () => { this.error = 'No pudimos cargar tus informes. Intenta nuevamente.'; this.cdr.markForCheck(); },
+      });
+  }
+
+  cargarHistoricos(pagina: number): void {
+    this.lecturaHistorica?.unsubscribe();
+    this.cargandoHistoricos = true; this.errorHistoricos = '';
+    this.lecturaHistorica = this.portal.paginaHistoricos(pagina).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => { this.cargandoHistoricos = false; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: (respuesta) => { this.historicos = respuesta.items; this.paginaHistorica = respuesta.pagina; this.haySiguienteHistorica = respuesta.haySiguiente; this.cdr.markForCheck(); },
         error: () => { this.errorHistoricos = 'No pudimos cargar los informes históricos.'; this.cdr.markForCheck(); },
       });
   }

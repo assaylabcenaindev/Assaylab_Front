@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription, timeout } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CotizacionesService } from '../../core/services/cotizaciones.service';
@@ -21,6 +23,9 @@ export class ProcesosComponent implements OnInit {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly auth = inject(AuthService);
 
+  private readonly destroyRef = inject(DestroyRef);
+  private consulta?: Subscription;
+
   readonly filtros = this.fb.nonNullable.group({ nombre: [''], identificacion: [''], numeroOrden: [''], estado: ['TODOS'] });
   items: ProcesoInterno[] = [];
   total = 0;
@@ -41,11 +46,13 @@ export class ProcesosComponent implements OnInit {
   ngOnInit(): void { this.buscar(); }
 
   buscar(page = 1): void {
-    this.page = page;
+    this.consulta?.unsubscribe();
     this.cargando = true;
     this.error = '';
     const filtros = this.filtros.getRawValue();
-    this.api.listar({ ...filtros, page, pageSize: this.pageSize }).subscribe({
+    this.consulta = this.api.listar({ ...filtros, page, pageSize: this.pageSize }).pipe(
+      timeout(15000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (respuesta) => {
         this.items = respuesta.items;
         this.total = respuesta.total;

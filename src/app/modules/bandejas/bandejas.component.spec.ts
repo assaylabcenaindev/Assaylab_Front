@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
-import { of, Subject, throwError } from 'rxjs';
+import { EMPTY, map, of, Subject, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
@@ -22,11 +22,17 @@ describe('BandejasComponent', () => {
 
   beforeEach(() => {
     ordenIdInicial = null;
-    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'tomar', 'dejar', 'tomarAnalisis', 'liberarAnalisis', 'seleccionarVariante', 'enviarAInforme']);
+    api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'bandeja', 'paginaAnalisis', 'tomar', 'dejar', 'tomarAnalisis', 'liberarAnalisis', 'seleccionarVariante', 'enviarAInforme']);
     confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
     confirmacion.confirmar.and.resolveTo(true);
     api.listarGeneral.and.returnValue(of([orden]));
     api.listarPersonal.and.returnValue(of([]));
+    api.bandeja.and.callFake((vista, pagina) =>
+      (vista === 'general' || vista === 'todas' ? api.listarGeneral() : api.listarPersonal(vista))
+        .pipe(map(items => ({ items, pagina, haySiguiente: false }))));
+    api.paginaAnalisis.and.callFake((id, pagina) => api.obtener(id).pipe(map(detalle => ({
+      detalle, pagina, total: detalle.analisis.length, disponibles: 0, enCurso: 0, completados: 0,
+    }))));
     TestBed.configureTestingModule({
       imports: [BandejasComponent],
       providers: [
@@ -39,7 +45,7 @@ describe('BandejasComponent', () => {
         { provide: ConfirmacionService, useValue: confirmacion },
         { provide: AuthService, useValue: {
           getCurrentUser: () => ({ id: 'u-1' }),
-          tienePermiso: (permiso: string) => permiso === 'OT_CERRAR',
+          tienePermiso: (permiso: string) => ['OT_CERRAR', 'OT_TOMAR', 'RESULTADO_REGISTRAR'].includes(permiso),
         } },
       ],
     });
@@ -51,10 +57,29 @@ describe('BandejasComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(fixture.componentInstance.general.length).toBe(1);
-    expect(fixture.nativeElement.textContent).toContain('2026-00001');
+    expect(fixture.nativeElement.querySelector('tbody tr').textContent).toContain('2026-00001');
 
     fixture.componentInstance.cambiarVista('editables');
     expect(fixture.componentInstance.ordenesVisibles).toEqual([]);
+  });
+
+  it('aplica los filtros a la bandeja y los conserva al cambiar de página o pestaña', () => {
+    const componente = fixture.componentInstance;
+    fixture.detectChanges();
+    componente.filtros.buscar = 'Agua';
+    componente.filtros.prioridad = 'Normal';
+    componente.buscarOrdenes();
+    expect(api.bandeja).toHaveBeenCalledWith('general', 1, jasmine.objectContaining({ buscar: 'Agua', prioridad: 'Normal' }));
+    componente.cargar(2);
+    expect(api.bandeja).toHaveBeenCalledWith('general', 2, jasmine.objectContaining({ buscar: 'Agua', prioridad: 'Normal' }));
+
+    componente.cambiarVista('completadas');
+    expect(componente.filtros.buscar).toBe('');
+    expect(api.bandeja).toHaveBeenCalledWith('completadas', 1, undefined);
+    componente.cambiarVista('general');
+    expect(componente.filtros.buscar).toBe('Agua');
+    componente.limpiarFiltros();
+    expect(componente.tieneFiltrosAplicados).toBeFalse();
   });
 
   it('reabre la misma orden al volver desde un resultado completado', async () => {
@@ -370,6 +395,150 @@ describe('BandejasComponent', () => {
       expect(pendiente.observed).toBeFalse();
       expect(fixture.componentInstance.detalle).toBeUndefined();
     } finally { jasmine.clock().uninstall(); }
+  });
+
+  it('prioriza abrir la orden frente a una carga de bandejas todavía pendiente', () => {
+    const bandeja = new Subject<typeof orden[]>();
+    const apertura = new Subject<OrdenTrabajoDetalle>();
+    api.listarGeneral.and.returnValue(bandeja); api.obtener.and.returnValue(apertura);
+    fixture.detectChanges();
+    expect(bandeja.observed).toBeTrue();
+    fixture.componentInstance.abrir(orden);
+    expect(bandeja.observed).toBeFalse();
+    expect(apertura.observed).toBeTrue();
+    expect(fixture.componentInstance.cargando).toBeFalse();
+  });
+
+  it('actualiza solo el detalle abierto sin consultar otras tres bandejas', () => {
+    fixture.detectChanges();
+    api.bandeja.calls.reset();
+    const detalle = { ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] };
+    fixture.componentInstance.detalle = detalle;
+    api.obtener.and.returnValue(of(detalle));
+    (fixture.componentInstance as unknown as { actualizarSilenciosamente(): void }).actualizarSilenciosamente();
+    expect(api.obtener).toHaveBeenCalledWith('ot-1');
+    expect(api.bandeja).not.toHaveBeenCalled();
+  });
+
+  it('presenta un error recuperable si la lectura termina sin entregar una orden', () => {
+    api.obtener.and.returnValue(EMPTY);
+    fixture.componentInstance.abrir(orden);
+    expect(fixture.componentInstance.cargandoDetalle).toBeFalse();
+    expect(fixture.componentInstance.errorDetalle).toContain('reintentar');
+    expect(fixture.componentInstance.modalDetalleAbierto).toBeTrue();
+  });
+
+  it('limita a veinte segundos la apertura y no la reinicia automáticamente', () => {
+    jasmine.clock().install();
+    try {
+      const pendiente = new Subject<OrdenTrabajoDetalle>(); api.obtener.and.returnValue(pendiente);
+      fixture.componentInstance.abrir(orden);
+      jasmine.clock().tick(20001);
+      expect(fixture.componentInstance.cargandoDetalle).toBeFalse();
+      expect(pendiente.observed).toBeFalse();
+      jasmine.clock().tick(60000);
+      expect(api.obtener).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.errorDetalle).toContain('reintentar');
+    } finally { jasmine.clock().uninstall(); }
+  });
+
+  it('conserva el detalle y reduce los reintentos automáticos cuando falla la conexión', () => {
+    fixture.detectChanges();
+    const detalle = { ...orden, solicitudId: 's-1', cotizacionId: 'c-1', analisis: [] };
+    fixture.componentInstance.detalle = detalle;
+    api.obtener.and.returnValue(throwError(() => ({ status: 503 })));
+    const refrescar = () => (fixture.componentInstance as unknown as { actualizarSilenciosamente(): void }).actualizarSilenciosamente();
+    refrescar(); refrescar();
+    expect(api.obtener).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.detalle).toBe(detalle);
+    expect(fixture.componentInstance.avisoRefresco).toContain('última información');
+  });
+
+  it('conserva el selector de variante entre renderizados de Mis análisis', () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden, solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: orden.creadaEn }],
+      analisis: [{
+        id: 'a-1', muestraId: 'm-1', muestraNombre: 'Muestra de prueba', analisisId: 'x-1',
+        codigoAnalisis: 'SODIO', descripcionAnalisis: 'Sodio', estado: 'Pendiente',
+        tipoCaptura: 'formula', analistaAsignadoId: 'u-1', formulaVersionId: 'retirada',
+        variantesFormula: [
+          { id: 'f-1', numeroVersion: 1, tipo: 'formula', resumen: 'Fórmula V1', unidadResultado: '%' },
+          { id: 'f-2', numeroVersion: 2, tipo: 'formula', resumen: 'Fórmula V2', unidadResultado: '%' },
+        ],
+      }],
+    };
+    api.obtener.and.returnValue(of(detalle));
+    fixture.componentInstance.vista = 'editables';
+    fixture.componentInstance.abrir(orden);
+    fixture.detectChanges();
+    const selector = fixture.nativeElement.querySelector('.analysis-actions select');
+    expect(selector).not.toBeNull();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.analysis-actions select')).toBe(selector);
+    // Evita que una regresión deje la cadena de microtareas del NgModel ejecutándose.
+    fixture.destroy();
+  });
+
+  it('abre doce análisis y mantiene la variante elegida al actualizar la orden', async () => {
+    const detalle: OrdenTrabajoDetalle = {
+      ...orden, estado: 'EnProceso', solicitudId: 's-1', cotizacionId: 'c-1',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: orden.creadaEn }],
+      analisis: Array.from({ length: 12 }, (_, indice) => ({
+        id: `a-${indice}`, muestraId: 'm-1', muestraNombre: 'Muestra de prueba', analisisId: `x-${indice}`,
+        codigoAnalisis: `ENSAYO-${indice}`, descripcionAnalisis: `Ensayo ${indice}`,
+        estado: indice < 9 ? 'Completado' : 'Pendiente', tipoCaptura: 'formula' as const,
+        analistaAsignadoId: indice < 10 ? 'u-1' : null,
+        formulaVersionId: indice < 9 ? 'f-1' : null,
+        valorResultado: indice < 9 ? '0.00' : null,
+        variantesFormula: [
+          { id: 'f-1', numeroVersion: 1, tipo: 'formula' as const, resumen: 'Fórmula V1', unidadResultado: '%' },
+          { id: 'f-2', numeroVersion: 2, tipo: 'formula' as const, resumen: 'Fórmula V2', unidadResultado: '%' },
+          { id: 'f-3', numeroVersion: 3, tipo: 'resultadoDirecto' as const, resumen: 'Resultado directo', unidadResultado: '%' },
+        ],
+      })),
+    };
+    const respuesta = new Subject<OrdenTrabajoDetalle>();
+    api.obtener.and.returnValue(respuesta);
+    fixture.componentInstance.vista = 'editables';
+    fixture.detectChanges();
+    fixture.componentInstance.abrir(orden);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.detail-modal .loading').textContent).toContain('Cargando orden');
+    expect(fixture.nativeElement.textContent).not.toContain('20 segundos');
+    await new Promise<void>(resolve => queueMicrotask(() => {
+      respuesta.next(detalle);
+      resolve();
+    }));
+    await fixture.whenStable();
+
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(12);
+    expect(fixture.nativeElement.querySelector('.detail-modal .loading')).toBeNull();
+    expect(api.obtener).toHaveBeenCalledTimes(1);
+    const selector: HTMLSelectElement = fixture.nativeElement.querySelector('.analysis-actions select');
+    selector.value = 'f-2';
+    selector.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(fixture.componentInstance.variantesSeleccionadas['a-9']).toBe('f-2');
+
+    // Una respuesta nueva crea objetos nuevos; las filas y NgModel deben conservar su identidad.
+    api.obtener.and.returnValue(of(structuredClone(detalle)));
+    (fixture.componentInstance as unknown as { actualizarSilenciosamente(): void }).actualizarSilenciosamente();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.analysis-actions select')).toBe(selector);
+    expect(selector.value).toBe('f-2');
+    expect(fixture.nativeElement.querySelectorAll('.analysis-row').length).toBe(12);
+
+    // Si otra persona queda asignada, se retira el selector propio y se muestra su responsable.
+    const actualizada = structuredClone(detalle);
+    actualizada.analisis[9].analistaAsignadoId = 'u-2';
+    actualizada.analisis[9].analistaAsignadoNombre = 'Otro analista';
+    api.obtener.and.returnValue(of(actualizada));
+    (fixture.componentInstance as unknown as { actualizarSilenciosamente(): void }).actualizarSilenciosamente();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.analysis-actions select')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('En curso por Otro analista');
   });
 
 });

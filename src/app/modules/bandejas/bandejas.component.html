@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">Trabajo de laboratorio</p>
       <h1>Órdenes de trabajo</h1>
-      <p>Revisa el trabajo disponible, registra resultados y consulta las órdenes ya completas antes de elaborar su informe.</p>
+      <p>{{ auth.tienePermiso('RESULTADO_REGISTRAR') ? 'Revisa el trabajo disponible, registra resultados y consulta las órdenes completadas.' : 'Consulta los análisis asignados y el avance de las órdenes.' }}</p>
     </div>
     <button type="button" class="refresh-button" (click)="cargar()" [disabled]="cargando">
       <i class="pi pi-refresh" aria-hidden="true"></i>
@@ -12,16 +12,63 @@
   </header>
 
   <nav class="tabs" aria-label="Bandejas de órdenes">
-    <button type="button" [class.active]="vista === 'general'" (click)="cambiarVista('general')">
-      Disponibles para tomar <span>{{ general.length }}</span>
+    <button type="button" [class.active]="vista === 'general'" [attr.aria-pressed]="vista === 'general'" (click)="cambiarVista('general')">
+      {{ auth.tienePermiso('OT_TOMAR') ? 'Disponibles para tomar' : 'Todas las órdenes' }}
     </button>
-    <button type="button" [class.active]="vista === 'editables'" (click)="cambiarVista('editables')">
-      Mis análisis <span>{{ editables.length }}</span>
+    <button type="button" *ngIf="auth.tienePermiso('RESULTADO_REGISTRAR')" [class.active]="vista === 'editables'" [attr.aria-pressed]="vista === 'editables'" (click)="cambiarVista('editables')">
+      Mis análisis
     </button>
-    <button type="button" [class.active]="vista === 'completadas'" (click)="cambiarVista('completadas')">
-      Finalizadas <span>{{ completadas.length }}</span>
+    <button type="button" *ngIf="auth.tienePermiso('RESULTADO_REGISTRAR')" [class.active]="vista === 'completadas'" [attr.aria-pressed]="vista === 'completadas'" (click)="cambiarVista('completadas')">
+      Finalizadas
     </button>
   </nav>
+
+  <p class="tab-description" [ngSwitch]="vista">
+    <ng-container *ngSwitchCase="'general'">
+      {{ auth.tienePermiso('OT_TOMAR')
+        ? 'Órdenes activas que el equipo puede tomar. Varios analistas pueden trabajar en una misma orden.'
+        : 'Órdenes del laboratorio y su avance, desde que se generan hasta que se envían a informe.' }}
+    </ng-container>
+    <ng-container *ngSwitchCase="'editables'">Órdenes activas que has tomado. Desde aquí puedes reservar análisis y registrar tus resultados.</ng-container>
+    <ng-container *ngSwitchCase="'completadas'">
+      {{ esAdmin
+        ? 'Todas las órdenes que completaron sus análisis, incluidas las que ya se enviaron a Informes de resultados.'
+        : 'Órdenes finalizadas en las que completaste un análisis o que enviaste a Informes de resultados.' }}
+    </ng-container>
+  </p>
+
+  <form class="order-filters" aria-label="Filtros de órdenes de trabajo" (ngSubmit)="buscarOrdenes()">
+    <label>Orden o muestra
+      <input name="buscar" type="search" [(ngModel)]="filtros.buscar" placeholder="Ej. 2026-00001 o panela" maxlength="150">
+    </label>
+    <label>Analista asignado
+      <input name="analista" type="search" [(ngModel)]="filtros.analista" placeholder="Nombre o correo" maxlength="150">
+    </label>
+    <label>Estado
+      <select name="estado" [(ngModel)]="filtros.estado">
+        <option value="">Todos</option>
+        <option *ngFor="let estado of estadosFiltro" [value]="estado">{{ estadoLegible(estado) }}</option>
+      </select>
+    </label>
+    <label>Prioridad
+      <select name="prioridad" [(ngModel)]="filtros.prioridad">
+        <option value="">Todas</option>
+        <option value="Normal">Normal</option>
+        <option value="Urgente">Urgente</option>
+      </select>
+    </label>
+    <label>Creada desde
+      <input name="desde" type="date" [(ngModel)]="filtros.desde" [max]="filtros.hasta || '9999-12-30'">
+    </label>
+    <label>Creada hasta
+      <input name="hasta" type="date" [(ngModel)]="filtros.hasta" [min]="filtros.desde || null" max="9999-12-30">
+    </label>
+    <div class="filter-actions">
+      <button type="submit" class="primary-button">Buscar</button>
+      <button type="button" class="secondary-button" (click)="limpiarFiltros()">Limpiar</button>
+    </div>
+    <p class="filter-error" *ngIf="errorFiltros" role="alert">{{ errorFiltros }}</p>
+  </form>
 
   <p class="message success" *ngIf="aviso">{{ aviso }}</p>
   <div class="message error" *ngIf="error" role="alert">
@@ -29,77 +76,102 @@
     <button type="button" (click)="cargar()">Reintentar</button>
   </div>
 
-  <section class="orders-panel" aria-live="polite">
-    <div class="loading" *ngIf="cargando">
+  <section class="orders-panel" aria-label="Resultados de órdenes de trabajo" [attr.aria-busy]="cargando">
+    <div class="loading" *ngIf="cargando && !ordenesVisibles.length">
       <span class="spinner" aria-hidden="true"></span>
       Consultando órdenes…
     </div>
 
+    <p class="list-loading" *ngIf="cargando && ordenesVisibles.length" role="status">Consultando órdenes…</p>
     <div class="empty-state" *ngIf="!cargando && !error && ordenesVisibles.length === 0">
       <i class="pi pi-inbox" aria-hidden="true"></i>
-      <ng-container [ngSwitch]="vista">
-        <ng-container *ngSwitchCase="'general'">
-          <h2>Todavía no hay órdenes de trabajo</h2>
-          <p>Una orden aparece después de registrar una solicitud, emitir su cotización, recibir la aprobación del cliente y confirmar el pago.</p>
-          <div class="empty-actions">
-            <a *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR')" routerLink="/solicitud">Registrar solicitud</a>
-            <a *ngIf="auth.tienePermiso('PROCESOS_CONSULTAR')" routerLink="/procesos">Ver procesos</a>
-            <a *ngIf="auth.tienePermiso('INFORME_REVISAR')" routerLink="/informes">Ver informes anteriores</a>
-          </div>
-        </ng-container>
-        <ng-container *ngSwitchCase="'editables'">
-          <h2>No tienes órdenes en tu bandeja</h2>
-          <p>Abre una orden disponible y agrégala a tu bandeja para registrar sus resultados.</p>
-          <button type="button" class="empty-switch" (click)="cambiarVista('general')">Ver disponibles</button>
-        </ng-container>
-        <ng-container *ngSwitchDefault>
-          <h2>No tienes órdenes completadas</h2>
-          <p>Las órdenes que completes o envíes a informe aparecerán aquí.</p>
-        </ng-container>
+      <ng-container *ngIf="tieneFiltrosAplicados; else sinOrdenes">
+        <h2>No hay órdenes que coincidan con los filtros</h2>
+        <button type="button" class="empty-switch" (click)="limpiarFiltros()">Limpiar filtros</button>
       </ng-container>
+      <ng-template #sinOrdenes>
+        <ng-container [ngSwitch]="vista">
+          <ng-container *ngSwitchCase="'general'">
+            <h2>{{ auth.tienePermiso('OT_TOMAR') ? 'No hay órdenes activas disponibles' : 'Todavía no hay órdenes de trabajo' }}</h2>
+            <p>El trabajo de laboratorio comienza tras confirmar el pago de la cotización.</p>
+            <div class="empty-actions">
+              <a *ngIf="auth.tienePermiso('SOLICITUD_REGISTRAR')" routerLink="/solicitud">Registrar solicitud</a>
+              <a *ngIf="auth.tienePermiso('INFORME_REVISAR')" routerLink="/informes">Ver informes anteriores</a>
+            </div>
+          </ng-container>
+          <ng-container *ngSwitchCase="'editables'">
+            <h2>No tienes órdenes en tu bandeja</h2>
+            <p>Abre una orden disponible y agrégala a tu bandeja para registrar sus resultados.</p>
+            <button type="button" class="empty-switch" (click)="cambiarVista('general')">Ver disponibles</button>
+          </ng-container>
+          <ng-container *ngSwitchDefault>
+            <h2>{{ esAdmin ? 'Todavía no hay órdenes finalizadas en el laboratorio' : 'Todavía no has participado en órdenes finalizadas' }}</h2>
+          </ng-container>
+        </ng-container>
+      </ng-template>
     </div>
 
-    <article class="order-card" *ngFor="let orden of ordenesVisibles">
-      <div class="order-main">
-        <div class="order-title">
-          <span class="priority" [class.urgent]="orden.prioridad === 'Urgente'">{{ orden.prioridad }}</span>
-          <h2>{{ orden.numeroOrden }}</h2>
-          <span class="state">{{ estadoLegible(orden.estado) }}</span>
-        </div>
-        <p class="samples">{{ orden.muestras.join(', ') }}</p>
-        <p class="analysts"><strong>Analistas:</strong> {{ nombresAnalistas(orden) }}</p>
-      </div>
-      <div class="progress-block">
-        <div class="progress-label">
-          <span>Avance</span>
-          <strong>{{ orden.avancePorcentaje }}%</strong>
-        </div>
-        <div class="progress-track" role="progressbar" [attr.aria-valuenow]="orden.avancePorcentaje" aria-valuemin="0" aria-valuemax="100">
-          <span [style.width.%]="orden.avancePorcentaje"></span>
-        </div>
-        <small>{{ orden.analisisCompletados }} de {{ orden.totalAnalisis }} análisis</small>
-      </div>
-      <button type="button" class="open-button" (click)="abrir(orden)">Ver orden</button>
-    </article>
+    <div class="orders-table-wrap" *ngIf="ordenesVisibles.length">
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th scope="col">Orden</th>
+            <th scope="col">Muestras</th>
+            <th scope="col">Analistas</th>
+            <th scope="col">Estado</th>
+            <th scope="col">Prioridad</th>
+            <th scope="col">Avance</th>
+            <th scope="col">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let orden of ordenesVisibles; trackBy: identificarOrden">
+            <th scope="row">{{ orden.numeroOrden }}
+              <small>{{ orden.creadaEn | date:'dd/MM/yyyy':'-0500' }}</small>
+            </th>
+            <td>{{ orden.muestras.join(', ') || 'Sin muestras' }}</td>
+            <td>{{ nombresAnalistas(orden) }}</td>
+            <td><span class="state">{{ estadoLegible(orden.estado) }}</span></td>
+            <td><span class="priority" [class.urgent]="orden.prioridad === 'Urgente'">{{ orden.prioridad }}</span></td>
+            <td>
+              <strong>{{ orden.avancePorcentaje }}%</strong>
+              <div class="progress-track" role="progressbar" [attr.aria-label]="'Avance de ' + orden.numeroOrden"
+                [attr.aria-valuenow]="orden.avancePorcentaje" aria-valuemin="0" aria-valuemax="100">
+                <span [style.width.%]="orden.avancePorcentaje"></span>
+              </div>
+              <small>{{ orden.analisisCompletados }} de {{ orden.totalAnalisis }} análisis</small>
+            </td>
+            <td><button type="button" class="open-button" [attr.aria-label]="'Ver orden ' + orden.numeroOrden" (click)="abrir(orden)">Ver orden</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <nav class="list-pagination" aria-label="Páginas de órdenes" *ngIf="ordenesVisibles.length">
+      <span>Página {{ paginaBandeja }} · {{ ordenesVisibles.length }} {{ ordenesVisibles.length === 1 ? 'orden' : 'órdenes' }}</span>
+      <button type="button" class="secondary-button" [disabled]="cargando || paginaBandeja === 1" (click)="cargar(paginaBandeja - 1)">Anterior</button>
+      <button type="button" class="secondary-button" [disabled]="cargando || !haySiguienteBandeja" (click)="cargar(paginaBandeja + 1)">Siguiente</button>
+    </nav>
   </section>
 </main>
 
 <div class="modal-backdrop" *ngIf="modalDetalleAbierto || detalle" (click)="cerrarDetalle()">
   <section class="detail-modal" role="dialog" aria-modal="true" aria-labelledby="detalle-titulo" (click)="$event.stopPropagation()">
     <header class="detail-header" *ngIf="!detalle">
-      <h2 id="detalle-titulo">Orden de trabajo</h2>
+      <h2 id="detalle-titulo">{{ resumenApertura?.numeroOrden || "Orden de trabajo" }}</h2>
       <button type="button" class="close-button" aria-label="Cerrar" (click)="cerrarDetalle()">×</button>
     </header>
-    <div class="message error" *ngIf="!cargandoDetalle && !detalle && errorDetalle" role="alert">
+    <div class="detail-summary" *ngIf="!detalle && resumenApertura as resumen"><span><strong>Estado</strong>{{ estadoLegible(resumen.estado) }}</span><span><strong>Avance</strong>{{ resumen.avancePorcentaje }}%</span></div>
+    <div class="message error" *ngIf="!cargandoDetalle && errorDetalle" role="alert">
       <span>{{ errorDetalle }}</span>
       <button type="button" (click)="reintentarDetalle()">Reintentar</button>
     </div>
     <div class="loading" *ngIf="cargandoDetalle" role="status">
       <span class="spinner" aria-hidden="true"></span>
-      Abriendo orden…
+      <strong>Cargando orden…</strong>
     </div>
 
     <ng-container *ngIf="detalle as orden">
+      <p class="message" *ngIf="avisoRefresco" role="status">{{ avisoRefresco }}</p>
       <header class="detail-header">
         <div>
           <p class="eyebrow">Orden de trabajo</p>
@@ -143,12 +215,12 @@
             <i class="pi pi-user" aria-hidden="true"></i>{{ analista.nombre }}<ng-container *ngIf="analista.rol"> · {{ analista.rol }}</ng-container>
           </li>
         </ul>
-        <div class="assignment-exit" *ngIf="estaAsignado(orden)">
+        <div class="assignment-exit" *ngIf="estaAsignado(orden) && auth.tienePermiso('OT_TOMAR')">
           <p>Puedes dejar esta orden si ya liberaste todos los análisis que tomaste. Los análisis completados conservan su responsable.</p>
           <button type="button" class="secondary-button" (click)="dejarOrden(orden)" [disabled]="dejando">
             {{ dejando ? 'Dejando orden…' : 'Dejar orden de trabajo' }}
           </button>
-          <p class="message error" *ngIf="errorDetalle" role="alert">{{ errorDetalle }}</p>
+
         </div>
       </section>
 
@@ -156,18 +228,18 @@
         <div class="analysis-heading">
           <div>
             <h3>Análisis solicitados</h3>
-            <p *ngIf="vista === 'general'">Resumen de la orden. Para reservar un análisis, primero toma la orden y luego entra en «Mis análisis».</p>
+            <p *ngIf="vista === 'general' && auth.tienePermiso('OT_TOMAR')">Resumen de la orden. Para reservar un análisis, toma la orden y entra en «Mis análisis».</p>
           </div>
           <div class="analysis-metrics">
-            <span><strong>{{ orden.analisis.length }}</strong> Total</span>
+            <span><strong>{{ paginaDetalle?.total ?? orden.analisis.length }}</strong> Total</span>
             <span><strong>{{ cantidadDisponibles(orden) }}</strong> Disponibles</span>
             <span><strong>{{ cantidadEnCurso(orden) }}</strong> En curso</span>
             <span><strong>{{ cantidadCompletados(orden) }}</strong> Completados</span>
           </div>
         </div>
-        <ng-container *ngFor="let grupo of seccionesOrden">
+        <ng-container *ngFor="let grupo of seccionesOrden; trackBy: identificarSeccion">
         <h4 *ngIf="grupo.nombre">{{ grupo.nombre }}</h4>
-        <div class="analysis-row" [class.summary-row]="vista !== 'editables'" *ngFor="let analisis of grupo.analisis">
+        <div class="analysis-row" [class.summary-row]="vista !== 'editables'" *ngFor="let analisis of grupo.analisis; trackBy: identificarAnalisis">
           <div class="analysis-info">
             <strong>{{ analisis.codigoAnalisis }} · {{ analisis.descripcionAnalisis }}</strong>
             <span>{{ analisis.muestraNombre }}</span>
@@ -189,10 +261,10 @@
             </span>
           </div>
           <span class="state">{{ estadoLegible(analisis.estado) }}</span>
-          <div class="analysis-actions" *ngIf="analisis.estado === 'Completado'">
+          <div class="analysis-actions" *ngIf="analisis.estado === 'Completado' && auth.tienePermiso('RESULTADO_REGISTRAR')">
             <button type="button" class="result-link" (click)="abrirResultado(orden.id, analisis.id)">{{ puedeCorregirResultado(orden, analisis) ? 'Ver o corregir resultado' : 'Ver resultado completo' }} <span aria-hidden="true">→</span></button>
           </div>
-          <div class="analysis-actions" *ngIf="vista === 'editables' && estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'">
+          <div class="analysis-actions" *ngIf="auth.tienePermiso('RESULTADO_REGISTRAR') && vista === 'editables' && estaAsignado(orden) && orden.estado !== 'EnviadaAInforme'">
             <button
               *ngIf="!analisis.analistaAsignadoId && analisis.estado !== 'Completado'"
               type="button"
@@ -236,6 +308,7 @@
           </div>
         </div>
         </ng-container>
+        <nav class="tabs" aria-label="Páginas de análisis" *ngIf="paginaDetalle && paginaDetalle.total > 20"><button type="button" [disabled]="cargandoDetalle || paginaDetalle.pagina === 1" (click)="cambiarPaginaAnalisis(paginaDetalle.pagina - 1)">Anterior</button><span>Página {{ paginaDetalle.pagina }}</span><button type="button" [disabled]="cargandoDetalle || paginaDetalle.pagina * 20 >= paginaDetalle.total" (click)="cambiarPaginaAnalisis(paginaDetalle.pagina + 1)">Siguiente</button></nav>
       </section>
 
       <footer class="close-actions" *ngIf="puedeCerrar(orden)">

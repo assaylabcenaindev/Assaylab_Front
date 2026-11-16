@@ -17,7 +17,7 @@ describe('ProcesoPortalDetalleComponent', () => {
     cotizaciones: [{ id: 'c-1', numeroVersion: 1, estado: 'Emitida', total: 20, subtotal: 20, descuento: 0, porcentajeImpuesto: 0, impuesto: 0, documentoDisponible: true, lineas: [], puedeResponder: true }],
   };
   beforeEach(() => {
-    portal = jasmine.createSpyObj<PortalService>('PortalService', ['obtenerProceso', 'responderSolicitud', 'responderCotizacion', 'descargarCotizacion']);
+    portal = jasmine.createSpyObj<PortalService>('PortalService', ['obtenerProceso', 'responderSolicitud', 'responderCotizacion', 'descargarCotizacion', 'solicitarCorreccionInforme']);
     confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
     confirmacion.confirmar.and.returnValue(Promise.resolve(true));
     portal.obtenerProceso.and.returnValue(of(structuredClone(proceso)));
@@ -62,5 +62,27 @@ describe('ProcesoPortalDetalleComponent', () => {
     portal.descargarCotizacion.and.returnValue(of(new Blob(['pdf']))); spyOn(URL, 'createObjectURL').and.returnValue('blob:portal'); spyOn(URL, 'revokeObjectURL'); spyOn(HTMLAnchorElement.prototype, 'click');
     const componente = TestBed.createComponent(ProcesoPortalDetalleComponent).componentInstance; componente.ngOnInit(); componente.descargar();
     expect(portal.descargarCotizacion).toHaveBeenCalledWith('c-1'); expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:portal');
+  });
+  it('confirma las observaciones de una vista previa compartida y actualiza el seguimiento', async () => {
+    const fixture = TestBed.createComponent(ProcesoPortalDetalleComponent);
+    const componente = fixture.componentInstance;
+    componente.ngOnInit();
+    componente.proceso!.seguimiento = { etapaActual: 'Informe', mensaje: 'Vista previa', responsable: 'Cliente', requiereAccionCliente: true, finalizado: false, actualizadoEn: '2026-10-02', etapas: [], hitos: [], informe: { id: 'i-1', numeroVersion: 1, estado: 'EnRevision', documentoDisponible: false, vistaPreviaDisponible: true, actualizadoEn: '2026-10-02' } };
+    componente.comentarioInforme = 'Corregir la descripción de la muestra';
+    portal.solicitarCorreccionInforme.and.returnValue(of(undefined));
+    await componente.corregirInforme();
+    expect(confirmacion.confirmar).toHaveBeenCalledWith(jasmine.objectContaining({ textoConfirmar: 'Enviar observaciones' }));
+    expect(portal.solicitarCorreccionInforme).toHaveBeenCalledWith('i-1', 'Corregir la descripción de la muestra');
+    expect(portal.obtenerProceso).toHaveBeenCalledTimes(2);
+    expect(componente.comentarioInforme).toBe('');
+  });
+  it('no permite solicitar cambios de una versión final desde el formulario de vista previa', async () => {
+    const componente = TestBed.createComponent(ProcesoPortalDetalleComponent).componentInstance;
+    componente.ngOnInit();
+    componente.proceso!.seguimiento = { etapaActual: 'Informe', mensaje: 'Emitido', responsable: 'Laboratorio', requiereAccionCliente: false, finalizado: true, actualizadoEn: '2026-10-02', etapas: [], hitos: [], informe: { id: 'i-1', numeroVersion: 1, estado: 'Emitido', documentoDisponible: true, vistaPreviaDisponible: false, actualizadoEn: '2026-10-02' } };
+    componente.comentarioInforme = 'Comentario';
+    await componente.corregirInforme();
+    expect(portal.solicitarCorreccionInforme).not.toHaveBeenCalled();
+    expect(confirmacion.confirmar).not.toHaveBeenCalled();
   });
 });

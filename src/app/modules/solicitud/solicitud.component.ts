@@ -10,7 +10,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Subject, debounceTime, finalize, map, switchMap, throwError } from 'rxjs';
+import { Subject, Subscription, timeout, debounceTime, finalize, map, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { SolicitudBorradorSesionService } from '../../core/services/solicitud-borrador-sesion.service';
@@ -19,6 +19,7 @@ import {
   CasoEstudio,
   ClienteEntrada,
   EntregaSolicitudEntrada,
+  EstadoCorreoRevision,
   GrupoEstadoSolicitud,
   MuestraEntrada,
   MuestraTrazabilidadEntrada,
@@ -52,7 +53,11 @@ export class SolicitudComponent implements OnInit {
   private readonly borradorSesion = inject(SolicitudBorradorSesionService);
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly busquedaAnalisisCambios = new Subject<string>();
-  private cargaAnalisis = 0;
+  private consultaAnalisis?: Subscription;
+  private consultaSeleccionados?: Subscription;
+  private consultaCorreo?: Subscription;
+  private readonly fichaAnalisis = new Map<string, AnalisisCatalogo>();
+  private consultaSolicitudes?: Subscription;
   private casoAnterior = '';
   readonly camposOrganolepticos = [
     { clave: 'color', etiqueta: 'Color' }, { clave: 'olor', etiqueta: 'Olor' },
@@ -110,6 +115,11 @@ export class SolicitudComponent implements OnInit {
   totalAnalisisDisponibles = 0;
   readonly tamanoPaginaAnalisis = 20;
   cargandoAnalisis = false;
+  errorAnalisis = '';
+  explorarCatalogo = true;
+  correoRevision?: EstadoCorreoRevision | null;
+  cargandoCorreo = false;
+  errorCorreo = '';
   indiceMuestraAnalisis = 0;
   indiceSeccionAnalisis = -1;
   cargando = false;
@@ -148,6 +158,15 @@ export class SolicitudComponent implements OnInit {
     const agrupados = new Set(this.seccionesActuales.flatMap((x) => x.analisisIds));
     return todos.filter((x) => !agrupados.has(x));
   }
+  get resultadosCatalogo(): AnalisisCatalogo[] {
+    return this.analisis.filter(item => !this.estaSeleccionado(item.id));
+  }
+
+  fichaSeleccionada(id: string): AnalisisCatalogo | undefined { return this.fichaAnalisis.get(id); }
+
+  get mostrarCatalogo(): boolean {
+    return this.formularioEditable && (this.explorarCatalogo || !!this.busquedaAnalisis.trim() || !this.seleccionados.length);
+  }
   get totalAnalisisSeleccionados(): number {
     return this.muestras.controls.reduce((total, muestra) =>
       total + ((muestra.get('analisisIds')?.value as string[] | undefined)?.length ?? 0), 0);
@@ -166,7 +185,15 @@ export class SolicitudComponent implements OnInit {
   get totalPaginas(): number { return Math.max(1, Math.ceil(this.totalSolicitudes / this.tamanoPagina)); }
 
   cambiarPestana(pestana: PestanaSolicitud): void {
+    if (this.pestanaActiva === pestana) return;
+    this.consultaSolicitudes?.unsubscribe();
+    this.consultaAnalisis?.unsubscribe();
+    this.cargando = false;
+    this.cargandoAnalisis = false;
+    this.solicitudes = [];
+    this.totalSolicitudes = 0;
     this.pestanaActiva = pestana;
+    if (pestana === 'crear' && this.pasoActual === 5) this.prepararPasoAnalisis();
     this.error = '';
     this.paginaSolicitudes = 1;
     if (pestana === 'guardadas') {
@@ -200,6 +227,8 @@ export class SolicitudComponent implements OnInit {
     this.busquedaAnalisis = '';
     this.paginaAnalisis = 1;
     this.analisis = [];
+    this.correoRevision = undefined;
+    this.explorarCatalogo = true;
     this.indiceMuestraAnalisis = 0;
     this.indiceSeccionAnalisis = -1;
     this.formulario.reset();
@@ -226,7 +255,8 @@ export class SolicitudComponent implements OnInit {
     }
     this.mensajePaso = '';
     this.pasoActual = destino;
-    if (destino === 5) this.cargarAnalisis(1);
+    if (destino === 5) this.prepararPasoAnalisis();
+    if (destino === 6) this.consultarCorreoRevision();
     this.persistirBorradorLocal();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -239,8 +269,11 @@ export class SolicitudComponent implements OnInit {
     this.busquedaAnalisisCambios.pipe(
       debounceTime(250),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => this.cargarAnalisis(1));
-    if (this.pasoActual === 5) this.cargarAnalisis(1);
+    ).subscribe(valor => {
+      if (valor === this.busquedaAnalisis && this.pestanaActiva === 'crear' && this.pasoActual === 5 && this.mostrarCatalogo)
+        this.cargarAnalisis(1);
+    });
+    if (this.pasoActual === 5) this.prepararPasoAnalisis();
     this.formulario.valueChanges.pipe(
       debounceTime(350),
       takeUntilDestroyed(this.destroyRef),
@@ -413,29 +446,80 @@ export class SolicitudComponent implements OnInit {
   }
 
   agregarSeccion(): void {
-    const secciones = [...this.seccionesActuales, { nombre: '', analisisIds: [] }];
+    if (!this.formularioEditable) return;
+    const secciones = [...this.seccionesActuales, { nombre: '', analisisIds: this.seccionesActuales.length ? [] : this.analisisSinSeccion }];
     this.muestras.at(this.indiceMuestraAnalisis).get('seccionesAnalisis')?.setValue(secciones);
-    this.indiceSeccionAnalisis = secciones.length - 1;
+    this.formulario.markAsDirty();
+    this.seleccionarSeccion(secciones.length - 1);
   }
   renombrarSeccion(indice: number, nombre: string): void {
+    if (!this.formularioEditable) return;
     const secciones = this.seccionesActuales.map((s, i) => i === indice ? { ...s, nombre } : s);
     this.muestras.at(this.indiceMuestraAnalisis).get('seccionesAnalisis')?.setValue(secciones);
+    this.formulario.markAsDirty();
   }
-  quitarSeccion(indice: number): void {
+  async quitarSeccion(indice: number): Promise<void> {
+    if (!this.formularioEditable) return;
+    const seccion = this.seccionesActuales[indice];
+    if (!seccion) return;
+    const muestra = this.muestras.at(this.indiceMuestraAnalisis);
+    const moverA = this.seccionesActuales.find((_, i) => i !== indice);
+    if (seccion.analisisIds.length && !await this.confirmacion.confirmar({
+      titulo: 'Quitar sección',
+      mensaje: `¿Quitar «${seccion.nombre || 'Sección sin nombre'}»?`,
+      detalle: moverA
+        ? `Sus análisis pasarán a «${moverA.nombre || 'la sección restante'}».`
+        : 'Sus análisis quedarán en la lista de la muestra, sin encabezado.',
+      textoConfirmar: 'Quitar sección',
+    })) return;
+    if (this.muestras.at(this.indiceMuestraAnalisis) !== muestra || this.seccionesActuales[indice] !== seccion) return;
     const secciones = this.seccionesActuales.filter((_, i) => i !== indice);
-    this.muestras.at(this.indiceMuestraAnalisis).get('seccionesAnalisis')?.setValue(secciones);
-    this.indiceSeccionAnalisis = -1;
+    if (secciones.length) secciones[0] = { ...secciones[0], analisisIds: [...secciones[0].analisisIds, ...seccion.analisisIds] };
+    muestra.get('seccionesAnalisis')?.setValue(secciones);
+    this.formulario.markAsDirty();
+    this.seleccionarSeccion(secciones.length ? 0 : -1);
   }
 
   seleccionarMuestraAnalisis(indice: number): void {
     this.indiceMuestraAnalisis = Math.min(this.muestras.length - 1, Math.max(0, indice));
-    this.indiceSeccionAnalisis = -1;
+    this.seleccionarSeccion(this.seccionesActuales.length ? 0 : -1);
+  }
+
+  seleccionarSeccion(indice: number): void {
+    this.indiceSeccionAnalisis = indice;
+    this.limpiarBusquedaAnalisis();
+    this.cargarFichasSeleccionadas();
   }
 
   cambiarBusquedaAnalisis(valor: string): void {
+    if (!valor.trim()) {
+      this.limpiarBusquedaAnalisis();
+      return;
+    }
+    this.consultaAnalisis?.unsubscribe();
     this.busquedaAnalisis = valor;
-    this.paginaAnalisis = 1;
+    this.cargandoAnalisis = true;
+    this.errorAnalisis = '';
+    this.analisis = [];
+    this.totalAnalisisDisponibles = 0;
     this.busquedaAnalisisCambios.next(valor);
+  }
+
+  limpiarBusquedaAnalisis(): void {
+    this.consultaAnalisis?.unsubscribe();
+    this.busquedaAnalisis = '';
+    this.paginaAnalisis = 1;
+    this.analisis = [];
+    this.errorAnalisis = '';
+    this.totalAnalisisDisponibles = 0;
+    this.cargandoAnalisis = false;
+    this.explorarCatalogo = false;
+    if (this.mostrarCatalogo) this.cargarAnalisis(1);
+  }
+
+  verCatalogo(): void {
+    this.explorarCatalogo = true;
+    this.cargarAnalisis(1);
   }
 
   cambiarPaginaAnalisis(pagina: number): void {
@@ -445,6 +529,7 @@ export class SolicitudComponent implements OnInit {
   }
 
   alternarAnalisis(id: string, marcado: boolean): void {
+    if (!this.formularioEditable) return;
     const muestra = this.muestras.at(this.indiceMuestraAnalisis);
     const ids = new Set(muestra.get('analisisIds')?.value as string[] ?? []);
     const secciones = this.seccionesActuales.map((s) => ({ ...s, analisisIds: s.analisisIds.filter((x) => x !== id) }));
@@ -455,6 +540,8 @@ export class SolicitudComponent implements OnInit {
     muestra.get('seccionesAnalisis')?.setValue(secciones);
     this.muestras.at(this.indiceMuestraAnalisis)?.get('analisisIds')?.setValue([...ids]);
     this.formulario.controls.analisisIds.setValue(this.analisisIdsUnicos());
+    this.formulario.markAsDirty();
+    if (!this.busquedaAnalisis && !this.seleccionados.length && !this.analisis.length) this.cargarAnalisis(1);
   }
 
   estaSeleccionado(id: string): boolean { return this.seleccionados.includes(id); }
@@ -622,7 +709,7 @@ export class SolicitudComponent implements OnInit {
     ).subscribe({
       next: (actualizada) => {
         this.aplicarSolicitud(actualizada);
-        this.aviso = `${actualizada.numeroOrden} fue generada y enviada al cliente para revisión.`;
+        this.aviso = `${actualizada.numeroOrden} está disponible para revisión. El aviso al cliente quedó en cola de correo.`;
       },
       error: (e) => {
         if (e?.solicitudIncompleta) {
@@ -632,7 +719,7 @@ export class SolicitudComponent implements OnInit {
         this.error = e?.status === 412
           ? 'La solicitud cambió en otra sesión; recárgala antes de generar.'
           : e?.status === 409
-            ? 'No se pudo habilitar la revisión. Verifica el correo del cliente y que no pertenezca a un usuario interno.'
+            ? e.error?.title ?? 'No se pudo habilitar la revisión. Verifica el correo del cliente.'
             : 'No se pudo generar y enviar la solicitud de análisis.';
       },
     });
@@ -640,6 +727,8 @@ export class SolicitudComponent implements OnInit {
 
   editar(solicitud: SolicitudRespuesta): void {
     this.cargandoSolicitud = true;
+    this.error = '';
+    this.pasoActual = 1;
     this.editando = solicitud;
     this.pestanaActiva = 'crear';
     this.api.obtener(solicitud.id).subscribe({
@@ -675,13 +764,13 @@ export class SolicitudComponent implements OnInit {
         this.enviandoRevisionId = undefined;
         this.agregarListado(actualizada);
         if (this.editando?.id === actualizada.id) this.aplicarSolicitud(actualizada);
-        this.aviso = `${actualizada.numeroOrden} fue enviada al cliente para revisión.`;
+        this.aviso = `${actualizada.numeroOrden} está disponible para revisión. El aviso al cliente quedó en cola de correo.`;
         this.cdr.markForCheck();
       },
       error: (e) => {
         this.enviandoRevisionId = undefined;
         this.error = e.status === 409
-          ? 'La solicitud debe estar completa, tener correo y no encontrarse ya en revisión.'
+          ? e.error?.title ?? 'La solicitud debe estar completa, tener correo y no encontrarse ya en revisión.'
           : 'No se pudo enviar la solicitud al cliente.';
         this.cdr.markForCheck();
       },
@@ -738,6 +827,69 @@ export class SolicitudComponent implements OnInit {
     return this.puedeEditar && solicitud.estado.toUpperCase() === 'COMPLETA';
   }
 
+  get puedeReenviarRevision(): boolean {
+    return this.puedeEditar && this.editando?.estado.toUpperCase() === 'PENDIENTEREVISIONCLIENTE'
+      && this.editando.revisionCliente?.estado.toUpperCase() === 'PENDIENTE';
+  }
+
+  get estadoCorreoLegible(): string {
+    const etiquetas: Record<string, string> = {
+      Pendiente: 'En cola', Procesando: 'Enviando', Reintento: 'En reintento',
+      Fallido: 'Envío fallido', Enviado: 'Aceptado por el servidor de correo', ArchivoLocal: 'Guardado como archivo local',
+    };
+    return this.correoRevision ? etiquetas[this.correoRevision.estado] : 'Sin registro de correo';
+  }
+
+  consultarCorreoRevision(): void {
+    this.consultaCorreo?.unsubscribe();
+    const solicitud = this.editando;
+    if (!solicitud?.revisionCliente) return;
+    this.cargandoCorreo = true;
+    this.errorCorreo = '';
+    this.consultaCorreo = this.api.estadoCorreoRevision(solicitud.id).pipe(
+      timeout(15000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: correo => {
+        if (this.editando?.id !== solicitud.id) return;
+        this.correoRevision = correo;
+        this.cargandoCorreo = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (this.editando?.id !== solicitud.id) return;
+        this.errorCorreo = 'No se pudo consultar el estado del correo.';
+        this.cargandoCorreo = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  async reenviarCorreoRevision(): Promise<void> {
+    const solicitud = this.editando;
+    if (!solicitud || !this.puedeReenviarRevision || this.enviandoRevisionId) return;
+    const confirmar = await this.confirmacion.confirmar({
+      titulo: 'Reenviar correo de revisión',
+      mensaje: `¿Reenviar el aviso de revisión de ${solicitud.numeroOrden}?`,
+      detalle: this.correoRevision?.destinatario ? `Destinatario: ${this.correoRevision.destinatario}` : undefined,
+      textoConfirmar: 'Reenviar correo',
+    });
+    if (!confirmar || this.editando?.id !== solicitud.id || this.enviandoRevisionId) return;
+    this.consultaCorreo?.unsubscribe();
+    this.cargandoCorreo = false;
+    this.enviandoRevisionId = solicitud.id;
+    this.errorCorreo = '';
+    this.api.reenviarRevision(solicitud.id).pipe(
+      timeout(15000), takeUntilDestroyed(this.destroyRef),
+      finalize(() => { this.enviandoRevisionId = undefined; this.cdr.markForCheck(); }),
+    ).subscribe({
+      next: correo => { if (this.editando?.id === solicitud.id) this.correoRevision = correo; },
+      error: e => {
+        if (this.editando?.id === solicitud.id)
+          this.errorCorreo = e.error?.title ?? 'No se pudo solicitar el reenvío. Actualiza el estado e inténtalo otra vez.';
+      },
+    });
+  }
+
   puedeEliminarBorrador(solicitud: SolicitudRespuesta): boolean {
     return this.puedeEditar && ['BORRADOR', 'INCOMPLETA'].includes(solicitud.estado.toUpperCase());
   }
@@ -753,7 +905,6 @@ export class SolicitudComponent implements OnInit {
   }
 
   buscar(): void {
-    this.paginaSolicitudes = 1;
     this.cargarSolicitudes(this.filtro, 1);
   }
 
@@ -766,8 +917,12 @@ export class SolicitudComponent implements OnInit {
   }
 
   cargarSolicitudes(filtro = '', paginaActual = 1): void {
+    this.consultaSolicitudes?.unsubscribe();
     this.cargando = true;
-    this.api.listar(paginaActual, this.tamanoPagina, filtro, this.grupoEstado).subscribe({
+    this.error = '';
+    this.consultaSolicitudes = this.api.listar(paginaActual, this.tamanoPagina, filtro, this.grupoEstado).pipe(
+      timeout(15000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (pagina) => {
         this.solicitudes = pagina.items;
         this.paginaSolicitudes = pagina.pagina;
@@ -797,12 +952,14 @@ export class SolicitudComponent implements OnInit {
     this.casoAnterior = solicitud.casoEstudioId ?? '';
     this.busquedaAnalisis = '';
     this.paginaAnalisis = 1;
-    if (this.pasoActual === 5) this.cargarAnalisis(1);
+    this.consultaCorreo?.unsubscribe();
+    this.cargandoCorreo = false;
+    this.correoRevision = undefined;
     this.muestras.clear();
     solicitud.muestras.forEach((muestra) => this.muestras.push(this.nuevaMuestra(muestra)));
     if (!solicitud.muestras.length) this.muestras.push(this.nuevaMuestra());
     this.indiceMuestraAnalisis = 0;
-    this.indiceSeccionAnalisis = -1;
+    this.indiceSeccionAnalisis = this.seccionesActuales.length ? 0 : -1;
     if (this.puedeModificar(solicitud)) this.formulario.enable({ emitEvent: false });
     else {
       this.formulario.disable({ emitEvent: false });
@@ -810,27 +967,53 @@ export class SolicitudComponent implements OnInit {
     }
     this.formulario.markAsPristine();
     this.agregarListado(solicitud);
+    if (this.pasoActual === 5) this.prepararPasoAnalisis();
+    if (this.pasoActual === 6) this.consultarCorreoRevision();
     this.aviso = this.puedeModificar(solicitud)
       ? `Editando ${solicitud.numeroOrden}. Verifica los datos antes de actualizar.`
       : `Consultando ${solicitud.numeroOrden} en modo de solo lectura.`;
   }
 
-  private cargarAnalisis(pagina = this.paginaAnalisis): void {
-    const numeroCarga = ++this.cargaAnalisis;
+  private prepararPasoAnalisis(): void {
+    if (this.indiceSeccionAnalisis < 0 && this.seccionesActuales.length) this.indiceSeccionAnalisis = 0;
+    this.cargarFichasSeleccionadas();
+    this.explorarCatalogo = !this.seleccionados.length;
+    if (this.mostrarCatalogo) this.cargarAnalisis(1);
+  }
+
+  cargarFichasSeleccionadas(): void {
+    this.consultaSeleccionados?.unsubscribe();
+    const ids = this.seleccionados.filter(id => !this.fichaAnalisis.has(id));
+    if (!ids.length) return;
+    this.consultaSeleccionados = this.api.analisisSeleccionados(ids).pipe(
+      timeout(15000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: items => {
+        for (const item of items) this.fichaAnalisis.set(item.id, item);
+        this.cdr.markForCheck();
+      },
+      error: () => this.cdr.markForCheck(),
+    });
+  }
+
+  cargarAnalisis(pagina = this.paginaAnalisis): void {
+    this.consultaAnalisis?.unsubscribe();
     this.cargandoAnalisis = true;
-    this.api.analisisDisponiblesPaginados(pagina, this.tamanoPaginaAnalisis, this.busquedaAnalisis).subscribe({
+    this.errorAnalisis = '';
+    this.consultaAnalisis = this.api.analisisDisponiblesPaginados(pagina, this.tamanoPaginaAnalisis, this.busquedaAnalisis).pipe(
+      timeout(15000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (respuesta) => {
-        if (numeroCarga !== this.cargaAnalisis) return;
         this.analisis = respuesta.items;
+        for (const item of respuesta.items) this.fichaAnalisis.set(item.id, item);
         this.paginaAnalisis = respuesta.pagina;
         this.totalAnalisisDisponibles = respuesta.total;
         this.cargandoAnalisis = false;
         this.cdr.markForCheck();
       },
       error: () => {
-        if (numeroCarga !== this.cargaAnalisis) return;
         this.cargandoAnalisis = false;
-        this.error = 'No se pudieron cargar los análisis que tienen una variante activa.';
+        this.errorAnalisis = 'No se pudieron consultar los análisis disponibles.';
         this.cdr.markForCheck();
       },
     });

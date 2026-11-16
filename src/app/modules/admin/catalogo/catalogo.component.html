@@ -8,7 +8,7 @@
   </nav>
   <p *ngIf="cargando" class="loading">Cargando catálogo…</p>
 
-  <div *ngIf="!cargando && pestana === 'lista'" class="panel">
+  <div *ngIf="pestana === 'lista'" class="panel" [attr.aria-busy]="cargando">
     <div class="panel-title"><div><h2>Lista AssayLab</h2><p>{{ listaActiva?.nombre || 'Lista vigente' }} · Valores unitarios sin IVA</p></div><button type="button" class="primary" (click)="pestana = 'crear'; analisisForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 })">Agregar análisis</button></div>
     <div class="filters">
       <label>Buscar por código o descripción<input [value]="filtroCodigo" (input)="filtroCodigo = $any($event.target).value; aplicarFiltros()" placeholder="Ej. sodio, ZnCuant, humedad" /></label>
@@ -17,12 +17,12 @@
       <label>Precio máximo<input type="text" inputmode="decimal" data-decimal [value]="precioMaximo ?? ''" (input)="precioMaximo = $any($event.target).value === '' ? null : +$any($event.target).value; aplicarFiltros()" /></label>
       <button type="button" class="secondary" (click)="limpiarFiltros()">Limpiar</button>
     </div>
-    <div class="summary"><div><strong>{{ analisisFiltrados.length }}</strong><span>análisis encontrados</span></div><div><strong>{{ valorTotalFiltrado | currency:'USD':'symbol':'1.2-2' }}</strong><span>suma de valores unitarios</span></div><div><strong>{{ pagina }} / {{ totalPaginas }}</strong><span>página actual</span></div></div>
+    <div class="summary"><div><strong>{{ total }}</strong><span>análisis encontrados</span></div><div><strong>{{ valorTotalFiltrado | currency:'USD':'symbol':'1.2-2' }}</strong><span>suma de valores unitarios</span></div><div><strong>{{ pagina }} / {{ totalPaginas }}</strong><span>página actual</span></div></div>
     <div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Valor unitario sin IVA</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
       <tr *ngFor="let item of analisisPagina"><td class="code">{{ item.codigo }}</td><td>{{ item.nombre }}</td><td>{{ item.precioVigente === null || item.precioVigente === undefined ? 'Pendiente' : (item.precioVigente | currency:'USD':'symbol':'1.2-2') }}</td><td><span class="status" [class.pending]="!item.activo || item.precioVigente === null || item.precioVigente === undefined">{{ item.activo && item.precioVigente !== null && item.precioVigente !== undefined ? 'Disponible' : 'Pendiente' }}</span></td><td><div class="row-actions"><button type="button" class="link" (click)="abrirEdicion(item)">Editar</button><button type="button" class="remove-link" *ngIf="puedeGestionarPrecios" (click)="solicitarRetiro(item)">Retirar</button></div></td></tr>
-      <tr *ngIf="analisisPagina.length === 0"><td colspan="5" class="empty">No existen análisis con esos filtros.</td></tr>
+      <tr *ngIf="!cargando && !error && analisisPagina.length === 0"><td colspan="5" class="empty">No existen análisis con esos filtros.</td></tr>
     </tbody></table></div>
-    <div class="pagination"><span>Mostrando {{ analisisPagina.length }} de {{ analisisFiltrados.length }}</span><div><button type="button" class="secondary" [disabled]="pagina === 1" (click)="irPagina(pagina - 1)">Anterior</button><button type="button" class="secondary" [disabled]="pagina === totalPaginas" (click)="irPagina(pagina + 1)">Siguiente</button></div></div>
+    <div class="pagination"><span>Mostrando {{ analisisPagina.length }} de {{ total }}</span><div><button type="button" class="secondary" [disabled]="pagina === 1" (click)="irPagina(pagina - 1)">Anterior</button><button type="button" class="secondary" [disabled]="pagina === totalPaginas" (click)="irPagina(pagina + 1)">Siguiente</button></div></div>
   </div>
 
   <div *ngIf="!cargando && pestana === 'crear'" class="panel form-panel">

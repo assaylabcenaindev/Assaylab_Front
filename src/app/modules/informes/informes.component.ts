@@ -1,14 +1,17 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, of, Subscription, switchMap, timeout } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import {
-  ClienteHistoricoOpcion, ComplementosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
+  ClienteHistoricoOpcion, ComplementosInforme, DatosDescriptivosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
   InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
 } from '../../core/services/informes.service';
 
+type FormularioInforme = ComplementosInforme & { datosDescriptivos: DatosDescriptivosInforme };
 type VistaInformes = 'pendientes' | 'credenciales' | 'finales';
 type InformeFinalVista = {
   id: string;
@@ -30,6 +33,12 @@ type InformeFinalVista = {
   styleUrl: './informes.component.css',
 })
 export class InformesComponent implements OnInit, OnDestroy {
+  private readonly destroyRef = inject(DestroyRef);
+  private lecturaPendientes?: Subscription;
+  private lecturaFinales?: Subscription;
+  paginaPendientes = 1;
+  hayMasPendientes = false;
+  totalFinales = 0;
   private readonly api = inject(InformesService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly sanitizer = inject(DomSanitizer);
@@ -74,7 +83,10 @@ export class InformesComponent implements OnInit, OnDestroy {
   procesandoId?: string;
   panelAccion?: { informeId: string; tipo: 'correccion' | 'anulacion' };
   editandoInformeId?: string;
-  complementos: ComplementosInforme = this.complementosVacios();
+  aplicandoObservacion = false;
+  emision?: { informe: InformeBandeja; conFirmaYSello?: boolean };
+  private readonly clavesEmision = new Map<string, string>();
+  complementos: FormularioInforme = this.complementosVacios();
   motivo = '';
   error = '';
   aviso = '';
@@ -92,66 +104,42 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.liberarImagenesInstitucionales();
   }
 
-  get informesPendientes(): InformeBandeja[] {
-    return this.informes.filter((informe) => informe.estado !== 'Emitido' && informe.estado !== 'Anulado');
-  }
-
-  get finalesFiltrados(): InformeFinalVista[] {
-    const generados = this.informes
-      .filter((informe) => informe.estado === 'Emitido' || informe.estado === 'Anulado')
-      .map((informe): InformeFinalVista => ({
-        id: informe.informeId ?? informe.ordenTrabajoId,
-        codigo: informe.numeroOrden,
-        clienteNombre: informe.clienteNombre,
-        clienteEmail: informe.clienteEmail,
-        muestra: `${informe.cantidadAnalisis} análisis`,
-        fecha: informe.emitidoEn,
-        origen: 'AssayLab',
-        informe,
-      }));
-    const historicos = this.historicos.map((informe): InformeFinalVista => ({
-      id: informe.id,
-      codigo: informe.numeroOriginal,
-      clienteNombre: informe.clienteNombre,
-      clienteEmail: informe.clienteEmail,
-      muestra: informe.muestra,
-      fecha: informe.fechaEmisionOriginal,
-      origen: 'Archivo histórico',
-      historico: informe,
-    }));
-    const codigo = this.filtroCodigoFinal.trim().toLocaleLowerCase();
-    const correo = this.filtroCorreoFinal.trim().toLocaleLowerCase();
-    return [...generados, ...historicos]
-      .filter((informe) => (!codigo || informe.codigo.toLocaleLowerCase().includes(codigo))
-        && (!correo || informe.clienteEmail.toLocaleLowerCase().includes(correo)))
-      .sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
-  }
-
-  get finalesPagina(): InformeFinalVista[] {
-    const inicio = (this.paginaFinales - 1) * this.tamanoPaginaFinales;
-    return this.finalesFiltrados.slice(inicio, inicio + this.tamanoPaginaFinales);
-  }
+  get informesPendientes(): InformeBandeja[] { return this.informes; }
+  finalesPagina: InformeFinalVista[] = [];
 
   get totalPaginasFinales(): number {
-    return Math.max(1, Math.ceil(this.finalesFiltrados.length / this.tamanoPaginaFinales));
+    return Math.max(1, Math.ceil(this.totalFinales / this.tamanoPaginaFinales));
   }
 
   cambiarVista(vista: VistaInformes): void {
     this.vista = vista;
+    this.cancelarPanel();
+    this.editandoInformeId = undefined;
+    this.emision = undefined;
     this.error = '';
     this.errorHistoricos = '';
+    if (vista === 'finales') {
+      this.lecturaPendientes?.unsubscribe();
+      this.cargarHistoricos();
+    } else if (vista === 'pendientes') {
+      this.lecturaFinales?.unsubscribe();
+      this.cargarPendientes(this.paginaPendientes);
+    } else {
+      this.lecturaPendientes?.unsubscribe();
+      this.lecturaFinales?.unsubscribe();
+    }
   }
 
-  filtrarFinales(): void { this.paginaFinales = 1; }
+  filtrarFinales(): void { this.cargarHistoricos(1); }
 
   limpiarFiltrosFinales(): void {
     this.filtroCodigoFinal = '';
     this.filtroCorreoFinal = '';
-    this.paginaFinales = 1;
+    this.cargarHistoricos(1);
   }
 
   cambiarPaginaFinales(pagina: number): void {
-    this.paginaFinales = Math.min(Math.max(1, pagina), this.totalPaginasFinales);
+    this.cargarHistoricos(Math.min(Math.max(1, pagina), this.totalPaginasFinales));
   }
 
   @HostListener('document:keydown.escape')
@@ -172,22 +160,57 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   cargar(): void {
-    this.cargando = true;
-    this.error = '';
-    this.api.listar().subscribe({
-      next: (informes) => { this.informes = informes; this.cargando = false; this.cdr.markForCheck(); },
-      error: () => { this.cargando = false; this.error = 'No se pudieron consultar los informes.'; this.cdr.markForCheck(); },
-    });
-    this.cargarHistoricos();
+    if (this.vista === 'finales') this.cargarHistoricos();
+    else if (this.vista === 'pendientes') this.cargarPendientes(this.paginaPendientes);
   }
 
-  private cargarHistoricos(): void {
+  cargarPendientes(pagina: number): void {
+    this.lecturaPendientes?.unsubscribe();
+    this.cargando = true;
+    this.error = '';
+    this.lecturaPendientes = this.api.listarPendientes(pagina).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef),
+      finalize(() => { this.cargando = false; this.cdr.markForCheck(); })).subscribe({
+      next: respuesta => {
+        this.informes = respuesta.items;
+        this.paginaPendientes = respuesta.pagina;
+        this.hayMasPendientes = respuesta.haySiguiente;
+        if (!respuesta.items.length && pagina > 1) queueMicrotask(() => {
+          if (!this.destroyRef.destroyed && this.vista === 'pendientes' && this.paginaPendientes === pagina)
+            this.cargarPendientes(pagina - 1);
+        });
+      },
+      error: () => { this.error = 'No se pudieron consultar los informes.'; },
+    });
+  }
+
+  private cargarHistoricos(pagina = this.paginaFinales): void {
+    this.lecturaFinales?.unsubscribe();
     this.cargandoHistoricos = true;
     this.errorHistoricos = '';
-    this.api.listarHistoricos().subscribe({
-      next: (items) => { this.historicos = items; this.cargandoHistoricos = false; this.cdr.markForCheck(); },
-      error: () => { this.cargandoHistoricos = false; this.errorHistoricos = 'No se pudo consultar el historial de informes.'; this.cdr.markForCheck(); },
-    });
+    this.lecturaFinales = this.api.listarFinales(pagina, this.filtroCodigoFinal, this.filtroCorreoFinal)
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.cargandoHistoricos = false;
+        this.cdr.markForCheck();
+      })).subscribe({
+        next: respuesta => {
+          this.totalFinales = respuesta.total;
+          this.paginaFinales = respuesta.pagina;
+          this.finalesPagina = respuesta.items.flatMap((fila): InformeFinalVista[] => {
+            if (fila.informe) {
+              const informe = fila.informe;
+              return [{ id: informe.informeId ?? informe.ordenTrabajoId, codigo: informe.numeroOrden,
+                clienteNombre: informe.clienteNombre, clienteEmail: informe.clienteEmail,
+                muestra: `${informe.cantidadAnalisis} análisis`, fecha: informe.emitidoEn, origen: 'AssayLab', informe }];
+            }
+            if (!fila.historico) return [];
+            const historico = fila.historico;
+            return [{ id: historico.id, codigo: historico.numeroOriginal, clienteNombre: historico.clienteNombre,
+              clienteEmail: historico.clienteEmail, muestra: historico.muestra, fecha: historico.fechaEmisionOriginal,
+              origen: 'Archivo histórico', historico }];
+          });
+        },
+        error: () => { this.errorHistoricos = 'No se pudo consultar el historial de informes.'; },
+      });
   }
 
   private cargarClientesHistoricos(): void {
@@ -380,29 +403,38 @@ export class InformesComponent implements OnInit, OnDestroy {
       next: (archivo) => {
         this.abrir(archivo, `vista-previa-${informe.numeroOrden}.pdf`);
         this.procesandoId = undefined;
-        this.cargar();
+        this.cdr.markForCheck();
       },
       error: () => this.fallar('No se pudo abrir la vista previa del informe.'),
     });
-    if (informe.informeId && informe.estado !== 'CorreccionSolicitada' && informe.estado !== 'Anulado') {
+    if (informe.informeId && informe.estado !== 'ListaParaNuevaVersion') {
       abrirInforme(informe.informeId);
       return;
     }
     this.api.crearVistaPrevia(informe.ordenTrabajoId).subscribe({
-      next: (respuesta) => abrirInforme(respuesta.id),
-      error: () => this.fallar('No se pudo preparar la vista previa. Verifica que todos los resultados estén completos.'),
+      next: () => this.completar('Vista previa preparada para revisión interna. Puedes abrirla desde la bandeja.'),
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudo preparar la vista previa.'),
     });
   }
 
   editarComplementos(informe: InformeBandeja): void {
-    if (!informe.informeId || this.procesandoId) return;
+    if (!informe.informeId || this.procesandoId
+      || (informe.estado !== 'EnRevision' && informe.estado !== 'ObservacionesPendientes')) return;
+    this.cancelarPanel();
+    this.cerrarEmision();
+    this.aplicandoObservacion = informe.estado === 'ObservacionesPendientes';
     this.iniciar(informe.informeId);
     this.api.obtenerDatos(informe.informeId).subscribe({
       next: ({ datos, snapshotSha256 }) => {
         const vacios = this.complementosVacios();
-        this.complementos = Object.fromEntries(Object.keys(vacios).map(campo =>
-          [campo, datos[campo as keyof ComplementosInforme] ?? vacios[campo as keyof ComplementosInforme]])) as unknown as ComplementosInforme;
-        this.complementos.snapshotSha256 = snapshotSha256;
+        this.complementos = { ...vacios, snapshotSha256 };
+        const camposTexto = ['fechaHoraTomaMuestra', 'lugarTomaMuestra', 'responsableToma', 'muestraTomadaPor',
+          'periodoEnsayo', 'temperaturaRecepcion', 'condicionRecepcion', 'contenidoEncontrado',
+          'equivalencias', 'notas', 'notaDescargo', 'comentarios', 'tituloComplementario'] as const;
+        for (const campo of camposTexto) this.complementos[campo] = datos[campo] ?? '';
+        for (const campo of Object.keys(vacios.datosDescriptivos) as (keyof typeof vacios.datosDescriptivos)[]) {
+          this.complementos.datosDescriptivos[campo] = datos[campo] ?? '';
+        }
         this.complementos.organolepticos = Array.isArray(datos.organolepticos)
           ? datos.organolepticos.map(x => ({ ...x })) : [];
         this.complementos.anexos = Array.isArray(datos.anexos)
@@ -438,14 +470,18 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.api.guardarComplementos(id, this.complementos).subscribe({
       next: () => {
         this.editandoInformeId = undefined;
-        this.completar('Datos complementarios guardados. La vista previa se actualizó y el cambio quedó en el historial.');
+        this.completar(this.aplicandoObservacion
+          ? 'Corrección aplicada. La nueva versión está lista para revisar o emitir.'
+          : 'Datos guardados. La vista previa interna se actualizó.');
       },
-      error: () => this.fallar('No se pudieron guardar los datos. Si el informe cambió, ciérralo y vuelve a abrirlo.'),
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudieron guardar los datos del informe.'),
     });
   }
 
-  private complementosVacios(): ComplementosInforme {
-    return { snapshotSha256: '', fechaHoraTomaMuestra: '', lugarTomaMuestra: '', responsableToma: '',
+  private complementosVacios(): FormularioInforme {
+    return { snapshotSha256: '', datosDescriptivos: { cliente: '', direccionCliente: '', muestra: '',
+      descripcion: '', lote: '', fechaElaboracion: '', fechaVencimiento: '', fechaRecepcion: '',
+      contenidoDeclarado: '', tipoEnvase: '' }, fechaHoraTomaMuestra: '', lugarTomaMuestra: '', responsableToma: '',
       muestraTomadaPor: '', periodoEnsayo: '', temperaturaRecepcion: '', condicionRecepcion: '',
       contenidoEncontrado: '', organolepticos: [], equivalencias: '', notas: '', notaDescargo: '', comentarios: '',
       tituloComplementario: '', anexos: [] };
@@ -456,25 +492,65 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.iniciar(informe.informeId);
     this.api.enviarVistaPrevia(informe.informeId).subscribe({
       next: () => this.completar(`La vista previa de ${informe.numeroOrden} quedó preparada para envío.`),
-      error: () => this.fallar('No se pudo preparar el correo de vista previa. Verifica que el cliente tenga un correo registrado.'),
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudo compartir la vista previa.'),
     });
   }
 
-  autorizar(informe: InformeBandeja): void {
-    if (!informe.informeId || !this.firmaActiva || !this.selloActivo || this.procesandoId) return;
-    this.iniciar(informe.informeId);
-    this.api.autorizar(informe.informeId, this.firmaActiva.id, this.selloActivo.id).subscribe({
-      next: () => this.completar(`Informe ${informe.numeroOrden} autorizado para emisión.`),
-      error: () => this.fallar('No se pudo autorizar el informe con la firma y el sello activos.'),
+  get puedeEmitir(): boolean {
+    return this.auth.tienePermiso('INFORME_AUTORIZAR') && this.auth.tienePermiso('INFORME_FIRMAR');
+  }
+
+  abrirEmision(informe: InformeBandeja): void {
+    if (this.procesandoId || !this.puedeEmitir
+      || (informe.informeId && informe.estado !== 'EnRevision' && informe.estado !== 'Autorizado')) return;
+    this.cancelarPanel();
+    this.error = '';
+    this.editandoInformeId = undefined;
+    this.emision = { informe, conFirmaYSello: informe.estado === 'Autorizado' ? (informe.conFirmaYSello ?? true) : undefined };
+  }
+
+  cerrarEmision(): void {
+    if (this.procesandoId) return;
+    this.emision = undefined;
+    this.error = '';
+  }
+
+  previsualizarFormato(): void {
+    const seleccion = this.emision;
+    if (!seleccion || seleccion.conFirmaYSello === undefined || this.procesandoId || !this.puedeEmitir) return;
+    this.iniciar(seleccion.informe.ordenTrabajoId);
+    this.api.previsualizarFinal(seleccion.informe.ordenTrabajoId, seleccion.conFirmaYSello).subscribe({
+      next: (pdf) => {
+        this.procesandoId = undefined;
+        this.abrir(pdf, 'vista-previa-formato-final.pdf');
+      },
+      error: async (error) => {
+        const problema = error.error instanceof Blob ? await error.error.text().then(JSON.parse).catch(() => null) : error.error;
+        this.fallar(problema?.title ?? 'No se pudo abrir la vista previa del formato final.');
+      },
     });
   }
 
-  emitir(informe: InformeBandeja): void {
-    if (!informe.informeId || this.procesandoId) return;
-    this.iniciar(informe.informeId);
-    this.api.emitir(informe.informeId, crypto.randomUUID()).subscribe({
-      next: () => this.completar(`Informe final ${informe.numeroOrden} emitido y protegido correctamente.`),
-      error: () => this.fallar('No se pudo emitir el informe final.'),
+  confirmarEmision(): void {
+    const seleccion = this.emision;
+    if (!seleccion || !this.puedeEmitir || this.procesandoId || seleccion.conFirmaYSello === undefined) return;
+    const { informe, conFirmaYSello } = seleccion;
+    if (conFirmaYSello && informe.estado !== 'Autorizado' && (!this.firmaActiva || !this.selloActivo)) return;
+    this.iniciar(informe.ordenTrabajoId);
+    const preparar = informe.informeId
+      ? of({ id: informe.informeId }) : this.api.crearVistaPrevia(informe.ordenTrabajoId);
+    preparar.pipe(switchMap(({ id }) => {
+      const solicitud = id + ':' + conFirmaYSello;
+      const clave = this.clavesEmision.get(solicitud) ?? crypto.randomUUID();
+      this.clavesEmision.set(solicitud, clave);
+      return informe.estado === 'Autorizado'
+        ? this.api.emitir(id, clave) : this.api.emitirFinal(id, conFirmaYSello, clave);
+    })).subscribe({
+      next: () => {
+        this.emision = undefined;
+        this.completar('Informe final ' + informe.numeroOrden + ' emitido con QR de verificación.');
+      },
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudo emitir el informe final.'),
     });
   }
 
@@ -488,7 +564,9 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   abrirPanel(informe: InformeBandeja, tipo: 'correccion' | 'anulacion'): void {
-    if (!informe.informeId) return;
+    if (!informe.informeId || this.procesandoId) return;
+    this.editandoInformeId = undefined;
+    this.cerrarEmision();
     this.panelAccion = { informeId: informe.informeId, tipo };
     this.motivo = '';
   }
@@ -496,7 +574,8 @@ export class InformesComponent implements OnInit, OnDestroy {
   cancelarPanel(): void { this.panelAccion = undefined; this.motivo = ''; }
 
   confirmarAccion(informe: InformeBandeja): void {
-    if (!informe.informeId || !this.panelAccion || this.motivo.trim().length < 5) return;
+    if (!informe.informeId || this.panelAccion?.informeId !== informe.informeId
+      || this.procesandoId || this.motivo.trim().length < 5) return;
     this.iniciar(informe.informeId);
     const solicitud = this.panelAccion.tipo === 'correccion'
       ? this.api.solicitarCorreccion(informe.informeId, this.motivo.trim())
@@ -506,7 +585,7 @@ export class InformesComponent implements OnInit, OnDestroy {
       : `El informe ${informe.numeroOrden} quedó anulado. El PDF emitido se conserva para auditoría.`;
     solicitud.subscribe({
       next: () => { this.cancelarPanel(); this.completar(mensaje); },
-      error: () => this.fallar('No se pudo registrar la acción solicitada.'),
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudo registrar la acción solicitada.'),
     });
   }
 
@@ -558,6 +637,8 @@ export class InformesComponent implements OnInit, OnDestroy {
   etiquetaEstado(estado?: EstadoInforme): string {
     return ({
       EnRevision: 'En revisión', CorreccionSolicitada: 'Corrección solicitada',
+      ObservacionesPendientes: 'Observaciones del cliente', EnCorreccionAnalisis: 'Devuelto a análisis',
+      ListaParaNuevaVersion: 'Orden devuelta a Informes',
       Autorizado: 'Autorizado', Emitido: 'Emitido', Anulado: 'Anulado',
     } as Record<EstadoInforme, string>)[estado || 'EnRevision'];
   }

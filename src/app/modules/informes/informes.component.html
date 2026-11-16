@@ -3,22 +3,22 @@
     <div>
       <p class="eyebrow">Emisión documental</p>
       <h1>Informes de resultados</h1>
-      <p>Revisa los resultados, solicita ajustes, autoriza con la firma institucional y emite el PDF final verificable.</p>
+      <p>Revisa los datos, atiende observaciones y emite el PDF final con verificación por QR.</p>
     </div>
     <button type="button" class="secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
   </header>
 
   <p class="message success" *ngIf="aviso" role="status">{{ aviso }}</p>
-  <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
+  <p class="message error" *ngIf="error && !editandoInformeId && !emision" role="alert">{{ error }}</p>
 
   <nav class="module-tabs" aria-label="Secciones de informes de resultados">
     <button type="button" [class.active]="vista === 'pendientes'" (click)="cambiarVista('pendientes')">
-      Aprobar informes finales <span>{{ informesPendientes.length }}</span>
+      Revisión y emisión <span>{{ informesPendientes.length }}</span>
     </button>
     <button type="button" *ngIf="auth.tienePermiso('INFORME_FIRMAR')"
-      [class.active]="vista === 'credenciales'" (click)="cambiarVista('credenciales')">Firma y sello</button>
+      [class.active]="vista === 'credenciales'" (click)="cambiarVista('credenciales')">Firma y sello institucionales</button>
     <button type="button" [class.active]="vista === 'finales'" (click)="cambiarVista('finales')">
-      Todos los informes finales <span>{{ finalesFiltrados.length }}</span>
+      Todos los informes finales <span>{{ totalFinales }}</span>
     </button>
   </nav>
 
@@ -26,7 +26,7 @@
     <header>
       <p class="eyebrow">Credenciales institucionales</p>
       <h2>Firma y sello del informe final</h2>
-      <p>Ambas imágenes se incorporan únicamente al PDF final autorizado. La vista previa se muestra sin firma ni sello.</p>
+      <p>Las imágenes vigentes se usan cuando Administración o Dirección Técnica emiten con logo, firma y sello.</p>
     </header>
     <div class="credentials-grid">
       <article class="credential-card">
@@ -73,6 +73,16 @@
       <h2>No hay órdenes listas para informe</h2>
       <p>Cuando una orden complete todos sus análisis y sea enviada a informe, aparecerá aquí.</p>
     </div>
+    <details class="report-help">
+      <summary><i class="pi pi-info-circle" aria-hidden="true"></i> Cómo revisar y emitir</summary>
+      <dl>
+        <dt>Abrir vista previa interna</dt><dd>Abre el borrador del laboratorio.</dd>
+        <dt>Completar datos del informe</dt><dd>Edita los datos descriptivos y los anexos del PDF.</dd>
+        <dt>Enviar vista previa al cliente</dt><dd>Comparte el borrador por correo y en el portal. El cliente puede enviar observaciones. Puedes emitir aunque no responda.</dd>
+        <dt>Devolver a Orden de trabajo</dt><dd>Reabre la orden para que el equipo revise un resultado o método.</dd>
+        <dt>Emitir informe final</dt><dd>Administración o Dirección Técnica pueden previsualizar el formato y confirmar el envío. El PDF queda disponible en el portal y se envía al correo registrado.</dd>
+      </dl>
+    </details>
     <article class="report-card" *ngFor="let informe of informesPendientes">
       <div>
         <span class="status" [attr.data-state]="informe.estado || 'Pendiente'">{{ informe.informeId ? etiquetaEstado(informe.estado) : 'Pendiente de vista previa' }}</span>
@@ -81,22 +91,54 @@
         <small *ngIf="informe.autorizadoEn">Autorizado: {{ informe.autorizadoEn | date:'medium' }}</small>
         <small *ngIf="informe.emitidoEn">Emisión final: {{ informe.emitidoEn | date:'medium' }}</small>
         <small class="annulled" *ngIf="informe.motivoAnulacion">Motivo de anulación: {{ informe.motivoAnulacion }}</small>
+        <small *ngIf="informe.vistaPreviaCompartida && informe.estado === 'EnRevision'">Vista previa compartida. La respuesta del cliente es opcional.</small>
       </div>
       <div class="actions">
-        <button type="button" class="secondary" (click)="prepararVistaPrevia(informe)" [disabled]="!!procesandoId || informe.estado === 'Emitido'">{{ informe.informeId ? 'Abrir vista previa' : 'Preparar vista previa' }}</button>
-        <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision'" (click)="editarComplementos(informe)" [disabled]="!!procesandoId">Completar datos del informe</button>
-        <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('VISTA_PREVIA_ENVIAR')" (click)="enviarVistaPrevia(informe)" [disabled]="!!procesandoId">Enviar vista previa</button>
-        <button type="button" class="danger-outline" *ngIf="informe.estado === 'EnRevision'" (click)="abrirPanel(informe, 'correccion')" [disabled]="!!procesandoId">Solicitar corrección</button>
-        <button type="button" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="autorizar(informe)" [disabled]="!!procesandoId || !firmaActiva || !selloActivo">Autorizar</button>
-        <button type="button" *ngIf="informe.estado === 'Autorizado' && auth.tienePermiso('INFORME_FIRMAR')" (click)="emitir(informe)" [disabled]="!!procesandoId">Emitir informe final</button>
-        <button type="button" *ngIf="informe.documentoFinalId" (click)="descargar(informe)" [disabled]="!!procesandoId">Descargar PDF</button>
-        <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')" (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular</button>
+        <button type="button" *ngIf="!informe.informeId || informe.estado === 'ListaParaNuevaVersion'"
+          (click)="prepararVistaPrevia(informe)" [disabled]="!!procesandoId">
+          {{ procesandoId === informe.ordenTrabajoId ? 'Preparando…' : informe.informeId ? 'Preparar nueva versión' : 'Preparar vista previa' }}
+        </button>
+        <button type="button" class="secondary" *ngIf="informe.vistaPreviaDocumentoId && informe.estado !== 'ListaParaNuevaVersion'"
+          (click)="prepararVistaPrevia(informe)" [disabled]="!!procesandoId">Abrir vista previa interna</button>
+        <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision'"
+          (click)="editarComplementos(informe)" [disabled]="!!procesandoId">Completar datos del informe</button>
+        <button type="button" class="secondary" *ngIf="informe.estado === 'EnRevision' && auth.tienePermiso('VISTA_PREVIA_ENVIAR')"
+          (click)="enviarVistaPrevia(informe)" [disabled]="!!procesandoId">Enviar vista previa al cliente</button>
+        <button type="button" *ngIf="informe.estado === 'ObservacionesPendientes'" (click)="editarComplementos(informe)"
+          [disabled]="!!procesandoId">Aplicar corrección en el informe</button>
+        <button type="button" class="danger-outline" *ngIf="informe.estado === 'EnRevision' || informe.estado === 'ObservacionesPendientes'"
+          (click)="abrirPanel(informe, 'correccion')" [disabled]="!!procesandoId">Devolver a Orden de trabajo</button>
+        <button type="button" *ngIf="puedeEmitir && (!informe.informeId || informe.estado === 'EnRevision'
+            || informe.estado === 'Autorizado')"
+          [class.secondary]="!informe.informeId" (click)="abrirEmision(informe)" [disabled]="!!procesandoId">Emitir informe final</button>
       </div>
+      <aside class="review-observation" *ngIf="informe.observacionRevision && informe.estado !== 'EnRevision'">
+        <strong>{{ informe.estado === 'ListaParaNuevaVersion' ? 'Motivo de la revisión anterior' : 'Observaciones para corregir' }}</strong>
+        <p *ngIf="informe.observacionCliente">{{ informe.observacionCliente }}</p>
+        <p>{{ informe.observacionRevision }}</p>
+        <small *ngIf="informe.estado === 'ObservacionesPendientes'">Corrige los datos descriptivos aquí o devuelve la orden si hace falta revisar un resultado.</small>
+        <small *ngIf="informe.estado === 'EnCorreccionAnalisis'">El equipo de análisis tiene la orden. Podrás continuar cuando la envíe de vuelta.</small>
+        <small *ngIf="informe.estado === 'ListaParaNuevaVersion'">La orden ya regresó. Prepara una nueva versión con los resultados registrados.</small>
+      </aside>
+      <ng-container *ngIf="emision as seleccion">
+        <ng-container *ngIf="seleccion.informe.ordenTrabajoId === informe.ordenTrabajoId"
+          [ngTemplateOutlet]="formatoEmision" [ngTemplateOutletContext]="{ $implicit: seleccion }"></ng-container>
+      </ng-container>
       <form class="report-details" *ngIf="editandoInformeId && editandoInformeId === informe.informeId" (ngSubmit)="guardarComplementos()">
-        <div class="historical-heading"><div><h3>Datos complementarios de {{ informe.numeroOrden }}</h3>
-          <p>Completa solo los datos respaldados por la recepción o el ensayo. Los resultados del analista se conservan en la orden de trabajo.</p></div>
+        <div class="historical-heading"><div><h3>{{ aplicandoObservacion ? 'Aplicar corrección' : 'Datos del informe' }} · {{ informe.numeroOrden }}</h3>
+          <p>Guarda los cambios para actualizar el borrador. Después puedes abrir la versión vigente, compartirla con el cliente o emitirla.</p></div>
           <button type="button" class="secondary" (click)="editandoInformeId = undefined">Cerrar</button></div>
         <div class="report-fields">
+          <label>Cliente<input name="clienteInforme" [(ngModel)]="complementos.datosDescriptivos.cliente" maxlength="250" required></label>
+          <label>Dirección del cliente<input name="direccionCliente" [(ngModel)]="complementos.datosDescriptivos.direccionCliente" maxlength="500"></label>
+          <label>Muestra<input name="muestraInforme" [(ngModel)]="complementos.datosDescriptivos.muestra" maxlength="250" required></label>
+          <label>Descripción de la muestra<input name="descripcionMuestra" [(ngModel)]="complementos.datosDescriptivos.descripcion" maxlength="500"></label>
+          <label>Lote o identificación<input name="loteMuestra" [(ngModel)]="complementos.datosDescriptivos.lote" maxlength="200"></label>
+          <label>Fecha de elaboración<input name="fechaElaboracion" [(ngModel)]="complementos.datosDescriptivos.fechaElaboracion" maxlength="100"></label>
+          <label>Fecha de vencimiento<input name="fechaVencimiento" [(ngModel)]="complementos.datosDescriptivos.fechaVencimiento" maxlength="100"></label>
+          <label>Fecha de recepción<input name="fechaRecepcion" [(ngModel)]="complementos.datosDescriptivos.fechaRecepcion" maxlength="100"></label>
+          <label>Contenido declarado<input name="contenidoDeclarado" [(ngModel)]="complementos.datosDescriptivos.contenidoDeclarado" maxlength="150"></label>
+          <label>Tipo de envase<input name="tipoEnvase" [(ngModel)]="complementos.datosDescriptivos.tipoEnvase" maxlength="250"></label>
           <label>Título complementario (opcional)<input name="tituloComplementario" [(ngModel)]="complementos.tituloComplementario" maxlength="150" placeholder="Ej. Certificado de control de calidad"></label>
           <label>Fecha y hora de toma de muestra<input name="fechaHoraTomaMuestra" [(ngModel)]="complementos.fechaHoraTomaMuestra" maxlength="100"></label>
           <label>Lugar de toma<input name="lugarTomaMuestra" [(ngModel)]="complementos.lugarTomaMuestra" maxlength="250"></label>
@@ -143,27 +185,71 @@
           <label>Nota de descargo<textarea name="notaDescargo" [(ngModel)]="complementos.notaDescargo" maxlength="2000"></textarea></label>
           <label>Comentarios<textarea name="comentarios" [(ngModel)]="complementos.comentarios" maxlength="2000"></textarea></label>
         </div>
-        <button type="submit" [disabled]="!!procesandoId">Guardar y actualizar vista previa</button>
+        <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
+        <button type="submit" [disabled]="!!procesandoId">{{ procesandoId ? 'Guardando…' : aplicandoObservacion ? 'Aplicar y preparar nueva versión' : 'Guardar y actualizar vista previa' }}</button>
       </form>
-      <form class="reason-form" *ngIf="panelAccion?.informeId === informe.informeId" (ngSubmit)="confirmarAccion(informe)">
-        <label [for]="'motivo-' + informe.ordenTrabajoId">{{ panelAccion?.tipo === 'correccion' ? 'Motivo de la corrección' : 'Motivo de la anulación' }}</label>
-        <textarea [id]="'motivo-' + informe.ordenTrabajoId" name="motivo" [(ngModel)]="motivo" minlength="5" maxlength="500" required></textarea>
-        <div class="reason-actions">
-          <button type="button" class="secondary" (click)="cancelarPanel()">Cancelar</button>
-          <button type="submit" [class.danger]="panelAccion?.tipo === 'anulacion'" [disabled]="motivo.trim().length < 5 || !!procesandoId">Confirmar</button>
-        </div>
-      </form>
+      <ng-container *ngIf="panelAccion as panel">
+        <ng-container *ngIf="panel.informeId === informe.informeId">
+          <ng-container *ngTemplateOutlet="motivoAccion; context: { $implicit: informe }"></ng-container>
+        </ng-container>
+      </ng-container>
     </article>
+    <nav class="pagination" *ngIf="paginaPendientes > 1 || hayMasPendientes" aria-label="Páginas de informes pendientes">
+      <button type="button" class="secondary" [disabled]="cargando || paginaPendientes === 1" (click)="cargarPendientes(paginaPendientes - 1)">Anterior</button>
+      <span>Página {{ paginaPendientes }}</span>
+      <button type="button" class="secondary" [disabled]="cargando || !hayMasPendientes" (click)="cargarPendientes(paginaPendientes + 1)">Siguiente</button>
+    </nav>
   </section>
 
-  <section class="reports-panel historical-panel" *ngIf="vista === 'finales'" [attr.aria-busy]="cargando || cargandoHistoricos">
+  <ng-template #motivoAccion let-informe>
+    <form class="reason-form" (ngSubmit)="confirmarAccion(informe)">
+      <p *ngIf="panelAccion?.tipo === 'correccion'">La orden volverá al equipo de análisis. Cuando la envíen de vuelta, podrás preparar una nueva versión.</p>
+      <p *ngIf="panelAccion?.tipo === 'anulacion'">El QR identificará el informe como anulado. El PDF emitido quedará en el historial.</p>
+      <label [for]="'motivo-' + informe.ordenTrabajoId">{{ panelAccion?.tipo === 'correccion' ? 'Motivo de la devolución' : 'Motivo de la anulación' }}</label>
+      <textarea [id]="'motivo-' + informe.ordenTrabajoId" name="motivo" [(ngModel)]="motivo" minlength="5" maxlength="500" required></textarea>
+      <div class="reason-actions">
+        <button type="button" class="secondary" (click)="cancelarPanel()" [disabled]="!!procesandoId">Cancelar</button>
+        <button type="submit" class="danger" [disabled]="motivo.trim().length < 5 || !!procesandoId">
+          {{ panelAccion?.tipo === 'correccion' ? 'Devolver orden' : 'Confirmar anulación' }}
+        </button>
+      </div>
+    </form>
+  </ng-template>
+
+  <ng-template #formatoEmision let-seleccion>
+  <form class="report-details emission-panel" (ngSubmit)="confirmarEmision()">
+    <h2>Emitir informe final · {{ seleccion.informe.numeroOrden }}</h2>
+    <p>La vista previa lleva un QR identificativo. Al emitir, el PDF recibe su código único de verificación.</p>
+    <fieldset *ngIf="seleccion.informe.estado !== 'Autorizado'">
+      <legend>Formato del informe</legend>
+      <label><input type="radio" name="formatoEmision" [checked]="seleccion.conFirmaYSello === false"
+        (change)="seleccion.conFirmaYSello = false"> Sin logo, firma ni sello</label>
+      <label><input type="radio" name="formatoEmision" [checked]="seleccion.conFirmaYSello === true"
+        (change)="seleccion.conFirmaYSello = true"
+        [disabled]="!firmaActiva || !selloActivo"> Con logo, firma y sello</label>
+      <p *ngIf="!firmaActiva || !selloActivo">Para emitir con firma y sello, registra las dos imágenes en <button type="button" class="secondary" (click)="cambiarVista('credenciales')">Firma y sello</button>.</p>
+    </fieldset>
+    <p *ngIf="seleccion.informe.estado === 'Autorizado'">Se usará el formato de la autorización técnica registrada.</p>
+    <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
+    <div class="reason-actions">
+      <button type="button" class="secondary" (click)="cerrarEmision()" [disabled]="!!procesandoId">Cancelar</button>
+      <button type="button" class="secondary" (click)="previsualizarFormato()"
+        [disabled]="!!procesandoId || seleccion.conFirmaYSello === undefined">Abrir vista previa del formato</button>
+      <button type="submit" [disabled]="!!procesandoId || seleccion.conFirmaYSello === undefined">
+        Confirmar, emitir y enviar
+      </button>
+    </div>
+  </form>
+  </ng-template>
+
+  <section class="reports-panel historical-panel" *ngIf="vista === 'finales'" [attr.aria-busy]="cargandoHistoricos">
     <div class="historical-heading">
       <div>
         <p class="eyebrow">Archivo del laboratorio</p>
         <h2>Todos los informes finales</h2>
         <p>Consulta en un solo lugar los informes emitidos por AssayLab y los documentos históricos ya registrados.</p>
       </div>
-      <span class="historical-count" *ngIf="!cargando && !cargandoHistoricos">{{ finalesFiltrados.length }} informes</span>
+      <span class="historical-count" *ngIf="!cargando && !cargandoHistoricos">{{ totalFinales }} informes</span>
     </div>
     <p class="message error" *ngIf="errorHistoricos" role="alert">{{ errorHistoricos }}</p>
     <div class="final-filters">
@@ -176,7 +262,7 @@
       <button type="button" class="secondary" (click)="limpiarFiltrosFinales()" [disabled]="!filtroCodigoFinal && !filtroCorreoFinal">Limpiar filtros</button>
     </div>
     <p class="loading" *ngIf="cargando || cargandoHistoricos">Consultando informes finales…</p>
-    <p class="empty" *ngIf="!cargando && !cargandoHistoricos && !finalesFiltrados.length && !errorHistoricos">No hay informes finales que coincidan con los filtros.</p>
+    <p class="empty" *ngIf="!cargandoHistoricos && !totalFinales && !errorHistoricos">No hay informes finales que coincidan con los filtros.</p>
     <article class="report-card" *ngFor="let item of finalesPagina">
       <div>
         <span class="status" data-state="Emitido">{{ item.origen }}</span>
@@ -191,12 +277,21 @@
         <button type="button" class="secondary" *ngIf="item.historico" (click)="verHistorico(item.historico)" [disabled]="guardandoHistorico">Ver resultados</button>
         <button type="button" class="secondary" *ngIf="item.historico && auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
           (click)="editarHistorico(item.historico)" [disabled]="guardandoHistorico">Editar resultados</button>
+        <ng-container *ngIf="item.informe as informe">
+          <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')"
+            (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular informe</button>
+        </ng-container>
       </div>
+      <ng-container *ngIf="item.informe as informe">
+        <ng-container *ngIf="panelAccion?.informeId === informe.informeId && panelAccion">
+          <ng-container *ngTemplateOutlet="motivoAccion; context: { $implicit: informe }"></ng-container>
+        </ng-container>
+      </ng-container>
     </article>
-    <nav class="pagination" *ngIf="!cargando && !cargandoHistoricos && finalesFiltrados.length" aria-label="Paginación de informes finales">
-      <button type="button" class="secondary" (click)="cambiarPaginaFinales(paginaFinales - 1)" [disabled]="paginaFinales === 1">Anterior</button>
+    <nav class="pagination" *ngIf="!cargandoHistoricos && totalFinales" aria-label="Paginación de informes finales">
+      <button type="button" class="secondary" (click)="cambiarPaginaFinales(paginaFinales - 1)" [disabled]="cargandoHistoricos || paginaFinales === 1">Anterior</button>
       <span>Página {{ paginaFinales }} de {{ totalPaginasFinales }} · 20 por página</span>
-      <button type="button" class="secondary" (click)="cambiarPaginaFinales(paginaFinales + 1)" [disabled]="paginaFinales === totalPaginasFinales">Siguiente</button>
+      <button type="button" class="secondary" (click)="cambiarPaginaFinales(paginaFinales + 1)" [disabled]="cargandoHistoricos || paginaFinales === totalPaginasFinales">Siguiente</button>
     </nav>
     <form class="historical-editor" *ngIf="editandoHistorico as informe" (ngSubmit)="guardarTranscripcionHistorica()">
       <div class="historical-heading">

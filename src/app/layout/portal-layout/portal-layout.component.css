@@ -1,4 +1,4 @@
-:host { display:block; min-height:100vh; background:#f6fbf5; color:#246f24; }
+:host { display:block; min-height:100vh; background:#f6fbf5; color:#24364b; }
 .portal-header { min-height:72px; padding:.75rem clamp(1rem,4vw,3rem); display:flex; align-items:center; gap:2rem; background:#fff; border-bottom:1px solid #b9dfb3; }
 .brand img { display:block; width:150px; max-height:48px; object-fit:contain; }
 nav { flex:1; }
@@ -6,5 +6,7 @@ nav a { color:#246f24; font-weight:600; text-decoration:none; padding:.65rem .9r
 nav a.active { background:#eaf7e8; color:#246f24; }
 .session { display:flex; align-items:center; gap:1rem; }
 button { border:1px solid #246f24; background:#fff; color:#246f24; border-radius:8px; padding:.6rem .85rem; cursor:pointer; }
-.portal-main { width:min(1120px,calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
+.portal-main { width:min(1280px,calc(100% - 2rem)); margin:0 auto; padding:2rem 0 4rem; }
 @media(max-width:700px){ .portal-header{flex-wrap:wrap;gap:.75rem}.session{width:100%;justify-content:space-between}.portal-main{padding-top:1rem} }
+
+.portal-header{position:sticky;top:0;z-index:20;box-shadow:0 2px 14px #243b1910}.portal-header nav{display:flex;gap:.3rem;flex-wrap:wrap}.session>span{color:#324839;font-size:.85rem;font-weight:650}.portal-header nav a{white-space:nowrap}.portal-header nav a.active{box-shadow:inset 0 -2px #44ad33}

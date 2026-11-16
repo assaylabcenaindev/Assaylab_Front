@@ -533,8 +533,27 @@ textarea[aria-required='true'].ng-touched.ng-invalid {
 .operational-trace > .form-grid,
 .operational-trace > fieldset { margin: 0 16px 16px; }
 
-.analysis-search { margin-top: 16px; }
-.analysis-search small { margin-top: 2px; }
+.analysis-sections { margin: 16px 0; padding: 14px; border: 1px solid var(--lab-border); border-radius: 12px; }
+.analysis-section-heading, .section-editor, .review-mail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.analysis-section-heading h3, .review-mail h3 { margin: 0 0 4px; }
+.analysis-section-heading small { color: #52644e; }
+.analysis-sections .sample-analysis-selector { margin: 12px 0 0; }
+.section-editor { align-items: end; margin-top: 12px; }
+.section-editor label { flex: 1 1 250px; }
+.section-editor button { min-height: 40px; }
+.analysis-search { margin: 16px 0 12px; }
+.analysis-search-input { position: relative; }
+.analysis-search-input input { padding-right: 46px; }
+.analysis-search-input button { position: absolute; inset: 3px 4px 3px auto; min-width: 38px; }
+.selected-analyses { margin-bottom: 12px; }
+.review-mail { margin: 18px 0 0; padding: 14px 16px; border: 1px solid var(--lab-border); border-radius: 12px; background: #f4faf3; }
+.review-mail p { margin: 4px 0; }
 .sample-analysis-selector {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));

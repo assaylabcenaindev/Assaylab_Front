@@ -14,24 +14,30 @@
     <h2>Aún no tienes informes emitidos</h2>
     <p>Cuando el laboratorio autorice y emita un informe final, aparecerá aquí.</p>
   </div>
-  <div class="cards" *ngIf="!cargando && !error && informes.length">
+  <div class="cards" *ngIf="informes.length">
     <article *ngFor="let informe of informes">
       <span>Informe final</span>
       <h2>{{ informe.numeroOrden }}</h2>
       <p>Versión {{ informe.numeroVersion }}</p>
-      <small>Emitido {{ informe.emitidoEn | date:'medium' }}</small>
+      <small>Emitido {{ informe.emitidoEn | date:'dd/MM/yyyy, HH:mm' }}</small>
+      <a [routerLink]="['/portal/procesos', informe.numeroOrden]">Ver trazabilidad del proceso →</a>
       <button type="button" (click)="descargar(informe)" [disabled]="!!descargandoId || !informe.documentoDisponible">
         {{ descargandoId === informe.id ? 'Descargando…' : 'Descargar PDF' }}
       </button>
     </article>
   </div>
 
+  <nav *ngIf="pagina > 1 || haySiguiente" aria-label="Páginas de informes">
+    <button type="button" class="secondary" [disabled]="cargando || pagina === 1" (click)="cargarEmitidos(pagina - 1)">Anterior</button>
+    <span>Página {{ pagina }}</span>
+    <button type="button" class="secondary" [disabled]="cargando || !haySiguiente" (click)="cargarEmitidos(pagina + 1)">Siguiente</button>
+  </nav>
   <section class="historical-reports">
     <h2>Informes históricos</h2>
     <p>PDF originales emitidos por el laboratorio antes de su registro en AssayLab.</p>
     <p class="error" *ngIf="errorHistoricos" role="alert">{{ errorHistoricos }}</p>
     <p class="loading" *ngIf="cargandoHistoricos">Consultando el archivo histórico…</p>
-    <div class="cards" *ngIf="!cargandoHistoricos && historicos.length">
+    <div class="cards" *ngIf="historicos.length">
       <article *ngFor="let informe of historicos">
         <span>Original histórico</span>
         <h3>{{ informe.numeroOriginal }}</h3>
@@ -43,5 +49,10 @@
       </article>
     </div>
     <p class="empty" *ngIf="!cargandoHistoricos && !historicos.length && !errorHistoricos">No hay informes históricos asociados a tu cuenta.</p>
+    <nav *ngIf="paginaHistorica > 1 || haySiguienteHistorica" aria-label="Páginas de informes históricos">
+      <button type="button" class="secondary" [disabled]="cargandoHistoricos || paginaHistorica === 1" (click)="cargarHistoricos(paginaHistorica - 1)">Anterior</button>
+      <span>Página {{ paginaHistorica }}</span>
+      <button type="button" class="secondary" [disabled]="cargandoHistoricos || !haySiguienteHistorica" (click)="cargarHistoricos(paginaHistorica + 1)">Siguiente</button>
+    </nav>
   </section>
 </section>

@@ -6,11 +6,18 @@ import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 export type EstadoInforme =
   | 'EnRevision'
   | 'CorreccionSolicitada'
+  | 'ObservacionesPendientes'
+  | 'EnCorreccionAnalisis'
+  | 'ListaParaNuevaVersion'
   | 'Autorizado'
   | 'Emitido'
   | 'Anulado';
 
 export interface InformeBandeja {
+  observacionRevision?: string;
+  observacionCliente?: string;
+  vistaPreviaCompartida?: boolean;
+  conFirmaYSello?: boolean;
   ordenTrabajoId: string;
   informeId?: string;
   numeroOrden: string;
@@ -110,7 +117,21 @@ export interface InformeRespuesta {
   motivoAnulacion?: string;
 }
 
+export interface DatosDescriptivosInforme {
+  cliente: string;
+  direccionCliente: string;
+  muestra: string;
+  descripcion: string;
+  lote: string;
+  fechaElaboracion: string;
+  fechaVencimiento: string;
+  fechaRecepcion: string;
+  contenidoDeclarado: string;
+  tipoEnvase: string;
+}
+
 export interface ComplementosInforme {
+  datosDescriptivos?: DatosDescriptivosInforme;
   snapshotSha256: string;
   fechaHoraTomaMuestra: string;
   lugarTomaMuestra: string;
@@ -136,7 +157,7 @@ export interface ComplementosInforme {
 
 export interface DatosInformeEditable {
   snapshotSha256: string;
-  datos: ComplementosInforme;
+  datos: Omit<ComplementosInforme, 'datosDescriptivos'> & Partial<DatosDescriptivosInforme>;
 }
 
 export interface FirmaUsuario {
@@ -153,6 +174,18 @@ export class InformesService {
 
   listar(): Observable<InformeBandeja[]> {
     return this.http.get<InformeBandeja[]>('/api/v1/informes');
+  }
+
+  listarPendientes(pagina: number) {
+    return this.http.get<{ items: InformeBandeja[]; pagina: number; haySiguiente: boolean }>('/api/v1/informes/pagina', {
+      params: { vista: 'pendientes', pagina },
+    });
+  }
+
+  listarFinales(pagina: number, codigo: string, correo: string) {
+    return this.http.get<{ items: { informe: InformeBandeja | null; historico: InformeHistoricoResumen | null }[]; pagina: number; total: number }>('/api/v1/informes/pagina', {
+      params: { vista: 'finales', pagina, codigo, correo },
+    });
   }
 
   listarHistoricos(): Observable<InformeHistoricoResumen[]> {
@@ -212,7 +245,15 @@ export class InformesService {
   }
 
   guardarComplementos(informeId: string, datos: ComplementosInforme): Observable<DatosInformeEditable> {
-    return this.http.put<DatosInformeEditable>(`/api/v1/informes/${encodeURIComponent(informeId)}/complementos`, datos);
+    return this.http.put<DatosInformeEditable>(`/api/v1/informes/${encodeURIComponent(informeId)}/complementos`, datos, {
+      context: new HttpContext().set(ERROR_SILENCIOSO, true),
+    });
+  }
+
+  previsualizarFinal(ordenId: string, conFirmaYSello: boolean): Observable<Blob> {
+    return this.http.get(`/api/v1/ot/${encodeURIComponent(ordenId)}/informes/previsualizar-final`, {
+      params: { conFirmaYSello }, responseType: 'blob', context: new HttpContext().set(ERROR_SILENCIOSO, true),
+    });
   }
 
   vistaPrevia(informeId: string): Observable<Blob> {
@@ -282,6 +323,14 @@ export class InformesService {
   emitir(informeId: string, idempotencyKey: string): Observable<InformeRespuesta> {
     return this.http.post<InformeRespuesta>(
       `/api/v1/informes/${encodeURIComponent(informeId)}/emitir`, {},
+      { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
+    );
+  }
+
+  emitirFinal(informeId: string, conFirmaYSello: boolean, idempotencyKey: string): Observable<InformeRespuesta> {
+    return this.http.post<InformeRespuesta>(
+      '/api/v1/informes/' + encodeURIComponent(informeId) + '/emitir-final',
+      { conFirmaYSello },
       { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
     );
   }

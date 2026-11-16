@@ -34,6 +34,18 @@ export interface PaginaAuditoria {
   resumen: ResumenAuditoria;
 }
 
+export interface CursorAuditoria { ocurridoEn: string; id: string; }
+export interface PaginaEventosAuditoria { items: EventoAuditoria[]; siguiente: CursorAuditoria | null; }
+
+export const TEMAS_AUDITORIA: OpcionTemaAuditoria[] = [
+  { codigo: 'seguridad', nombre: 'Seguridad y usuarios' },
+  { codigo: 'comercial', nombre: 'Solicitudes, cotizaciones y pagos' },
+  { codigo: 'laboratorio', nombre: 'Operación del laboratorio' },
+  { codigo: 'informes', nombre: 'Informes y documentos' },
+  { codigo: 'configuracion', nombre: 'Catálogo, precios y fórmulas' },
+  { codigo: 'comunicaciones', nombre: 'Correos, portal y notificaciones' },
+];
+
 export interface OpcionUsuarioAuditoria { id: string; nombre: string; email: string; }
 export interface OpcionTemaAuditoria { codigo: string; nombre: string; }
 export interface OpcionesAuditoria {

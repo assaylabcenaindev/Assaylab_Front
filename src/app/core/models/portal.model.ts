@@ -17,6 +17,7 @@ export interface PortalProcesoResumen {
   creadoEn: string;
   actualizadoEn: string;
   cotizacionVigente?: PortalCotizacionResumen;
+  tipoServicio?: string; muestras?: string[]; seguimiento?: PortalSeguimiento;
 }
 
 export interface PortalHito { fecha: string; titulo: string; descripcion?: string; }
@@ -32,7 +33,7 @@ export interface PortalCotizacionDetalle extends PortalCotizacionResumen {
 export interface PortalProcesoDetalle {
   numeroOrden: string; estado: string; tipoServicio?: string; creadoEn: string;
   actualizadoEn: string; solicitud: PortalSolicitudDetalle;
-  cotizaciones: PortalCotizacionDetalle[]; lineaTiempo: PortalHito[];
+  cotizaciones: PortalCotizacionDetalle[]; lineaTiempo: PortalHito[]; seguimiento?: PortalSeguimiento;
 }
 export interface PortalContactoSolicitud {
   razonSocial?: string; identificacion?: string; email?: string; telefono?: string;
@@ -75,3 +76,12 @@ export interface PortalInformeHistorico {
   fechaEmisionOriginal: string;
   muestra: string;
 }
+
+export interface PortalEtapa { codigo: string; titulo: string; estado: string; descripcion: string; }
+export interface PortalAvanceAnalisis { estado: string; total: number; completados: number; enCurso: number; porcentaje: number; }
+export interface PortalInformeEstado { id: string; numeroVersion: number; estado: string; documentoDisponible: boolean; vistaPreviaDisponible: boolean; emitidoEn?: string; actualizadoEn: string; }
+export interface PortalSeguimiento {
+  etapaActual: string; mensaje: string; responsable: string; requiereAccionCliente: boolean; finalizado: boolean;
+  actualizadoEn: string; etapas: PortalEtapa[]; analisis?: PortalAvanceAnalisis; informe?: PortalInformeEstado; hitos: PortalHito[];
+}
+export interface VerificacionInformePublica { numeroInforme: string; numeroOrden: string; numeroVersion: number; cliente: string; emitidoEn: string; sha256: string; estado: string; codigoVerificacion?: string; }

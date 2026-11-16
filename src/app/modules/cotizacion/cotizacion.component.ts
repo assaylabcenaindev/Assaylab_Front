@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { finalize, Subscription, timeout } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   ActualizarCotizacionRequest,
@@ -10,6 +12,7 @@ import {
 } from '../../core/services/cotizaciones.service';
 import {
   AnalisisCatalogo,
+  FiltrosSolicitudes,
   SolicitudRespuesta,
   SolicitudesService,
 } from '../../core/services/solicitudes.service';
@@ -27,6 +30,16 @@ export class CotizacionComponent implements OnInit {
   private readonly solicitudesApi = inject(SolicitudesService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly destroyRef = inject(DestroyRef);
+  readonly filtrosSolicitudes = this.fb.nonNullable.group({ cliente: '', identificacion: '', numeroOrden: '' });
+  readonly tamanoSolicitudes = 20;
+  paginaSolicitudes = 1;
+  totalSolicitudes = 0;
+  cargandoSolicitudes = false;
+  errorSolicitudes = '';
+  private filtrosAplicados: FiltrosSolicitudes = {};
+  private peticionSolicitudes?: Subscription;
+  private solicitudEnEdicion?: SolicitudRespuesta;
 
   readonly formulario = this.fb.nonNullable.group({
     solicitudId: ['', Validators.required],
@@ -56,7 +69,8 @@ export class CotizacionComponent implements OnInit {
 
   get lineas(): FormArray { return this.formulario.controls.lineas; }
   get solicitudSeleccionada(): SolicitudRespuesta | undefined {
-    return this.solicitudes.find((x) => x.id === this.formulario.controls.solicitudId.value);
+    const id = this.formulario.controls.solicitudId.value;
+    return this.solicitudEnEdicion?.id === id ? this.solicitudEnEdicion : this.solicitudes.find((x) => x.id === id);
   }
   get catalogoDisponible(): AnalisisCatalogo[] {
     const usados = new Set(this.lineas.controls.map((control) => control.get('analisisId')?.value as string));
@@ -91,7 +105,47 @@ export class CotizacionComponent implements OnInit {
     return this.redondear(this.subtotalEstimado - this.descuentoEstimado + this.impuestoEstimado);
   }
 
-  ngOnInit(): void { this.cargarSolicitudes(); }
+  ngOnInit(): void {
+    this.cargarSolicitudes();
+    const numeroOrden = this.route?.snapshot.queryParamMap.get('numeroOrden');
+    if (numeroOrden) this.abrirPorNumeroOrden(numeroOrden);
+  }
+
+  get hayFiltrosSolicitudes(): boolean { return Object.values(this.filtrosAplicados).some((valor) => !!valor?.trim()); }
+  get totalPaginasSolicitudes(): number { return Math.max(1, Math.ceil(this.totalSolicitudes / this.tamanoSolicitudes)); }
+  get inicioSolicitudes(): number { return this.totalSolicitudes ? (this.paginaSolicitudes - 1) * this.tamanoSolicitudes + 1 : 0; }
+  get finSolicitudes(): number { return Math.min(this.paginaSolicitudes * this.tamanoSolicitudes, this.totalSolicitudes); }
+
+  buscarSolicitudes(): void {
+    this.filtrosAplicados = this.filtrosSolicitudes.getRawValue();
+    this.cargarSolicitudes(1);
+  }
+
+  limpiarFiltrosSolicitudes(): void {
+    this.filtrosSolicitudes.reset();
+    this.filtrosAplicados = {};
+    this.cargarSolicitudes(1);
+  }
+
+  cambiarPaginaSolicitudes(pagina: number): void {
+    if (pagina < 1 || pagina > this.totalPaginasSolicitudes || this.cargandoSolicitudes || this.cargando) return;
+    this.cargarSolicitudes(pagina);
+  }
+
+  reintentarSolicitudes(): void { this.cargarSolicitudes(this.paginaSolicitudes); }
+
+  prepararCotizacion(solicitud: SolicitudRespuesta): void {
+    if (this.cargando || this.cotizacion) return;
+    this.solicitudEnEdicion = solicitud;
+    this.formulario.controls.solicitudId.setValue(solicitud.id);
+    this.cambiarSolicitud();
+    this.crearBorrador();
+  }
+
+  cantidadAnalisis(solicitud: SolicitudRespuesta): number {
+    const porMuestra = solicitud.muestras.reduce((total, muestra) => total + (muestra.analisisIds?.length ?? 0), 0);
+    return porMuestra || solicitud.analisisIds.length;
+  }
 
   cambiarSolicitud(): void {
     this.aviso = '';
@@ -114,6 +168,7 @@ export class CotizacionComponent implements OnInit {
   }
 
   crearBorrador(): void {
+    if (this.cargando) return;
     const solicitudId = this.formulario.controls.solicitudId.value;
     const solicitud = this.solicitudSeleccionada;
     if (!solicitudId || !solicitud) {
@@ -127,7 +182,7 @@ export class CotizacionComponent implements OnInit {
     this.cargando = true;
     this.error = '';
     this.aviso = '';
-    this.cotizacionesApi.crearDesdeSolicitud(solicitudId).subscribe({
+    this.cotizacionesApi.crearDesdeSolicitud(solicitudId).pipe(timeout(45000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (cotizacion) => {
         this.historial = [cotizacion];
         this.aplicarCotizacion(cotizacion);
@@ -150,6 +205,7 @@ export class CotizacionComponent implements OnInit {
   }
 
   cambiarSeleccion(): void {
+    this.solicitudEnEdicion = undefined;
     this.cotizacion = undefined;
     this.historial = [];
     this.catalogo = [];
@@ -170,6 +226,7 @@ export class CotizacionComponent implements OnInit {
     this.lineas.clear();
     this.lineas.push(this.nuevaLinea());
     this.formulario.markAsPristine();
+    this.cargarSolicitudes(this.paginaSolicitudes);
   }
 
   agregarAnalisis(): void {
@@ -353,26 +410,59 @@ export class CotizacionComponent implements OnInit {
     });
   }
 
-  private cargarSolicitudes(): void {
+  private cargarSolicitudes(pagina = 1): void {
+    this.peticionSolicitudes?.unsubscribe();
+    this.paginaSolicitudes = pagina;
+    this.cargandoSolicitudes = true;
+    this.errorSolicitudes = '';
+    this.peticionSolicitudes = this.solicitudesApi.listar(pagina, this.tamanoSolicitudes, '', 'pendientesCotizacion', this.filtrosAplicados).pipe(
+      timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.cargandoSolicitudes = false;
+        this.cdr.markForCheck();
+      }),
+    ).subscribe({
+      next: (respuesta) => {
+        this.solicitudes = respuesta.items;
+        this.totalSolicitudes = respuesta.total;
+        if (pagina > this.totalPaginasSolicitudes) {
+          queueMicrotask(() => {
+            if (!this.destroyRef.destroyed && this.paginaSolicitudes === pagina) this.cargarSolicitudes(this.totalPaginasSolicitudes);
+          });
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.solicitudes = [];
+        this.errorSolicitudes = 'No se pudieron consultar las solicitudes pendientes de cotización. Intenta nuevamente.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private abrirPorNumeroOrden(numeroOrden: string): void {
     this.cargando = true;
-    this.solicitudesApi.listar(1, 100).subscribe({
+    this.solicitudesApi.listar(1, 20, '', 'todas', { numeroOrden }).pipe(
+      timeout(25000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (pagina) => {
-        const numeroOrden = this.route?.snapshot.queryParamMap.get('numeroOrden');
         const solicitud = pagina.items.find((item) => item.numeroOrden === numeroOrden);
-        this.solicitudes = pagina.items.filter((item) => item.estado.toUpperCase() === 'SOLICITUDAPROBADA');
-        if (solicitud && !this.solicitudes.some((item) => item.id === solicitud.id))
-          this.solicitudes = [solicitud, ...this.solicitudes];
         this.cargando = false;
-        if (solicitud) {
+        if (!solicitud) {
+          this.error = 'No se encontró la solicitud indicada. Puedes buscarla en la tabla.';
+        } else if (solicitud.estado.toUpperCase() === 'SOLICITUDAPROBADA') {
+          this.filtrosSolicitudes.controls.numeroOrden.setValue(numeroOrden);
+          this.buscarSolicitudes();
+        } else {
+          this.solicitudEnEdicion = solicitud;
           this.formulario.controls.solicitudId.setValue(solicitud.id);
           this.cambiarSolicitud();
-          if (solicitud.estado.toUpperCase() !== 'SOLICITUDAPROBADA') this.abrirCotizacionPersistida(solicitud);
+          this.abrirCotizacionPersistida(solicitud);
         }
         this.cdr.markForCheck();
       },
       error: () => {
         this.cargando = false;
-        this.error = 'No se pudieron cargar las solicitudes aprobadas por el cliente.';
+        this.error = 'No se pudo abrir la cotización indicada. Puedes volver a intentarlo desde seguimiento.';
         this.cdr.markForCheck();
       },
     });
@@ -381,7 +471,7 @@ export class CotizacionComponent implements OnInit {
   private abrirCotizacionPersistida(solicitud: SolicitudRespuesta): void {
     this.cargando = true;
     this.error = '';
-    this.cotizacionesApi.listarPorNumeroOrden(solicitud.numeroOrden).subscribe({
+    this.cotizacionesApi.listarPorNumeroOrden(solicitud.numeroOrden).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (historial) => {
         this.cargando = false;
         this.historial = this.ordenarHistorial(historial);

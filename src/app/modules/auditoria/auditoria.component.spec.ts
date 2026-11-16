@@ -19,15 +19,25 @@ describe('AuditoriaComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('consulta opciones y una primera página de veinte eventos', () => {
+  it('muestra los eventos aunque fallen el resumen y las opciones avanzadas', () => {
     componente.ngOnInit();
-    http.expectOne('/api/v1/auditoria/opciones').flush({ usuarios: [], acciones: [], entidades: [], roles: [], temas: [] });
-    const consulta = http.expectOne((req) => req.url === '/api/v1/auditoria');
+    http.expectNone('/api/v1/auditoria/filtros');
+    const consulta = http.expectOne((req) => req.url === '/api/v1/auditoria/eventos');
     expect(consulta.request.params.get('pagina')).toBe('1');
     expect(consulta.request.params.get('porPagina')).toBe('20');
-    consulta.flush({ items: [], total: 0, pagina: 1, porPagina: 20, totalPaginas: 1, resumen: { total: 0, exitosos: 0, rechazados: 0, actores: 0 } });
+    const evento = { id: 'e-1', accion: 'CREACION' };
+    consulta.flush({ items: [evento], siguiente: null });
 
-    expect(componente.pagina?.total).toBe(0);
+    expect(componente.pagina?.items.length).toBe(1);
+    expect(componente.cargando).toBeFalse();
+    http.expectOne(req => req.url === '/api/v1/auditoria/resumen')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    componente.alternarFiltros();
+    http.expectOne('/api/v1/auditoria/filtros')
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    expect(componente.pagina?.items[0]?.id).toBe('e-1');
+    expect(componente.errorOpciones).toBeTrue();
+    expect(componente.error).toBe('');
   });
 
   it('combina usuario, fechas, tema y resultado al buscar', () => {
@@ -40,13 +50,14 @@ describe('AuditoriaComponent', () => {
     });
     componente.buscar();
 
-    const consulta = http.expectOne((req) => req.url === '/api/v1/auditoria');
+    const consulta = http.expectOne((req) => req.url === '/api/v1/auditoria/eventos');
     expect(consulta.request.params.get('usuario')).toBe('auditor@assaylab.com');
     expect(consulta.request.params.get('desde')).toBe('2026-11-01');
     expect(consulta.request.params.get('hasta')).toBe('2026-11-10');
     expect(consulta.request.params.get('tema')).toBe('informes');
     expect(consulta.request.params.get('resultado')).toBe('OK');
-    consulta.flush({ items: [], total: 0, pagina: 1, porPagina: 20, totalPaginas: 1, resumen: { total: 0, exitosos: 0, rechazados: 0, actores: 0 } });
+    consulta.flush({ items: [], siguiente: null });
+    http.expectOne(req => req.url === '/api/v1/auditoria/resumen').flush({});
   });
 
   it('presenta JSON legible sin fallar ante valores antiguos no estructurados', () => {

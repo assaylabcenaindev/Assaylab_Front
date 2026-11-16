@@ -25,9 +25,11 @@ describe('FormulasComponent', () => {
 
   beforeEach(() => {
     api = jasmine.createSpyObj<FormulasService>('FormulasService', [
-      'listar', 'crear', 'probar', 'validar', 'aprobar', 'activar', 'retirar',
+      'buscarCatalogo', 'historial', 'variantes', 'obtenerVersion', 'crear', 'probar', 'validar', 'aprobar', 'activar', 'retirar',
     ]);
-    api.listar.and.returnValue(of([version]));
+    api.buscarCatalogo.and.returnValue(of({ items: [], pagina: 1, haySiguiente: false }));
+    api.historial.and.returnValue(of({ items: [version], pagina: 1, haySiguiente: false }));
+    api.obtenerVersion.and.returnValue(of(version));
     TestBed.configureTestingModule({
       imports: [FormulasComponent],
       providers: [
@@ -40,17 +42,13 @@ describe('FormulasComponent', () => {
 
   afterEach(() => http.verify());
 
-  it('muestra solo análisis configurados con fórmula y carga sus versiones', () => {
+  it('abre Fórmulas sin descargar todas las versiones y busca en la pestaña activa', () => {
     const fixture = TestBed.createComponent(FormulasComponent);
     fixture.detectChanges();
-    http.expectOne('/api/v1/catalogo/analisis').flush([
-      { id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL', tieneFormula: true },
-      { id: 'analisis-2', codigo: 'DIR-01', nombre: 'Valor directo', unidad: 'mg', tieneFormula: false },
-    ]);
-    fixture.componentInstance.formulario.controls.analisisId.setValue('analisis-1');
-    fixture.componentInstance.seleccionarAnalisis();
-    expect(fixture.componentInstance.analisis.length).toBe(1);
-    expect(api.listar).toHaveBeenCalledWith('analisis-1');
+    expect(api.buscarCatalogo).not.toHaveBeenCalled();
+    fixture.componentInstance.cambiarPestana('editar');
+    expect(api.buscarCatalogo).toHaveBeenCalledWith(1, '', true, undefined, undefined);
+    expect(api.historial).not.toHaveBeenCalled();
   });
 
   it('rechaza símbolos duplicados sin llamar al servidor', () => {
@@ -93,11 +91,11 @@ describe('FormulasComponent', () => {
       id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL',
       tieneFormula: true, activo: true,
     };
-    componente.todasVersiones = [
-      { ...version, id: 'formula-3', varianteId: 'variante-2', numeroVersion: 3, estado: 'activa' },
-      { ...version, id: 'formula-2', numeroVersion: 2, estado: 'activa' },
-      { ...version, numeroVersion: 1, estado: 'retirada' },
-    ];
+    api.variantes.and.returnValue(of([
+      { id: 'variante-1', cantidad: 2, activa: true, actual: { ...version, esDirecta: false, sinEntradas: false } },
+      { id: 'variante-2', cantidad: 1, activa: true, actual: { ...version, esDirecta: false, sinEntradas: false } },
+    ]));
+    api.historial.and.returnValue(of({ items: [{ ...version, numeroVersion: 2 }, version], pagina: 1, haySiguiente: false }));
 
     componente.abrirEdicion(analisis);
 
@@ -106,20 +104,6 @@ describe('FormulasComponent', () => {
     componente.abrirVariante(analisis, 'variante-1');
     expect(componente.versiones.map((item) => item.numeroVersion)).toEqual([2, 1]);
     expect(componente.varianteSeleccionadaId).toBe('variante-1');
-  });
-
-  it('oculta una variante completa cuando todas sus versiones están retiradas', () => {
-    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
-    componente.todasVersiones = [
-      { ...version, id: 'formula-2', varianteId: 'variante-1', numeroVersion: 2, estado: 'activa' },
-      { ...version, id: 'formula-3', varianteId: 'variante-retirada', numeroVersion: 3,
-        estado: 'retirada', tipoConfiguracion: 'valorConstante', valorConstante: '16', variables: [] },
-    ];
-
-    const variantes = componente.variantesDe('analisis-1');
-
-    expect(variantes.length).toBe(1);
-    expect(variantes[0].id).toBe('variante-1');
   });
 
   it('permite crear un resultado directo indicando únicamente la unidad', () => {
@@ -183,37 +167,11 @@ describe('FormulasComponent', () => {
     expect(componente.editorAbierto).toBeFalse();
   });
 
-  it('filtra fórmulas configuradas por código o nombre y limita la lista a 20', () => {
+  it('envía la búsqueda y el número de página al servidor', () => {
     const componente = TestBed.createComponent(FormulasComponent).componentInstance;
-    componente.analisis = Array.from({ length: 25 }, (_, indice) => ({
-      id: `analisis-${indice}`,
-      codigo: `COD-${indice}`,
-      nombre: indice === 24 ? 'Porcentaje de cenizas' : `Análisis ${indice}`,
-      unidad: '%',
-      tieneFormula: true,
-      activo: true,
-    }));
-    componente.todasVersiones = componente.analisis.map((item, indice) => ({
-      ...version,
-      id: `formula-${indice}`,
-      analisisId: item.id,
-    }));
-
-    componente.catalogo = [...componente.analisis, {
-      id: 'sin-formula', codigo: 'SIN-01', nombre: 'Pendiente', unidad: '%',
-      tieneFormula: false, activo: true,
-    }];
-
-    expect(componente.analisisConFormulaFiltrados().length).toBe(20);
-    expect(componente.totalFormulasConfiguradas).toBe(25);
-    expect(componente.totalVariantesConfiguradas).toBe(25);
-    expect(componente.totalAnalisisCatalogoActivos).toBe(26);
-    expect(componente.totalCoincidenciasEdicion).toBe(25);
-    expect(componente.totalFormulasVisibles).toBe(20);
     componente.filtroEdicion = 'cenizas';
-    expect(componente.analisisConFormulaFiltrados().map((item) => item.codigo)).toEqual(['COD-24']);
-    expect(componente.totalCoincidenciasEdicion).toBe(1);
-    expect(componente.totalFormulasVisibles).toBe(1);
+    componente.buscarLista('editar', 2);
+    expect(api.buscarCatalogo).toHaveBeenCalledWith(2, 'cenizas', true, undefined, undefined);
   });
 
   it('inserta un campo calculado exactamente en la selección del editor', () => {
@@ -293,8 +251,6 @@ describe('FormulasComponent', () => {
 
   it('mantiene y ejecuta el botón de campo durante la secuencia física del clic', async () => {
     const fixture = TestBed.createComponent(FormulasComponent);
-    fixture.detectChanges();
-    http.expectOne('/api/v1/catalogo/analisis').flush([]);
     const componente = fixture.componentInstance;
     componente.editorAbierto = true;
     componente.pasoEditor = 4;
@@ -324,8 +280,6 @@ describe('FormulasComponent', () => {
 
   it('muestra y ejecuta borrar y limpiar en cada variable calculada', () => {
     const fixture = TestBed.createComponent(FormulasComponent);
-    fixture.detectChanges();
-    http.expectOne('/api/v1/catalogo/analisis').flush([]);
     const componente = fixture.componentInstance;
     componente.editorAbierto = true;
     componente.pasoEditor = 4;
@@ -353,8 +307,6 @@ describe('FormulasComponent', () => {
 
   it('muestra un cursor nativo y bloquea la edición manual de la expresión', () => {
     const fixture = TestBed.createComponent(FormulasComponent);
-    fixture.detectChanges();
-    http.expectOne('/api/v1/catalogo/analisis').flush([]);
     fixture.componentInstance.editorAbierto = true;
     fixture.componentInstance.pasoEditor = 4;
     fixture.detectChanges();

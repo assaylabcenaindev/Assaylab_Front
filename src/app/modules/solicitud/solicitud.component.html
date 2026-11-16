@@ -37,7 +37,7 @@
   <section class="client-review" *ngIf="pestanaActiva === 'crear' && editando?.revisionCliente as revision">
     <div><strong>Revisión del cliente R{{ revision.numeroRevision }}</strong><span>{{ estadoLegible(revision.estado) }}</span></div>
     <p *ngIf="revision.comentario"><strong>Observación:</strong> {{ revision.comentario }}</p>
-    <small>Enviada: {{ revision.enviadaEn | date:'short' }}<ng-container *ngIf="revision.respondidaEn"> · Respondida: {{ revision.respondidaEn | date:'short' }}</ng-container></small>
+    <small>Iniciada: {{ revision.enviadaEn | date:'short' }}<ng-container *ngIf="revision.respondidaEn"> · Respondida: {{ revision.respondidaEn | date:'short' }}</ng-container></small>
   </section>
 
   <nav class="request-steps" aria-label="Pasos de la solicitud" *ngIf="pestanaActiva === 'crear'">
@@ -71,7 +71,7 @@
     <section class="form-section step-section" formGroupName="datosInforme" *ngIf="pasoActual === 2">
       <div class="section-heading">
         <div class="step-title-row"><h2>2. Datos del cliente que aparecerán en el informe</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre datos del informe" data-help="Estos datos aparecerán en el certificado final. El correo del informe recibirá las notificaciones y el documento emitido. Pueden ser distintos de los datos de facturación.">ⓘ</button></div>
-        <button type="button" class="link-btn" (click)="copiarFacturacionAlInforme()">Copiar desde facturación</button>
+        <button *ngIf="formularioEditable" type="button" class="link-btn" (click)="copiarFacturacionAlInforme()">Copiar desde facturación</button>
       </div>
       <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(2)">{{ mensajePaso }}</p>
       <div class="form-grid">
@@ -211,7 +211,6 @@
     <section class="form-section step-section" *ngIf="pasoActual === 5">
       <div class="step-title-row"><h2>5. Análisis solicitados por muestra</h2><button type="button" class="info-trigger" aria-label="Ayuda sobre análisis solicitados" data-help="Selecciona primero una muestra y luego marca únicamente los análisis pedidos para ella. La variante de fórmula se elige después en la orden de trabajo; aquí no se ingresan resultados.">ⓘ</button></div>
       <p class="step-validation" *ngIf="mensajePaso && pasosIntentados.has(5)">{{ mensajePaso }}</p>
-      <p class="workflow-note">Puedes crear secciones para organizar los ensayos como aparecerán en el informe. Si el informe no lleva encabezados, selecciona los análisis en «Sin sección».</p>
       <div class="sample-analysis-selector" role="tablist" aria-label="Muestra para asignar análisis">
         <button type="button" role="tab" *ngFor="let muestra of muestras.controls; let i = index"
           [class.active]="indiceMuestraAnalisis === i" [attr.aria-selected]="indiceMuestraAnalisis === i"
@@ -223,29 +222,52 @@
         </button>
       </div>
       <p class="workflow-note" *ngIf="muestras.length">Asignando análisis a <strong>{{ muestras.at(indiceMuestraAnalisis).get('nombre')?.value || ('Muestra ' + (indiceMuestraAnalisis + 1)) }}</strong>. Cada muestra conserva su propia selección.</p>
-      <div class="sample-analysis-selector" role="tablist" aria-label="Sección de análisis">
-        <button type="button" role="tab" [class.active]="indiceSeccionAnalisis === -1" [attr.aria-selected]="indiceSeccionAnalisis === -1" (click)="indiceSeccionAnalisis = -1">Sin sección <small>{{ analisisSinSeccion.length }} análisis</small></button>
-        <button type="button" role="tab" *ngFor="let seccion of seccionesActuales; let i = index" [class.active]="indiceSeccionAnalisis === i" [attr.aria-selected]="indiceSeccionAnalisis === i" (click)="indiceSeccionAnalisis = i">{{ seccion.nombre || ('Sección ' + (i + 1)) }} <small>{{ seccion.analisisIds.length }} análisis</small></button>
-        <button type="button" class="secondary-btn" (click)="agregarSeccion()">+ Crear sección</button>
+      <div class="analysis-sections">
+        <div class="analysis-section-heading">
+          <div><h3>Secciones del informe</h3><small>{{ seccionesActuales.length ? 'Elige la sección a la que quieres agregar análisis.' : 'Puedes agrupar los análisis con encabezados en el informe.' }}</small></div>
+          <button *ngIf="formularioEditable" type="button" class="secondary-btn compact" (click)="agregarSeccion()">+ Crear sección</button>
+        </div>
+        <div *ngIf="seccionesActuales.length" class="sample-analysis-selector" role="tablist" aria-label="Sección de análisis">
+          <button *ngFor="let seccion of seccionesActuales; let i = index" type="button" role="tab" [class.active]="indiceSeccionAnalisis === i" [attr.aria-selected]="indiceSeccionAnalisis === i" (click)="seleccionarSeccion(i)">
+            <strong>{{ seccion.nombre || ('Sección ' + (i + 1)) }}</strong><small>{{ seccion.analisisIds.length }} análisis</small>
+          </button>
+          <button *ngIf="analisisSinSeccion.length" type="button" role="tab" [class.active]="indiceSeccionAnalisis === -1" [attr.aria-selected]="indiceSeccionAnalisis === -1" (click)="seleccionarSeccion(-1)">
+            <strong>Análisis sin agrupar</strong><small>{{ analisisSinSeccion.length }} análisis</small>
+          </button>
+        </div>
+        <div *ngIf="formularioEditable && seccionesActuales[indiceSeccionAnalisis] as seccion" class="section-editor">
+          <label>Nombre de la sección <span class="required-mark">*</span><input [value]="seccion.nombre" (input)="renombrarSeccion(indiceSeccionAnalisis, $any($event.target).value)" placeholder="Ej. Ensayos fisicoquímicos" maxlength="120"></label>
+          <button type="button" class="link-btn danger" (click)="quitarSeccion(indiceSeccionAnalisis)"><i class="pi pi-trash" aria-hidden="true"></i> Quitar sección</button>
+        </div>
       </div>
-      <div *ngIf="indiceSeccionAnalisis >= 0" class="form-grid">
-        <label>Nombre de la sección <span class="required-mark">*</span><input [value]="seccionesActuales[indiceSeccionAnalisis].nombre" (input)="renombrarSeccion(indiceSeccionAnalisis, $any($event.target).value)" placeholder="Ej. Ensayos fisicoquímicos o Metales pesados" maxlength="120"></label>
-        <button type="button" class="secondary-btn" (click)="quitarSeccion(indiceSeccionAnalisis)">Quitar sección</button>
+      <div class="analysis-search" *ngIf="formularioEditable">
+        <label for="buscar-analisis-solicitud">Buscar análisis por código o nombre</label>
+        <div class="analysis-search-input">
+          <input id="buscar-analisis-solicitud" type="text" placeholder="Ej. Humedad o SODIO" maxlength="150" [ngModel]="busquedaAnalisis" (ngModelChange)="cambiarBusquedaAnalisis($event)" [ngModelOptions]="{standalone: true}">
+          <button *ngIf="busquedaAnalisis" type="button" class="link-btn" (click)="limpiarBusquedaAnalisis()" aria-label="Limpiar búsqueda" title="Limpiar búsqueda"><i class="pi pi-times" aria-hidden="true"></i></button>
+        </div>
       </div>
-      <label class="analysis-search">Buscar análisis por código o nombre
-        <input type="search" placeholder="Ej. Humedad, sodio o SODIO" [ngModel]="busquedaAnalisis" (ngModelChange)="cambiarBusquedaAnalisis($event)" [ngModelOptions]="{standalone: true}">
-        <small>{{ totalAnalisisDisponibles }} resultado(s) · {{ seleccionados.length }} seleccionado(s) en esta muestra · {{ totalAnalisisSeleccionados }} asignación(es) en total</small>
-      </label>
-      <div class="analysis-list" aria-live="polite" [attr.aria-busy]="cargandoAnalisis">
-        <div class="analysis-list-heading"><h3>Lista de análisis</h3><small *ngIf="cargandoAnalisis">Consultando…</small></div>
-        <label class="analysis" *ngFor="let item of analisis">
-          <input type="checkbox" [checked]="estaSeleccionado(item.id)" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
+      <div class="analysis-list selected-analyses" *ngIf="seleccionados.length">
+        <div class="analysis-list-heading"><h3>Análisis seleccionados</h3><small>{{ seleccionados.length }}</small></div>
+        <label class="analysis" *ngFor="let id of seleccionados">
+          <input *ngIf="formularioEditable" type="checkbox" [checked]="true" (change)="alternarAnalisis(id, false)">
+          <span *ngIf="fichaSeleccionada(id) as item; else fichaPendiente"><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
+          <ng-template #fichaPendiente><span>Análisis registrado <small>{{ id }}</small></span></ng-template>
+        </label>
+      </div>
+      <button *ngIf="formularioEditable && !mostrarCatalogo" type="button" class="secondary-btn compact" (click)="verCatalogo()">Ver catálogo de análisis</button>
+      <p *ngIf="!formularioEditable && !seleccionados.length" class="muted">No hay análisis en esta sección.</p>
+      <div class="analysis-list" *ngIf="mostrarCatalogo" aria-live="polite" [attr.aria-busy]="cargandoAnalisis">
+        <div class="analysis-list-heading"><h3>Catálogo de análisis</h3><small *ngIf="cargandoAnalisis">Consultando…</small></div>
+        <label class="analysis" *ngFor="let item of resultadosCatalogo">
+          <input type="checkbox" [checked]="false" (change)="alternarAnalisis(item.id, $any($event.target).checked)">
           <span><strong>{{ item.codigo }} — {{ item.nombre }}</strong><small>{{ item.metodoNorma }} · {{ item.unidad }}</small></span>
         </label>
-        <p class="empty-filter" *ngIf="!cargandoAnalisis && !analisis.length && busquedaAnalisis">No hay análisis cuyo código o nombre coincida con “{{ busquedaAnalisis }}”.</p>
-        <p class="empty-filter" *ngIf="!cargandoAnalisis && !analisis.length && !busquedaAnalisis">No hay análisis activos con una fórmula calculada o una variante de resultado directo.</p>
+        <p class="empty-filter" role="alert" *ngIf="errorAnalisis">{{ errorAnalisis }} <button type="button" class="link-btn" (click)="cargarAnalisis()">Reintentar</button></p>
+        <p class="empty-filter" *ngIf="!cargandoAnalisis && !errorAnalisis && !analisis.length">{{ busquedaAnalisis ? 'No hay coincidencias por código o nombre.' : 'No hay análisis disponibles en el catálogo.' }}</p>
+        <p class="empty-filter" *ngIf="!cargandoAnalisis && analisis.length && !resultadosCatalogo.length">Los análisis de esta página ya están seleccionados.</p>
       </div>
-      <nav class="analysis-pagination" *ngIf="totalAnalisisDisponibles" aria-label="Paginación de análisis">
+      <nav class="analysis-pagination" *ngIf="mostrarCatalogo && totalAnalisisDisponibles" aria-label="Paginación de análisis">
         <span>Mostrando {{ primerAnalisisVisible }}–{{ ultimoAnalisisVisible }} de {{ totalAnalisisDisponibles }}</span>
         <div>
           <button type="button" class="secondary-btn" [disabled]="paginaAnalisis <= 1 || cargandoAnalisis" (click)="cambiarPaginaAnalisis(paginaAnalisis - 1)">← Anterior</button>
@@ -266,6 +288,19 @@
         </label>
         <div class="delivery-note"><strong>Entrega digital seleccionada por defecto</strong><span>Los responsables y las fechas de entrega se completarán cuando el informe final sea emitido.</span></div>
       </div>
+      <div class="review-mail" *ngIf="editando?.revisionCliente">
+        <div>
+          <h3>Correo de revisión</h3>
+          <p *ngIf="cargandoCorreo" role="status">Consultando estado del correo…</p>
+          <p *ngIf="!cargandoCorreo && !errorCorreo"><strong>{{ estadoCorreoLegible }}</strong><span *ngIf="correoRevision?.destinatario"> · {{ correoRevision?.destinatario }}</span></p>
+          <small *ngIf="correoRevision?.aceptadoEn">{{ correoRevision?.aceptadoEn | date:'short' }}</small>
+          <p class="field-error" *ngIf="errorCorreo" role="alert">{{ errorCorreo }}</p>
+        </div>
+        <div class="row-actions">
+          <button type="button" class="secondary-btn compact" [disabled]="cargandoCorreo || !!enviandoRevisionId" (click)="consultarCorreoRevision()">Actualizar estado</button>
+          <button *ngIf="puedeReenviarRevision" type="button" class="primary-btn compact" [disabled]="!!enviandoRevisionId" (click)="reenviarCorreoRevision()">{{ enviandoRevisionId ? 'Solicitando…' : 'Reenviar correo de revisión' }}</button>
+        </div>
+      </div>
       <div class="step-actions"><button type="button" class="secondary-btn" (click)="regresarPaso()">← Anterior</button><button *ngIf="puedeEditar && formularioEditable" type="button" class="primary-btn" [disabled]="generandoSolicitud || guardando" (click)="generarSolicitud()">{{ generandoSolicitud ? 'Generando y enviando…' : (editando?.estado?.toUpperCase() === 'CORRECCIONSOLICITADA' ? 'Actualizar y reenviar solicitud' : 'Generar solicitud de análisis') }}</button></div>
     </section>
 
@@ -274,8 +309,8 @@
       <ul><li *ngFor="let faltante of faltantesLegibles">{{ faltante }}</li></ul>
     </section>
 
-    <div class="actions">
-      <button type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud || !formularioEditable">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button>
+    <div class="actions" *ngIf="formularioEditable || puedeCompletarTrazabilidad">
+      <button *ngIf="formularioEditable" type="submit" class="primary-btn" [disabled]="guardando || cargandoSolicitud">{{ guardando ? 'Guardando…' : 'Guardar borrador' }}</button>
       <button *ngIf="puedeCompletarTrazabilidad" type="button" class="primary-btn" [disabled]="guardando" (click)="guardarTrazabilidad()">{{ guardando ? 'Guardando…' : 'Guardar recepción y trazabilidad' }}</button>
       <button *ngIf="puedeEditar && formularioEditable && pasoActual !== 6" type="button" class="primary-btn" [disabled]="generandoSolicitud || guardando" (click)="generarSolicitud()">{{ generandoSolicitud ? 'Generando y enviando…' : (editando?.estado?.toUpperCase() === 'CORRECCIONSOLICITADA' ? 'Actualizar y reenviar solicitud' : 'Generar solicitud de análisis') }}</button>
     </div>
@@ -303,25 +338,25 @@
       </label>
       <button type="button" class="secondary-btn" (click)="buscar()">Buscar</button>
     </div>
-    <p class="muted" *ngIf="cargando">Cargando solicitudes persistidas…</p>
+    <p class="muted" *ngIf="cargando" role="status">Consultando solicitudes…</p>
     <div class="empty-state" *ngIf="!cargando && !error && !solicitudes.length"><strong>{{ pestanaActiva === 'guardadas' ? 'No hay borradores guardados' : 'No hay solicitudes en este estado' }}</strong><span>{{ pestanaActiva === 'guardadas' ? 'Crea una solicitud nueva o cambia a Estado de solicitudes para consultar las ya enviadas.' : 'Prueba otro texto o selecciona una etapa diferente.' }}</span></div>
-    <div class="table-wrap" *ngIf="!cargando && solicitudes.length">
+    <div class="table-wrap" *ngIf="solicitudes.length">
       <table><thead><tr><th>Número</th><th>Estado</th><th>Cliente</th><th>Revisión / observación</th><th>Muestras</th><th>Acciones</th></tr></thead><tbody>
         <tr *ngFor="let solicitud of solicitudes">
           <td>{{ solicitud.numeroOrden }}</td>
           <td><span class="status-chip">{{ estadoLegible(solicitud.estado) }}</span></td>
           <td>{{ solicitud.cliente.razonSocial }}</td>
-          <td><ng-container *ngIf="solicitud.revisionCliente as revision; else sinRevision">R{{ revision.numeroRevision }} · {{ estadoLegible(revision.estado) }}<small *ngIf="revision.comentario"><strong>Observación del cliente:</strong> {{ revision.comentario }}</small><small>Enviada: {{ revision.enviadaEn | date:'short' }}<ng-container *ngIf="revision.respondidaEn"> · Respondida: {{ revision.respondidaEn | date:'short' }}</ng-container></small></ng-container><ng-template #sinRevision>Sin enviar al cliente</ng-template></td>
+          <td><ng-container *ngIf="solicitud.revisionCliente as revision; else sinRevision">R{{ revision.numeroRevision }} · {{ estadoLegible(revision.estado) }}<small *ngIf="revision.comentario"><strong>Observación del cliente:</strong> {{ revision.comentario }}</small><small>Iniciada: {{ revision.enviadaEn | date:'short' }}<ng-container *ngIf="revision.respondidaEn"> · Respondida: {{ revision.respondidaEn | date:'short' }}</ng-container></small></ng-container><ng-template #sinRevision>Sin iniciar revisión</ng-template></td>
           <td>{{ solicitud.muestras.length }}</td>
-          <td class="row-actions">
+          <td><div class="row-actions">
             <button *ngIf="puedeEditar" type="button" class="link-btn" [disabled]="cargandoSolicitud" (click)="editar(solicitud)">{{ pestanaActiva === 'guardadas' ? 'Ver y editar' : solicitud.estado.toUpperCase() === 'CORRECCIONSOLICITADA' ? 'Corregir solicitud' : 'Ver detalle' }}</button>
             <button *ngIf="pestanaActiva === 'guardadas' && puedeEliminarBorrador(solicitud)" type="button" class="link-btn danger" [disabled]="!!eliminandoBorradorId" (click)="eliminarBorrador(solicitud)">{{ eliminandoBorradorId === solicitud.id ? 'Eliminando…' : 'Eliminar borrador' }}</button>
             <button *ngIf="pestanaActiva === 'estado' && puedeEnviarRevision(solicitud)" type="button" class="link-btn" [disabled]="!!enviandoRevisionId" (click)="enviarRevision(solicitud)">Enviar a revisión</button>
-          </td>
+          </div></td>
         </tr>
       </tbody></table>
     </div>
-    <footer class="pagination" *ngIf="!cargando && totalSolicitudes > 0">
+    <footer class="pagination" *ngIf="totalSolicitudes > 0">
       <span>Mostrando {{ solicitudes.length }} de {{ totalSolicitudes }} · Página {{ paginaSolicitudes }} de {{ totalPaginas }}</span>
       <div><button type="button" class="secondary-btn compact" [disabled]="paginaSolicitudes === 1" (click)="cambiarPagina(-1)">← Anterior</button><button type="button" class="secondary-btn compact" [disabled]="paginaSolicitudes === totalPaginas" (click)="cambiarPagina(1)">Siguiente →</button></div>
     </footer>

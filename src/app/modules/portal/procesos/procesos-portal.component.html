@@ -1,15 +1,18 @@
-<section class="page-heading"><p class="eyebrow">Portal del cliente</p><h1>Mis procesos</h1><p>Consulta el avance de tus solicitudes y revisa las cotizaciones disponibles.</p></section>
+<header class="page-heading"><div><p class="eyebrow">Portal del cliente</p><h1>Mis procesos</h1><p>Desde tu solicitud hasta el informe final, conoce qué está listo y cuál es el siguiente paso.</p></div><button type="button" class="refresh" (click)="cargar()" [disabled]="actualizando"><i class="pi pi-refresh" aria-hidden="true"></i> {{ actualizando ? 'Actualizando…' : 'Actualizar' }}</button></header>
+<section class="metrics" *ngIf="procesos.length" aria-label="Resumen de tus procesos"><article><span>Procesos encontrados</span><strong>{{ total }}</strong></article><article [class.highlight]="pendientes"><span>Requieren revisión en esta página</span><strong>{{ pendientes }}</strong></article><article><span>Informes listos en esta página</span><strong>{{ finalizados }}</strong></article></section>
+<div class="filters"><label>Buscar proceso<input type="search" [(ngModel)]="buscar" (ngModelChange)="filtrar()" placeholder="Número de orden, muestra o servicio"></label><label>Mostrar<select [(ngModel)]="filtroEstado" (ngModelChange)="filtrar()"><option value="todos">Todos los procesos</option><option value="atencion">Requieren mi revisión</option><option value="activos">En curso</option><option value="finalizados">Finalizados</option></select></label></div>
 <p class="notice" *ngIf="cargando" role="status">Cargando procesos…</p>
 <section class="notice error" *ngIf="error" role="alert"><p>{{ error }}</p><button type="button" (click)="cargar()">Reintentar</button></section>
-<section class="notice" *ngIf="!cargando && !error && procesos.length === 0" role="status"><h2>Aún no tienes procesos</h2><p>Los procesos aparecerán aquí cuando el laboratorio registre una solicitud asociada a tu cuenta.</p></section>
-<div class="process-grid" *ngIf="!cargando && !error && procesos.length">
-  <article class="process-card" *ngFor="let proceso of procesos">
-    <div><span class="order">{{ proceso.numeroOrden }}</span><span class="status">{{ estado(proceso.estado) }}</span></div>
-    <p>Actualizado {{ proceso.actualizadoEn | date:'medium' }}</p>
-    <div class="quote" *ngIf="proceso.cotizacionVigente as cotizacion">
-      <span>Cotización V{{ cotizacion.numeroVersion }}</span><strong>{{ cotizacion.total | currency:'USD':'symbol':'1.2-2' }}</strong>
-    </div>
-    <p *ngIf="!proceso.cotizacionVigente">La cotización todavía está en preparación.</p>
-    <a [routerLink]="['/portal/procesos', proceso.numeroOrden]">Ver detalle</a>
+<section class="notice empty" *ngIf="!cargando && !error && procesos.length === 0 && !buscar && filtroEstado === 'todos'" role="status"><i class="pi pi-folder-open" aria-hidden="true"></i><h2>Aún no tienes procesos</h2><p>Los procesos aparecerán aquí cuando el laboratorio registre una solicitud asociada a tu cuenta.</p></section>
+<div class="process-grid" *ngIf="!cargando && procesos.length" [class.single]="procesos.length === 1">
+  <article class="process-card" *ngFor="let proceso of visibles">
+    <header><div><span class="order">Orden {{ proceso.numeroOrden }}</span><h2>{{ proceso.muestras?.[0] || proceso.tipoServicio || 'Solicitud de análisis' }}</h2><p *ngIf="(proceso.muestras?.length ?? 0) > 1">y {{ proceso.muestras!.length - 1 }} muestra(s) más</p></div><span class="status">{{ etiquetaProceso(proceso) }}</span></header>
+    <app-seguimiento-proceso *ngIf="proceso.seguimiento as seguimiento" [seguimiento]="seguimiento" [compacto]="procesos.length > 1" />
+    <div class="quote" *ngIf="proceso.cotizacionVigente as cotizacion"><span><i class="pi pi-file" aria-hidden="true"></i> Cotización V{{ cotizacion.numeroVersion }}<small>{{ cotizacion.decision ? estado(cotizacion.decision) : 'Pendiente de tu respuesta' }}</small></span><strong>{{ cotizacion.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+    <p *ngIf="!proceso.cotizacionVigente" class="muted">La cotización estará disponible cuando el laboratorio la prepare.</p>
+    <footer><span>Actualizado {{ proceso.actualizadoEn | date:'dd/MM/yyyy, HH:mm' }}</span><a [routerLink]="['/portal/procesos', proceso.numeroOrden]">{{ proceso.seguimiento?.requiereAccionCliente ? 'Revisar y responder' : proceso.seguimiento?.finalizado ? 'Ver informe final' : 'Ver mi proceso' }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a></footer>
   </article>
 </div>
+<p class="notice" *ngIf="!cargando && !error && !procesos.length && (buscar || filtroEstado !== 'todos')">No hay procesos que coincidan con tu búsqueda.</p>
+<nav class="pagination" *ngIf="paginas > 1" aria-label="Páginas de procesos"><button type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="actualizando || pagina <= 1">Anterior</button><span>Página {{ pagina }} de {{ paginas }}</span><button type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="actualizando || pagina >= paginas">Siguiente</button></nav>
+<p class="updated" *ngIf="consultadoEn">Consulta realizada {{ consultadoEn | date:'HH:mm:ss' }} · El avance se actualiza automáticamente.</p>

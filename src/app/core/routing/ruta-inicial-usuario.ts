@@ -11,5 +11,7 @@ export function tieneAccesoPortal(usuario: UsuarioSesion | null): boolean {
 export function rutaInicialUsuario(usuario: UsuarioSesion | null): string {
   if (!usuario) return '/login';
   if (usuario.requiereCambioClave) return '/cambiar-clave';
+  if (usuario.roles.length === 1 && usuario.roles.includes('AUDITOR')) return '/auditoria';
+  if (usuario.roles.length === 1 && usuario.roles.includes('ANALISTA')) return '/ordenes-analista';
   return esClientePortal(usuario) ? '/portal/procesos' : '/dashboard';
 }

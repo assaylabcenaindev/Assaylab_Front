@@ -1,7 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, Subject, throwError } from 'rxjs';
 import {
   CotizacionRespuesta,
   CotizacionesService,
@@ -94,10 +94,10 @@ describe('CotizacionComponent', () => {
       ['listar', 'analisisPorCaso', 'analisisDisponibles'],
     );
     solicitudesApi.listar.and.returnValue(of({
-      items: [solicitudCompleta, { ...solicitudCompleta, id: 'sol-2', estado: 'BORRADOR' }],
+      items: [solicitudCompleta],
       pagina: 1,
-      tamano: 100,
-      total: 2,
+      tamano: 20,
+      total: 1,
     }));
     solicitudesApi.analisisPorCaso.and.returnValue(of(catalogo));
     solicitudesApi.analisisDisponibles.and.returnValue(of(catalogo));
@@ -118,7 +118,7 @@ describe('CotizacionComponent', () => {
 
     componente.ngOnInit();
 
-    expect(solicitudesApi.listar).toHaveBeenCalledWith(1, 100);
+    expect(solicitudesApi.listar).toHaveBeenCalledWith(1, 20, '', 'pendientesCotizacion', {});
     expect(componente.solicitudes.map((solicitud) => solicitud.id)).toEqual(['sol-1']);
   });
 
@@ -383,4 +383,83 @@ describe('CotizacionComponent', () => {
     expect(componente.error).toContain('integridad');
     expect(componente.descargandoDocumento).toBeFalse();
   });
+  it('muestra una tabla y genera el borrador solo al pulsar la acción de una fila', async () => {
+    const fixture = TestBed.createComponent(CotizacionComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.request-table table')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('select[formControlName="solicitudId"]')).toBeNull();
+    expect(cotizacionesApi.crearDesdeSolicitud).not.toHaveBeenCalled();
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    fixture.nativeElement.querySelector('.generate-quote').click();
+    fixture.detectChanges();
+    expect(cotizacionesApi.crearDesdeSolicitud).toHaveBeenCalledOnceWith('sol-1');
+    expect(fixture.componentInstance.cotizacion?.id).toBe('cot-1');
+    expect(fixture.nativeElement.querySelector('.request-table')).toBeNull();
+  });
+
+  it('consulta páginas de veinte conservando solo los filtros aplicados', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    solicitudesApi.listar.and.returnValue(of({ items: [solicitudCompleta], pagina: 1, tamano: 20, total: 45 }));
+    componente.ngOnInit();
+    componente.filtrosSolicitudes.setValue({ cliente: 'Laboratorio', identificacion: '0991234567001', numeroOrden: '2026-' });
+    componente.buscarSolicitudes();
+    componente.filtrosSolicitudes.controls.cliente.setValue('Cambio sin buscar');
+    componente.cambiarPaginaSolicitudes(2);
+    expect(solicitudesApi.listar).toHaveBeenCalledWith(2, 20, '', 'pendientesCotizacion', {
+      cliente: 'Laboratorio', identificacion: '0991234567001', numeroOrden: '2026-',
+    });
+    expect(componente.inicioSolicitudes).toBe(21);
+    expect(componente.finSolicitudes).toBe(40);
+    expect(componente.totalPaginasSolicitudes).toBe(3);
+    componente.buscarSolicitudes();
+    expect(componente.paginaSolicitudes).toBe(1);
+    componente.limpiarFiltrosSolicitudes();
+    expect(solicitudesApi.listar).toHaveBeenCalledWith(1, 20, '', 'pendientesCotizacion', {});
+  });
+
+  it('distingue un fallo de carga de una lista sin pendientes y permite reintentar', async () => {
+    const fixture = TestBed.createComponent(CotizacionComponent);
+    solicitudesApi.listar.and.returnValue(throwError(() => ({ status: 503 })));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('.request-error')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('No hay solicitudes pendientes');
+    solicitudesApi.listar.and.returnValue(of({ items: [], pagina: 1, tamano: 20, total: 0 }));
+    fixture.componentInstance.reintentarSolicitudes();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.request-error')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('No hay solicitudes pendientes de cotización');
+  });
+
+  it('cancela búsquedas antiguas para que no reemplacen el filtro actual', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    const anterior = new Subject<{ items: SolicitudRespuesta[]; pagina: number; tamano: number; total: number }>();
+    solicitudesApi.listar.and.returnValues(anterior, of({ items: [], pagina: 1, tamano: 20, total: 0 }));
+    componente.ngOnInit();
+    componente.filtrosSolicitudes.controls.cliente.setValue('Otro');
+    componente.buscarSolicitudes();
+    expect(anterior.observed).toBeFalse();
+    anterior.next({ items: [solicitudCompleta], pagina: 1, tamano: 20, total: 1 });
+    expect(componente.solicitudes).toEqual([]);
+    expect(componente.cargandoSolicitudes).toBeFalse();
+  });
+
+  it('abre la cotización de seguimiento sin añadirla a las solicitudes pendientes', () => {
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: convertToParamMap({ numeroOrden: '2026-00001' }) } } });
+    solicitudesApi.listar.and.returnValues(
+      of({ items: [], pagina: 1, tamano: 20, total: 0 }),
+      of({ items: [{ ...solicitudCompleta, estado: 'COTIZADA' }], pagina: 1, tamano: 20, total: 1 }),
+    );
+    cotizacionesApi.listarPorNumeroOrden.and.returnValue(of([{ ...borrador, estado: 'emitida' }]));
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.ngOnInit();
+    expect(componente.solicitudes).toEqual([]);
+    expect(componente.totalSolicitudes).toBe(0);
+    expect(componente.solicitudSeleccionada?.id).toBe('sol-1');
+    expect(componente.cotizacion?.id).toBe('cot-1');
+    expect(componente.esSoloLectura).toBeTrue();
+    expect(cotizacionesApi.crearDesdeSolicitud).not.toHaveBeenCalled();
+  });
+
 });

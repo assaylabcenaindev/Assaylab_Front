@@ -36,11 +36,18 @@
   <section class="panel" *ngIf="pestana === 'administrar'">
     <div class="panel-title"><div><p class="eyebrow">Directorio de acceso</p><h2>Buscar y administrar usuarios</h2><p>Se muestran hasta 20 usuarios por página.</p></div><button type="button" class="primary" (click)="nuevo()">Nuevo usuario</button></div>
     <div class="filters"><label>Nombre o correo <input #buscar type="search" [value]="busqueda" (input)="actualizarBusqueda(buscar.value)" placeholder="Ej. analista@assaylab.com" /></label><label>Rol <select #rol [value]="rolFiltro" (change)="actualizarRol(rol.value)"><option value="">Todos los roles</option><option *ngFor="let item of roles" [value]="item">{{ etiquetaRol(item) }}</option></select></label></div>
-    <div class="summary"><strong>{{ usuariosFiltrados.length }}</strong><span>usuarios encontrados</span><span>Página {{ pagina }} de {{ totalPaginas }}</span></div>
+    <div class="summary"><strong>{{ total }}</strong><span>usuarios encontrados</span><span>Página {{ pagina }} de {{ totalPaginas }}</span></div>
     <p *ngIf="cargando" class="empty">Cargando usuarios…</p>
-    <div class="table-wrap" *ngIf="!cargando && usuariosPagina.length"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions"><button type="button" class="link" (click)="editar(usuario)">Editar</button><button type="button" class="danger" *ngIf="usuario.activo" (click)="solicitarRetiro(usuario)">Eliminar acceso</button><button type="button" class="delete-user" (click)="solicitarEliminacion(usuario)">Eliminar usuario</button></td></tr></tbody></table></div>
+    <div class="table-wrap" *ngIf="usuariosPagina.length"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions">
+      <ng-container *ngIf="puedeEditar(usuario); else soloConsulta">
+        <button type="button" class="link" (click)="editar(usuario)">Editar</button>
+        <button type="button" class="danger" *ngIf="usuario.activo" (click)="solicitarRetiro(usuario)">Eliminar acceso</button>
+        <button type="button" class="delete-user" *ngIf="administracionCompleta" (click)="solicitarEliminacion(usuario)">Eliminar usuario</button>
+      </ng-container>
+      <ng-template #soloConsulta>Solo consulta</ng-template>
+    </td></tr></tbody></table></div>
     <p class="empty" *ngIf="!cargando && !error && !usuariosPagina.length">No hay usuarios que coincidan con los filtros.</p>
-    <footer class="pagination"><span>Mostrando {{ usuariosPagina.length }} de {{ usuariosFiltrados.length }}</span><div><button type="button" class="secondary" [disabled]="pagina === 1" (click)="cambiarPagina(-1)">Anterior</button><button type="button" class="secondary" [disabled]="pagina === totalPaginas" (click)="cambiarPagina(1)">Siguiente</button></div></footer>
+    <footer class="pagination"><span>Mostrando {{ usuariosPagina.length }} de {{ total }}</span><div><button type="button" class="secondary" [disabled]="cargando || pagina === 1" (click)="cambiarPagina(-1)">Anterior</button><button type="button" class="secondary" [disabled]="cargando || pagina === totalPaginas" (click)="cambiarPagina(1)">Siguiente</button></div></footer>
   </section>
 
   <app-confirmacion-doble

@@ -24,13 +24,15 @@ describe('SolicitudComponent', () => {
   beforeEach(() => {
     confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
     confirmacion.confirmar.and.returnValue(Promise.resolve(true));
-    api = jasmine.createSpyObj<SolicitudesService>('SolicitudesService', ['casos', 'listar', 'obtener', 'crear', 'actualizar', 'eliminarBorrador', 'validar', 'enviarRevision', 'analisisPorCaso', 'analisisDisponibles', 'analisisDisponiblesPaginados']);
+    api = jasmine.createSpyObj<SolicitudesService>('SolicitudesService', ['casos', 'listar', 'obtener', 'crear', 'actualizar', 'eliminarBorrador', 'validar', 'enviarRevision', 'estadoCorreoRevision', 'reenviarRevision', 'analisisPorCaso', 'analisisDisponibles', 'analisisDisponiblesPaginados', 'analisisSeleccionados']);
     api.casos.and.returnValue(of([]));
     api.listar.and.returnValue(of({ items: [persistida], pagina: 1, tamano: 50, total: 1 }));
     api.obtener.and.returnValue(of(persistida));
     api.analisisPorCaso.and.returnValue(of([]));
     api.analisisDisponibles.and.returnValue(of([]));
     api.analisisDisponiblesPaginados.and.returnValue(of({ items: [], pagina: 1, tamano: 20, total: 0 }));
+    api.analisisSeleccionados.and.returnValue(of([]));
+    api.estadoCorreoRevision.and.returnValue(of(null));
     TestBed.configureTestingModule({
       imports: [SolicitudComponent],
       providers: [
@@ -70,7 +72,8 @@ describe('SolicitudComponent', () => {
     expect(componente.formulario.controls.cliente.controls.razonSocial.value).toBe('Solicitud sin guardar');
     expect(componente.muestras.at(0).get('nombre')?.value).toBe('Muestra temporal');
     expect(componente.seleccionados).toEqual(['humedad']);
-    expect(api.analisisDisponiblesPaginados).toHaveBeenCalledWith(1, 20, '');
+    expect(api.analisisSeleccionados).toHaveBeenCalledWith(['humedad']);
+    expect(api.analisisDisponiblesPaginados).not.toHaveBeenCalled();
     expect(componente.aviso).toContain('Recuperamos');
   });
 
@@ -150,6 +153,22 @@ describe('SolicitudComponent', () => {
     expect(componente.formulario.controls.cliente.controls.razonSocial.value).toBe('Cliente persistido');
   });
 
+  it('puede reenviar la revisión pendiente sin volver a generar la solicitud', async () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.editando = {
+      ...persistida, estado: 'PendienteRevisionCliente',
+      revisionCliente: { id: 'revision', numeroRevision: 1, estado: 'Pendiente', enviadaEn: '2026-11-14T05:18:00Z' },
+    };
+    api.reenviarRevision.and.returnValue(of({ destinatario: 'cliente@example.invalid', estado: 'Pendiente' }));
+
+    await componente.reenviarCorreoRevision();
+
+    expect(api.reenviarRevision).toHaveBeenCalledWith(persistida.id);
+    expect(api.enviarRevision).not.toHaveBeenCalled();
+    expect(componente.estadoCorreoLegible).toBe('En cola');
+    expect(componente.editando.revisionCliente?.numeroRevision).toBe(1);
+  });
+
   it('envía el filtro de etapa al buscar solicitudes guardadas', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.filtro = '2026-00001';
@@ -171,15 +190,33 @@ describe('SolicitudComponent', () => {
     }));
   });
 
-  it('asigna análisis a una sección y conserva los no agrupados', () => {
+  it('incorpora los análisis existentes a la primera sección y los conserva al quitarla', async () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.alternarAnalisis('humedad', true);
     componente.agregarSeccion();
     componente.renombrarSeccion(0, 'Ensayos fisicoquímicos');
     componente.alternarAnalisis('proteina', true);
-    expect(componente.seccionesActuales[0].analisisIds).toEqual(['proteina']);
-    expect(componente.analisisSinSeccion).toEqual(['humedad']);
+    expect(componente.seccionesActuales[0].analisisIds).toEqual(['humedad', 'proteina']);
+    expect(componente.analisisSinSeccion).toEqual([]);
+    await componente.quitarSeccion(0);
+    expect(componente.seccionesActuales).toEqual([]);
+    expect(componente.analisisSinSeccion).toEqual(['humedad', 'proteina']);
     expect(componente.muestras.at(0).get('analisisIds')?.value).toEqual(['humedad', 'proteina']);
+  });
+
+  it('al limpiar la búsqueda conserva los seleccionados y cierra el catálogo hasta volver a abrirlo', () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.pasoActual = 5;
+    componente.ngOnInit();
+    componente.alternarAnalisis('humedad', true);
+    componente.cambiarBusquedaAnalisis('humedad');
+    componente.limpiarBusquedaAnalisis();
+    expect(componente.seleccionados).toEqual(['humedad']);
+    expect(componente.mostrarCatalogo).toBeFalse();
+    expect(api.analisisDisponiblesPaginados).toHaveBeenCalledTimes(1);
+    componente.verCatalogo();
+    expect(componente.mostrarCatalogo).toBeTrue();
+    expect(api.analisisDisponiblesPaginados).toHaveBeenCalledTimes(2);
   });
 
   it('conserva una selección de análisis diferente para cada muestra', () => {
@@ -312,6 +349,6 @@ describe('SolicitudComponent', () => {
     expect(api.validar).toHaveBeenCalledWith(persistida.id);
     expect(api.enviarRevision).toHaveBeenCalledWith(persistida.id);
     expect(componente.editando?.estado).toBe('PENDIENTEREVISIONCLIENTE');
-    expect(componente.aviso).toContain('generada y enviada');
+    expect(componente.aviso).toContain('quedó en cola de correo');
   });
 });

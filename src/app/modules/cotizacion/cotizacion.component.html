@@ -12,33 +12,81 @@
     <a routerLink="/cotizacion/seguimiento">En espera de respuesta o pago</a>
   </nav>
 
-  <div class="prototype-notice">
+  <div class="prototype-notice" *ngIf="cotizacion">
     Verifica los precios, descuentos, impuestos y condiciones vigentes antes de emitir la cotización.
   </div>
   <p class="feedback success" *ngIf="aviso">{{ aviso }}</p>
   <p class="feedback error" *ngIf="error">{{ error }}</p>
 
-  <form [formGroup]="formulario" (ngSubmit)="guardar()">
-    <section class="panel selection-panel">
+  <section class="panel requests-panel" *ngIf="!cotizacion" aria-labelledby="pendientes-titulo">
+    <div class="section-heading">
       <div>
-        <h2>1. Solicitud aprobada por el cliente</h2>
-        <p class="muted">Solo se muestran solicitudes que el cliente revisó y aprobó. Los procesos con cotización emitida también pueden abrirse para consultar su historial.</p>
+        <h2 id="pendientes-titulo">Solicitudes pendientes de cotización</h2>
+        <p class="muted">Aquí aparecen las solicitudes aprobadas por el cliente. Busca la solicitud y pulsa «Generar cotización» para preparar o continuar su borrador.</p>
       </div>
-      <label>
-        Solicitud
-        <select formControlName="solicitudId" (change)="cambiarSolicitud()" [attr.disabled]="cotizacion ? true : null">
-          <option value="">Seleccionar solicitud</option>
-          <option *ngFor="let solicitud of solicitudes" [value]="solicitud.id">
-            {{ solicitud.numeroOrden }} — {{ solicitud.cliente.razonSocial }}
-          </option>
-        </select>
-      </label>
-      <button type="button" class="primary-btn" (click)="crearBorrador()" [disabled]="cargando || !!cotizacion || !solicitudSeleccionada">
-        {{ cargando ? 'Consultando…' : 'Abrir o preparar cotización' }}
-      </button>
-      <p class="muted wide" *ngIf="!cargando && !error && !solicitudes.length">No existen solicitudes aprobadas por el cliente ni cotizaciones disponibles.</p>
-    </section>
+      <span class="server-badge">20 por página</span>
+    </div>
 
+    <form class="request-filters" [formGroup]="filtrosSolicitudes" (ngSubmit)="buscarSolicitudes()" aria-label="Buscar solicitudes para cotizar">
+      <label>Cliente
+        <input type="search" formControlName="cliente" placeholder="Nombre o razón social" autocomplete="off">
+      </label>
+      <label>Cédula o RUC
+        <input type="search" formControlName="identificacion" placeholder="Identificación exacta" autocomplete="off">
+      </label>
+      <label>Número de orden
+        <input type="search" formControlName="numeroOrden" placeholder="Ej. 2026-00001" autocomplete="off">
+      </label>
+      <div class="filter-actions">
+        <button type="submit" class="primary-btn" [disabled]="cargandoSolicitudes || cargando">Buscar</button>
+        <button type="button" class="secondary-btn" (click)="limpiarFiltrosSolicitudes()" [disabled]="cargandoSolicitudes || cargando">Limpiar</button>
+      </div>
+    </form>
+
+    <div class="feedback error request-error" *ngIf="errorSolicitudes" role="alert">
+      <span>{{ errorSolicitudes }}</span>
+      <button type="button" class="secondary-btn" (click)="reintentarSolicitudes()">Reintentar</button>
+    </div>
+    <div class="request-table" [attr.aria-busy]="cargandoSolicitudes">
+      <table>
+        <caption class="sr-only">Solicitudes aprobadas por el cliente pendientes de generar o emitir su cotización</caption>
+        <thead><tr>
+          <th scope="col">Orden</th>
+          <th scope="col">Cliente</th>
+          <th scope="col">Muestras y análisis</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Acciones</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngIf="cargandoSolicitudes"><td colspan="5" class="request-empty" role="status">Consultando solicitudes…</td></tr>
+          <ng-container *ngIf="!cargandoSolicitudes && !errorSolicitudes">
+            <tr *ngFor="let solicitud of solicitudes">
+              <td><strong>{{ solicitud.numeroOrden }}</strong><small>{{ solicitud.tipoServicio || 'Solicitud de análisis' }}</small></td>
+              <td><strong>{{ solicitud.cliente.razonSocial }}</strong><small>{{ solicitud.cliente.identificacion }}</small><small *ngIf="solicitud.cliente.email">{{ solicitud.cliente.email }}</small></td>
+              <td><span>{{ solicitud.muestras.length }} muestra(s) · {{ cantidadAnalisis(solicitud) }} análisis</span><small *ngIf="solicitud.muestras.length">{{ solicitud.muestras[0].nombre }}<span *ngIf="solicitud.muestras.length > 1"> y {{ solicitud.muestras.length - 1 }} más</span></small></td>
+              <td><span class="request-state">Aprobada por el cliente</span><small>Pendiente de cotización</small></td>
+              <td><button type="button" class="primary-btn generate-quote" (click)="prepararCotizacion(solicitud)" [disabled]="cargando" [attr.aria-label]="'Generar cotización de la orden ' + solicitud.numeroOrden">{{ cargando && formulario.controls.solicitudId.value === solicitud.id ? 'Preparando…' : 'Generar cotización' }}</button></td>
+            </tr>
+            <tr *ngIf="!solicitudes.length"><td colspan="5" class="request-empty">
+              <strong>{{ hayFiltrosSolicitudes ? 'No hay solicitudes que coincidan con los filtros.' : 'No hay solicitudes pendientes de cotización.' }}</strong>
+              <p>Solo se incluyen solicitudes aprobadas por el cliente. Las cotizaciones ya emitidas están en «En espera de respuesta o pago».</p>
+            </td></tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+    <nav class="request-pagination" aria-label="Paginación de solicitudes" *ngIf="!errorSolicitudes">
+      <p aria-live="polite">{{ inicioSolicitudes }}–{{ finSolicitudes }} de {{ totalSolicitudes }} solicitud(es)</p>
+      <div>
+        <button type="button" class="secondary-btn" (click)="cambiarPaginaSolicitudes(paginaSolicitudes - 1)" [disabled]="cargandoSolicitudes || cargando || paginaSolicitudes <= 1">Anterior</button>
+        <span>Página {{ paginaSolicitudes }} de {{ totalPaginasSolicitudes }}</span>
+        <button type="button" class="secondary-btn" (click)="cambiarPaginaSolicitudes(paginaSolicitudes + 1)" [disabled]="cargandoSolicitudes || cargando || paginaSolicitudes >= totalPaginasSolicitudes">Siguiente</button>
+      </div>
+    </nav>
+  </section>
+
+  <p class="feedback" *ngIf="cargando && !cotizacion" role="status">Abriendo cotización…</p>
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
     <ng-container *ngIf="cotizacion as actual">
       <section class="summary-grid">
         <article><span>Número de orden</span><strong>{{ actual.numeroOrden }}</strong></article>

@@ -1,15 +1,23 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { finalize, forkJoin, interval, of, Subscription, timeout } from 'rxjs';
+import { finalize, interval, Observable, Subscription, take, tap, throwIfEmpty, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { OrdenTrabajoAnalisis, OrdenTrabajoBandeja, OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
+import { FiltrosBandejaOrdenTrabajo, OrdenTrabajoAnalisis, OrdenTrabajoBandeja, OrdenTrabajoDetalle, PaginaAnalisisOrdenTrabajo } from '../../core/models/orden-trabajo.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
 
 type VistaBandeja = 'general' | 'editables' | 'completadas';
+const FILTROS_VACIOS: FiltrosBandejaOrdenTrabajo = { buscar: '', analista: '', estado: '', prioridad: '', desde: '', hasta: '' };
+const ESTADOS_ACTIVOS = ['Pendiente', 'EnProceso'];
+const ESTADOS_FINALIZADOS = ['Completada', 'EnviadaAInforme'];
+interface SeccionOrden {
+  clave: string;
+  nombre: string;
+  analisis: OrdenTrabajoAnalisis[];
+}
 
 @Component({
   selector: 'app-bandejas',
@@ -26,6 +34,7 @@ export class BandejasComponent implements OnInit {
   private readonly confirmacion = inject(ConfirmacionService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly documento = inject(DOCUMENT);
 
   vista: VistaBandeja = 'general';
   general: OrdenTrabajoBandeja[] = [];
@@ -41,6 +50,7 @@ export class BandejasComponent implements OnInit {
   preguntaAsignacion = false;
   error = '';
   errorDetalle = '';
+  avisoRefresco = '';
   aviso = '';
   variantesSeleccionadas: Record<string, string> = {};
   seleccionandoVariante?: string;
@@ -51,15 +61,33 @@ export class BandejasComponent implements OnInit {
   private peticionBandeja?: Subscription;
   private peticionActualizacion?: Subscription;
   private ordenSolicitadaId?: string;
+  private analisisAgrupados?: OrdenTrabajoAnalisis[];
+  private gruposOrden: SeccionOrden[] = [];
+  private intentoDetalle = 0;
+  private fallosRefresco = 0;
+  private proximoRefresco = 0;
+  paginaBandeja = 1;
+  haySiguienteBandeja = false;
+  private paginaSolicitada = 1;
+  private readonly filtrosAplicados: Partial<Record<VistaBandeja, FiltrosBandejaOrdenTrabajo>> = {};
+  private readonly borradores: Record<VistaBandeja, FiltrosBandejaOrdenTrabajo> = {
+    general: { ...FILTROS_VACIOS },
+    editables: { ...FILTROS_VACIOS },
+    completadas: { ...FILTROS_VACIOS },
+  };
+  errorFiltros = '';
+  paginaDetalle?: PaginaAnalisisOrdenTrabajo;
+  resumenApertura?: OrdenTrabajoBandeja;
 
   ngOnInit(): void {
-    this.cargar();
     const ordenId = this.route.snapshot.queryParamMap.get('ordenId');
     if (ordenId) {
       this.vista = 'editables';
       this.abrir({ id: ordenId });
+    } else {
+      this.cargar();
     }
-    interval(8000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.actualizarSilenciosamente());
+    interval(15000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.actualizarSilenciosamente());
   }
 
   get ordenesVisibles(): OrdenTrabajoBandeja[] {
@@ -67,9 +95,44 @@ export class BandejasComponent implements OnInit {
     if (this.vista === 'completadas') return this.completadas;
     return this.general;
   }
-  get seccionesOrden(): Array<{ nombre: string; analisis: OrdenTrabajoAnalisis[] }> {
-    const grupos = new Map<string, { nombre: string; analisis: OrdenTrabajoAnalisis[] }>();
-    const analisis = this.detalle?.analisis ?? [];
+
+  get filtros(): FiltrosBandejaOrdenTrabajo {
+    return this.borradores[this.vista];
+  }
+
+  get tieneFiltrosAplicados(): boolean {
+    return Object.values(this.filtrosAplicados[this.vista] ?? {}).some(valor => !!valor.trim());
+  }
+
+  get esAdmin(): boolean {
+    return this.auth.getCurrentUser()?.roles?.includes('ADMIN') ?? false;
+  }
+
+  get estadosFiltro(): string[] {
+    if (this.vista === 'completadas') return ESTADOS_FINALIZADOS;
+    return this.auth.tienePermiso('RESULTADO_REGISTRAR') ? ESTADOS_ACTIVOS : [...ESTADOS_ACTIVOS, ...ESTADOS_FINALIZADOS];
+  }
+
+  buscarOrdenes(): void {
+    if (this.filtros.desde && this.filtros.hasta && this.filtros.desde > this.filtros.hasta) {
+      this.errorFiltros = 'La fecha final debe ser igual o posterior a la inicial.';
+      return;
+    }
+    this.errorFiltros = '';
+    this.filtrosAplicados[this.vista] = { ...this.filtros };
+    this.cargar(1);
+  }
+
+  limpiarFiltros(): void {
+    this.borradores[this.vista] = { ...FILTROS_VACIOS };
+    this.buscarOrdenes();
+  }
+  get seccionesOrden(): SeccionOrden[] {
+    const analisis = this.detalle?.analisis;
+    if (analisis === this.analisisAgrupados) return this.gruposOrden;
+    this.analisisAgrupados = analisis;
+    const grupos = new Map<string, SeccionOrden>();
+    if (!analisis) return this.gruposOrden = [];
     const variasMuestras = new Set(analisis.map((x) => x.muestraId)).size > 1;
     for (const item of analisis) {
       const nombre = item.seccion?.trim() || 'Sin sección';
@@ -77,113 +140,165 @@ export class BandejasComponent implements OnInit {
       const titulo = item.seccion?.trim()
         ? `${variasMuestras ? item.muestraNombre + ' · ' : ''}${nombre}`
         : (variasMuestras ? item.muestraNombre : '');
-      const grupo = grupos.get(clave) ?? { nombre: titulo, analisis: [] };
+      const grupo = grupos.get(clave) ?? { clave, nombre: titulo, analisis: [] };
       grupo.analisis.push(item);
       grupos.set(clave, grupo);
     }
-    return [...grupos.values()];
+    return this.gruposOrden = [...grupos.values()];
   }
 
-  cargar(): void {
+  // NgModel programa otra comprobación al crearse. Sin identidad estable, cada
+  // comprobación destruía el selector y creaba otro NgModel: un bucle NG0103.
+  identificarSeccion(_: number, grupo: SeccionOrden): string {
+    return grupo.clave;
+  }
+
+  identificarAnalisis(_: number, analisis: OrdenTrabajoAnalisis): string {
+    return analisis.id;
+  }
+
+  identificarOrden(_: number, orden: OrdenTrabajoBandeja): string {
+    return orden.id;
+  }
+
+  cargar(pagina = this.paginaSolicitada): void {
     this.peticionBandeja?.unsubscribe();
     this.peticionActualizacion?.unsubscribe();
     this.cargando = true;
+    this.paginaSolicitada = pagina;
+    this.proximoRefresco = 0; this.fallosRefresco = 0; this.avisoRefresco = '';
     this.error = '';
-    this.peticionBandeja = forkJoin({
-      general: this.api.listarGeneral(),
-      editables: this.api.listarPersonal('editables'),
-      completadas: this.api.listarPersonal('completadas'),
-    }).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+    const vista = this.vista;
+    const consulta = this.auth.tienePermiso('RESULTADO_REGISTRAR') ? vista : 'todas';
+    this.peticionBandeja = this.api.bandeja(consulta, pagina, this.filtrosAplicados[vista]).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => {
       this.cargando = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: ({ general, editables, completadas }) => {
-        this.general = general;
-        this.editables = editables;
-        this.completadas = completadas;
-        this.cargando = false;
-        this.cdr.markForCheck();
+      next: (respuesta) => {
+        this[vista] = respuesta.items;
+        this.paginaBandeja = respuesta.pagina;
+        this.haySiguienteBandeja = respuesta.haySiguiente;
+        if (!respuesta.items.length && pagina > 1) queueMicrotask(() => {
+          if (this.vista === vista && this.paginaSolicitada === pagina && !this.destroyRef.destroyed) this.cargar(pagina - 1);
+        });
       },
-      error: () => {
-        this.cargando = false;
-        this.error = 'No se pudieron consultar las órdenes. Intenta nuevamente.';
-        this.cdr.markForCheck();
-      },
+      error: () => { this.error = 'No se pudieron consultar las órdenes. Intenta nuevamente.'; },
     });
   }
-
   private actualizarSilenciosamente(): void {
-    if (this.cargando || this.cargandoDetalle || this.refrescando || this.tomando || this.dejando || this.tomandoAnalisis || this.liberandoAnalisis) return;
+    if (this.documento.visibilityState === 'hidden' || Date.now() < this.proximoRefresco
+      || this.cargando || this.cargandoDetalle || this.refrescando || this.tomando || this.dejando || this.tomandoAnalisis || this.liberandoAnalisis
+      || (this.modalDetalleAbierto && !this.detalle) || (!this.modalDetalleAbierto && !!this.error)) return;
     this.refrescando = true;
-    this.peticionActualizacion = forkJoin({
-      general: this.api.listarGeneral(),
-      editables: this.api.listarPersonal('editables'),
-      completadas: this.api.listarPersonal('completadas'),
-      detalle: this.detalle ? this.api.obtener(this.detalle.id) : of(undefined),
-    }).pipe(timeout(25000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+    const id = this.detalle?.id;
+    const vista = this.vista;
+    // Con el diálogo abierto solo se actualiza esa orden. Cerrado, solo la pestaña visible.
+    // Evita cuatro consultas con autorización simultáneas cada ocho segundos por usuario.
+    const pagina = this.paginaDetalle?.pagina ?? 1;
+    const consulta: Observable<unknown> = id
+      ? this.api.paginaAnalisis(id, pagina).pipe(tap(respuesta => {
+        if (this.detalle?.id === id) this.aplicarDetalle(respuesta);
+      }))
+      : this.api.bandeja(this.auth.tienePermiso('RESULTADO_REGISTRAR') ? vista : 'todas', this.paginaBandeja, this.filtrosAplicados[vista]).pipe(tap(respuesta => {
+        this[vista] = respuesta.items;
+        this.haySiguienteBandeja = respuesta.haySiguiente;
+      }));
+    this.peticionActualizacion = consulta.pipe(timeout(20000), take(1), throwIfEmpty(), takeUntilDestroyed(this.destroyRef), finalize(() => {
       this.refrescando = false;
       this.cdr.markForCheck();
     })).subscribe({
-      next: ({ general, editables, completadas, detalle }) => {
-        this.general = general;
-        this.editables = editables;
-        this.completadas = completadas;
-        if (detalle && this.detalle?.id === detalle.id) this.detalle = detalle;
-        this.refrescando = false;
-        this.cdr.markForCheck();
+      next: () => {
+        this.fallosRefresco = 0; this.proximoRefresco = 0; this.avisoRefresco = '';
       },
-      error: () => { this.refrescando = false; },
+      error: () => {
+        this.proximoRefresco = Date.now() + Math.min(60000, 15000 * 2 ** this.fallosRefresco++);
+        this.avisoRefresco = 'No pudimos actualizar el avance. Se conserva la última información; las acciones se validan nuevamente al realizarlas.';
+      },
     });
   }
 
   cambiarVista(vista: VistaBandeja): void {
     this.vista = vista;
     this.error = '';
+    this.errorFiltros = '';
     this.aviso = '';
+    this.peticionActualizacion?.unsubscribe();
+    this.proximoRefresco = 0;
+    this.paginaBandeja = 1;
+    this.haySiguienteBandeja = false;
+    this.cargar(1);
   }
 
-  abrir(orden: Pick<OrdenTrabajoBandeja, 'id'>): void {
-    this.peticionDetalle?.unsubscribe();
-    this.peticionActualizacion?.unsubscribe();
-    this.ordenSolicitadaId = orden.id;
-    this.modalDetalleAbierto = true;
+  abrir(orden: Pick<OrdenTrabajoBandeja, 'id'> & Partial<OrdenTrabajoBandeja>): void {
+    this.resumenApertura = orden.numeroOrden ? orden as OrdenTrabajoBandeja : undefined;
+    this.paginaDetalle = undefined;
     this.detalle = undefined;
+    this.variantesSeleccionadas = {};
+    this.abrirPagina(orden.id, 1);
+  }
+
+  cambiarPaginaAnalisis(pagina: number): void {
+    if (!this.detalle || this.cargandoDetalle || pagina < 1 || (pagina - 1) * 20 >= (this.paginaDetalle?.total ?? 0)) return;
+    this.abrirPagina(this.detalle.id, pagina);
+  }
+
+  private abrirPagina(id: string, pagina: number): void {
+    const intento = ++this.intentoDetalle;
+    this.peticionDetalle?.unsubscribe();
+    this.peticionBandeja?.unsubscribe();
+    this.peticionActualizacion?.unsubscribe();
+    this.ordenSolicitadaId = id;
+    this.modalDetalleAbierto = true;
     this.cargandoDetalle = true;
     this.error = '';
     this.errorDetalle = '';
+    this.avisoRefresco = '';
     this.aviso = '';
-    this.peticionDetalle = this.api.obtener(orden.id).pipe(
-      timeout(25000),
+    this.peticionDetalle = this.api.paginaAnalisis(id, pagina).pipe(
+      timeout(20000), take(1), throwIfEmpty(),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
+        if (intento !== this.intentoDetalle) return;
         this.cargandoDetalle = false;
         this.cdr.markForCheck();
       }),
     ).subscribe({
-      next: (detalle) => {
-        this.detalle = detalle;
+      next: (respuesta) => {
+        if (intento !== this.intentoDetalle) return;
+        const detalle = respuesta.detalle;
+        this.aplicarDetalle(respuesta);
         if (this.route.snapshot.queryParamMap.get('ordenId') === detalle.id
           && (detalle.estado === 'Completada' || detalle.estado === 'EnviadaAInforme')) {
           this.vista = 'completadas';
         }
-        this.variantesSeleccionadas = Object.fromEntries(
-          detalle.analisis.map((item) => [item.id,
-            item.formulaVersionId && this.variantesDe(item).some((variante) => variante.id === item.formulaVersionId)
-              ? item.formulaVersionId : this.variantesDe(item).length === 1 ? this.variantesDe(item)[0].id : '']),
-        );
         const usuarioId = this.auth.getCurrentUser()?.id;
         const yaAsignada = !!usuarioId && detalle.analistasAsignados.some((item) => item.usuarioId === usuarioId);
-        this.preguntaAsignacion = !yaAsignada
+        this.preguntaAsignacion = (this.auth.tienePermiso('OT_TOMAR') || this.auth.tienePermiso('RESULTADO_REGISTRAR')) && !yaAsignada
           && detalle.estado !== 'Completada' && detalle.estado !== 'EnviadaAInforme';
         this.cargandoDetalle = false;
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (error) => {
+        if (intento !== this.intentoDetalle) return;
         this.cargandoDetalle = false;
-        this.errorDetalle = 'No se pudo abrir la orden. La conexión tardó demasiado o no está disponible. Puedes reintentar o cerrar esta ventana.';
+        this.errorDetalle = error.status === 404 ? 'La orden ya no está disponible. Actualiza la bandeja.'
+          : error.status === 403 ? 'Tu cuenta no tiene acceso a esta orden. Consulta con el administrador.'
+          : 'No pudimos abrir la orden. Puedes reintentar o cerrar esta ventana.';
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private aplicarDetalle(respuesta: PaginaAnalisisOrdenTrabajo): void {
+    this.detalle = respuesta.detalle;
+    this.paginaDetalle = respuesta;
+    for (const item of respuesta.detalle.analisis) {
+      const variantes = this.variantesDe(item);
+      const previa = this.variantesSeleccionadas[item.id];
+      if (previa && variantes.some(variante => variante.id === previa)) continue;
+      this.variantesSeleccionadas[item.id] = variantes.find(variante => variante.id === item.formulaVersionId)?.id
+        ?? (variantes.length === 1 ? variantes[0].id : '');
+    }
   }
 
   responderAsignacion(aceptar: boolean): void {
@@ -204,7 +319,7 @@ export class BandejasComponent implements OnInit {
         this.cerrarDetalle();
         this.vista = 'editables';
         this.aviso = `${orden.numeroOrden} está en Mis análisis. Ábrela allí para reservar el análisis específico que vas a realizar.`;
-        this.cargar();
+        this.cargar(1);
       },
       error: () => {
         this.tomando = false;
@@ -215,10 +330,11 @@ export class BandejasComponent implements OnInit {
   }
 
   reintentarDetalle(): void {
-    if (this.ordenSolicitadaId) this.abrir({ id: this.ordenSolicitadaId });
+    if (this.ordenSolicitadaId) this.abrirPagina(this.ordenSolicitadaId, this.paginaDetalle?.pagina ?? 1);
   }
 
   cerrarDetalle(): void {
+    this.intentoDetalle++;
     this.peticionDetalle?.unsubscribe();
     this.peticionActualizacion?.unsubscribe();
     this.modalDetalleAbierto = false;
@@ -227,6 +343,10 @@ export class BandejasComponent implements OnInit {
     this.detalle = undefined;
     this.preguntaAsignacion = false;
     this.errorDetalle = '';
+    this.avisoRefresco = '';
+    this.resumenApertura = undefined;
+    this.paginaDetalle = undefined;
+    if (!this.ordenesVisibles.length) this.cargar(1);
   }
 
   async dejarOrden(orden: OrdenTrabajoDetalle): Promise<void> {
@@ -253,7 +373,7 @@ export class BandejasComponent implements OnInit {
         this.cerrarDetalle();
         this.vista = 'general';
         this.aviso = `Dejaste la orden ${orden.numeroOrden}. Permanece disponible para otros analistas.`;
-        this.cargar();
+        this.cargar(1);
         this.cdr.markForCheck();
       },
       error: (respuesta) => {
@@ -272,15 +392,15 @@ export class BandejasComponent implements OnInit {
   }
 
   cantidadDisponibles(orden: OrdenTrabajoDetalle): number {
-    return orden.analisis.filter((item) => !item.analistaAsignadoId && item.estado !== 'Completado').length;
+    return this.paginaDetalle?.disponibles ?? orden.analisis.filter((item) => !item.analistaAsignadoId && item.estado !== 'Completado').length;
   }
 
   cantidadEnCurso(orden: OrdenTrabajoDetalle): number {
-    return orden.analisis.filter((item) => !!item.analistaAsignadoId && item.estado !== 'Completado').length;
+    return this.paginaDetalle?.enCurso ?? orden.analisis.filter((item) => !!item.analistaAsignadoId && item.estado !== 'Completado').length;
   }
 
   cantidadCompletados(orden: OrdenTrabajoDetalle): number {
-    return orden.analisis.filter((item) => item.estado === 'Completado').length;
+    return this.paginaDetalle?.completados ?? orden.analisis.filter((item) => item.estado === 'Completado').length;
   }
 
   async seleccionarVariante(orden: OrdenTrabajoDetalle, analisisId: string): Promise<void> {
@@ -298,7 +418,7 @@ export class BandejasComponent implements OnInit {
     this.error = '';
     this.api.seleccionarVariante(orden.id, analisisId, formulaVersionId, reiniciar).subscribe({
       next: (detalle) => {
-        this.detalle = detalle;
+        this.actualizarDetalleTrasAccion(detalle);
         this.seleccionandoVariante = undefined;
         this.abrirResultado(orden.id, analisisId);
         this.cdr.markForCheck();
@@ -321,7 +441,7 @@ export class BandejasComponent implements OnInit {
       finalize(() => { this.tomandoAnalisis = undefined; this.cdr.markForCheck(); }),
     ).subscribe({
       next: (detalle) => {
-        this.detalle = detalle;
+        this.actualizarDetalleTrasAccion(detalle);
         this.tomandoAnalisis = undefined;
         const reservado = detalle.analisis.find((item) => item.id === analisis.id);
         if (reservado?.tipoCaptura === 'formula' && !reservado.formulaVersionId && this.variantesDe(reservado).length > 1) {
@@ -348,7 +468,7 @@ export class BandejasComponent implements OnInit {
     this.error = '';
     this.api.liberarAnalisis(orden.id, analisis.id).subscribe({
       next: (detalle) => {
-        this.detalle = detalle;
+        this.actualizarDetalleTrasAccion(detalle);
         this.liberandoAnalisis = undefined;
         this.aviso = `${analisis.descripcionAnalisis} quedó disponible para otro analista.`;
         this.cargar();
@@ -360,6 +480,23 @@ export class BandejasComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private actualizarDetalleTrasAccion(detalle: OrdenTrabajoDetalle): void {
+    if (this.detalle?.id !== detalle.id) return;
+    const idsVisibles = new Set(this.detalle.analisis.map(item => item.id));
+    const analisis = detalle.analisis.filter(item => idsVisibles.has(item.id));
+    this.detalle = { ...detalle, analisis };
+    if (this.paginaDetalle) {
+      this.paginaDetalle = {
+        detalle: this.detalle,
+        pagina: this.paginaDetalle.pagina,
+        total: detalle.analisis.length,
+        disponibles: detalle.analisis.filter(item => !item.analistaAsignadoId && item.estado !== 'Completado').length,
+        enCurso: detalle.analisis.filter(item => !!item.analistaAsignadoId && item.estado !== 'Completado').length,
+        completados: detalle.analisis.filter(item => item.estado === 'Completado').length,
+      };
+    }
   }
 
   nombresAnalistas(orden: OrdenTrabajoBandeja): string {
@@ -411,7 +548,7 @@ export class BandejasComponent implements OnInit {
     this.error = '';
     this.api.enviarAInforme(this.detalle.id).subscribe({
       next: (detalle) => {
-        this.detalle = detalle;
+        this.actualizarDetalleTrasAccion(detalle);
         this.cerrando = false;
         this.aviso = `${detalle.numeroOrden} quedó lista para elaborar el informe.`;
         this.cargar();
@@ -427,6 +564,7 @@ export class BandejasComponent implements OnInit {
   }
 
   estadoLegible(estado: string): string {
+    if (estado === 'EnviadaAInforme') return 'Enviada a informe';
     return estado
       .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
       .replace(/([a-z])([A-Z])/g, '$1 $2')

@@ -2,12 +2,13 @@
 <p class="notice" *ngIf="cargando" role="status">Cargando proceso…</p>
 <section class="notice error" *ngIf="error && !proceso" role="alert"><p>{{ error }}</p><button type="button" (click)="cargar()">Reintentar</button></section>
 <ng-container *ngIf="proceso as detalle">
-  <header class="page-heading"><p class="eyebrow">Proceso</p><h1>{{ detalle.numeroOrden }}</h1><p>{{ estado(detalle.estado) }}<span *ngIf="detalle.tipoServicio"> · {{ detalle.tipoServicio }}</span></p></header>
+  <header class="page-heading"><div><p class="eyebrow">Seguimiento de tu proceso</p><h1>{{ detalle.numeroOrden }}</h1><p>{{ detalle.tipoServicio || 'Solicitud de análisis' }}</p></div><button type="button" class="secondary" (click)="cargar(true)">Actualizar avance</button></header>
+  <section class="panel overview" *ngIf="detalle.seguimiento as seguimiento"><app-seguimiento-proceso [seguimiento]="seguimiento" /><p class="updated-at">Último movimiento: {{ detalle.actualizadoEn | date:'dd/MM/yyyy, HH:mm' }} · Consulta automática cada 20 segundos.</p></section>
   <p class="notice success" *ngIf="aviso" role="status">{{ aviso }}</p><p class="notice error" *ngIf="error" role="alert">{{ error }}</p>
   <div class="content-grid">
     <section class="panel"><h2>Avance</h2><ol class="timeline"><li *ngFor="let hito of detalle.lineaTiempo"><strong>{{ hito.titulo }}</strong><time>{{ hito.fecha | date:'medium' }}</time><p *ngIf="hito.descripcion">{{ hito.descripcion }}</p></li></ol></section>
     <div class="detail-stack">
-    <section class="panel request-review"><h2>Solicitud de análisis</h2>
+    <details class="panel request-review" [open]="detalle.solicitud.puedeResponder"><summary>Solicitud de análisis <small>{{ detalle.solicitud.puedeResponder ? "Pendiente de tu revisión" : "Ver datos y respuesta registrada" }}</small></summary>
       <p class="review-status"><strong>R{{ detalle.solicitud.numeroRevision }}</strong> · {{ estado(detalle.solicitud.estadoRevision || detalle.solicitud.estado) }}</p>
       <article class="request-document" aria-label="Vista de la solicitud enviada">
         <header><span>Vista de la solicitud</span><strong>{{ detalle.numeroOrden }}</strong><small>Verifica esta información antes de aprobarla para cotización.</small></header>
@@ -17,8 +18,8 @@
       </article>
       <div class="answered" *ngIf="detalle.solicitud.comentario"><strong>Observación registrada</strong><p>{{ detalle.solicitud.comentario }}</p></div>
       <section class="decision" *ngIf="detalle.solicitud.puedeResponder"><h3>¿La solicitud está correcta?</h3><label for="request-comment">Comentario <span>(obligatorio para pedir una corrección)</span></label><textarea id="request-comment" [(ngModel)]="comentarioSolicitud" rows="4" maxlength="2000"></textarea><div class="actions"><button type="button" [disabled]="respondiendoSolicitud" (click)="responderSolicitud('APROBAR')">Aprobar para cotizar</button><button type="button" class="secondary" [disabled]="respondiendoSolicitud || !comentarioSolicitud.trim()" (click)="responderSolicitud('CORREGIR')">Solicitar corrección</button><button type="button" class="danger" [disabled]="respondiendoSolicitud" (click)="responderSolicitud('RECHAZAR')">Rechazar / dar de baja</button></div></section>
-    </section>
-    <section class="panel quotes"><h2>Cotizaciones</h2>
+    </details>
+    <section class="panel quotes"><h2>Cotización y respuesta</h2>
       <p *ngIf="!detalle.cotizaciones.length">La cotización se habilitará después de aprobar la solicitud.</p>
       <div class="version-tabs"><button type="button" *ngFor="let version of detalle.cotizaciones" [class.selected]="cotizacion?.id === version.id" (click)="seleccionar(version)">V{{ version.numeroVersion }} · {{ estado(version.estado) }}</button></div>
       <ng-container *ngIf="cotizacion as version">
@@ -28,6 +29,15 @@
         <div class="answered" *ngIf="version.decision"><strong>{{ estado(version.decision) }}</strong><p *ngIf="version.comentarioRespuesta">{{ version.comentarioRespuesta }}</p></div>
         <section class="decision" *ngIf="version.puedeResponder"><h3>Responder cotización</h3><label for="portal-comment">Comentario <span>(obligatorio para recotizar)</span></label><textarea id="portal-comment" [(ngModel)]="comentario" rows="4" maxlength="2000"></textarea><div class="actions"><button type="button" [disabled]="respondiendo" (click)="responder('APROBAR')">Aprobar</button><button type="button" class="danger" [disabled]="respondiendo" (click)="responder('RECHAZAR')">Rechazar definitivamente</button><button type="button" class="secondary" [disabled]="respondiendo || !comentario.trim()" (click)="responder('RECOTIZAR')">Solicitar recotización</button></div></section>
       </ng-container>
+    </section>
+    <section class="panel report-panel" aria-labelledby="report-title"><h2 id="report-title">Tu informe de resultados</h2>
+      <ng-container *ngIf="detalle.seguimiento?.informe as informe; else preparandoInforme">
+        <span class="document-status">Versión {{ informe.numeroVersion }} · {{ estado(informe.estado) }}</span>
+        <ng-container *ngIf="informe.documentoDisponible"><h3>Informe final listo</h3><p>Descarga el documento emitido. Su código QR permite comprobar su autenticidad sin iniciar sesión.</p><button type="button" [disabled]="descargando" (click)="descargarInforme()">{{ descargando ? 'Descargando…' : 'Descargar informe final' }}</button><p class="muted">Un informe emitido conserva sus datos originales. Cualquier corrección posterior debe gestionarse con el laboratorio mediante una nueva versión.</p></ng-container>
+        <ng-container *ngIf="informe.vistaPreviaDisponible"><h3>Revisa la vista previa</h3><p>El laboratorio compartió esta versión para revisión. Puedes enviar observaciones antes de la emisión final.</p><button type="button" class="secondary" [disabled]="descargando" (click)="descargarInforme(true)">Descargar vista previa</button><label for="report-comment">¿Necesitas solicitar algún cambio?</label><textarea id="report-comment" [(ngModel)]="comentarioInforme" rows="4" maxlength="1900" placeholder="Describe la información que debe revisar el laboratorio"></textarea><button type="button" [disabled]="respondiendoInforme || !comentarioInforme.trim()" (click)="corregirInforme()">{{ respondiendoInforme ? 'Enviando…' : 'Enviar observaciones al laboratorio' }}</button></ng-container>
+        <p *ngIf="!informe.documentoDisponible && !informe.vistaPreviaDisponible">{{ informe.estado === 'CorreccionSolicitada' ? 'Tus observaciones están en revisión. El laboratorio puede corregir los datos del informe o pedir al equipo de análisis que revise un resultado.' : 'El laboratorio está revisando y preparando tu informe. Aparecerá aquí cuando lo comparta o lo emita.' }}</p>
+      </ng-container>
+      <ng-template #preparandoInforme><p>El informe se preparará después de completar los análisis y la revisión técnica.</p></ng-template>
     </section>
     </div>
   </div>

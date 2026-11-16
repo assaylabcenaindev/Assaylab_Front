@@ -5,6 +5,15 @@ export interface AnalistaAsignado {
   tomadaEn: string;
 }
 
+export interface FiltrosBandejaOrdenTrabajo {
+  buscar: string;
+  analista: string;
+  estado: string;
+  prioridad: string;
+  desde: string;
+  hasta: string;
+}
+
 export interface OrdenTrabajoBandeja {
   id: string;
   numeroOrden: string;
@@ -64,6 +73,21 @@ export interface OrdenTrabajoDetalle {
   avancePorcentaje: number;
   analistasAsignados: AnalistaAsignado[];
   analisis: OrdenTrabajoAnalisis[];
+}
+
+export interface PaginaBandejaOrdenTrabajo {
+  items: OrdenTrabajoBandeja[];
+  pagina: number;
+  haySiguiente: boolean;
+}
+
+export interface PaginaAnalisisOrdenTrabajo {
+  detalle: OrdenTrabajoDetalle;
+  pagina: number;
+  total: number;
+  disponibles: number;
+  enCurso: number;
+  completados: number;
 }
 
 export interface AsignacionOrdenTrabajo {

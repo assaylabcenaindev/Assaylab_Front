@@ -1,7 +1,9 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, Subscription, timeout } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmacionDobleComponent } from '../../../shared/components/confirmacion-doble/confirmacion-doble.component';
 
@@ -15,16 +17,52 @@ export interface ListaPrecio { id: string; nombre: string; vigenteDesde: string;
 export class CatalogoComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService); private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
+  private lectura?: Subscription;
+  total = 0; valorTotalFiltrado = 0; listaActiva?: ListaPrecio;
   readonly analisisForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
   readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
-  pestana: 'lista' | 'crear' | 'importar' = 'lista'; analisis: AnalisisCatalogo[] = []; listas: ListaPrecio[] = [];
+  pestana: 'lista' | 'crear' | 'importar' = 'lista'; analisis: AnalisisCatalogo[] = [];
   archivoLista: File | null = null; vistaLista: VistaListaAnalisis | null = null; editarId: string | null = null; panelEdicionAbierto = false; confirmarEdicion = false;
   retiroSeleccionado: AnalisisCatalogo | null = null;
   filtroCodigo = ''; filtroNombre = ''; precioMinimo: number | null = null; precioMaximo: number | null = null;
-  pagina = 1; readonly porPagina = 25; cargando = true; guardando = false; error = ''; aviso = '';
+  pagina = 1; readonly porPagina = 20; cargando = true; guardando = false; error = ''; aviso = '';
   ngOnInit(): void { this.cargar(); }
-  cargar(): void { this.cargando = true; this.error = ''; this.http.get<AnalisisCatalogo[]>('/api/v1/catalogo/analisis').subscribe({ next: datos => { this.analisis = datos; this.ajustarPagina(); this.cargarListas(); }, error: () => { this.error = 'No se pudo cargar el catálogo.'; this.cargando = false; this.cdr.markForCheck(); } }); }
-  private cargarListas(): void { this.http.get<ListaPrecio[]>('/api/v1/catalogo/listas-precio').subscribe({ next: listas => { this.listas = listas; this.cargando = false; this.cdr.markForCheck(); }, error: () => { this.error = 'No se pudieron cargar las listas de precios.'; this.cargando = false; this.cdr.markForCheck(); } }); }
+
+  cargar(pagina = this.pagina): void {
+    this.lectura?.unsubscribe();
+    this.cargando = true;
+    this.error = '';
+    const params: Record<string, string | number> = { pagina, filtro: this.filtroCodigo, nombre: this.filtroNombre };
+    if (this.precioMinimo !== null) params['minimo'] = String(this.precioMinimo).replace(',', '.');
+    if (this.precioMaximo !== null) params['maximo'] = String(this.precioMaximo).replace(',', '.');
+    this.lectura = this.http.get<{ items: AnalisisCatalogo[]; total: number; valorTotal: number }>('/api/v1/catalogo/analisis/pagina', { params })
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.cargando = false;
+        this.cdr.markForCheck();
+      })).subscribe({
+        next: datos => {
+          this.analisis = datos.items;
+          this.total = datos.total;
+          this.valorTotalFiltrado = datos.valorTotal;
+          this.pagina = pagina;
+          if (pagina > this.totalPaginas) queueMicrotask(() => {
+            if (!this.destroyRef.destroyed && this.pagina === pagina) this.cargar(this.totalPaginas);
+          });
+          if (pagina === 1) this.cargarListaActiva();
+        },
+        error: () => { this.error = 'No se pudo cargar el catálogo.'; },
+      });
+  }
+
+  private cargarListaActiva(): void {
+    this.http.get<ListaPrecio | null>('/api/v1/catalogo/listas-precio/activa')
+      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: lista => { this.listaActiva = lista ?? undefined; this.cdr.markForCheck(); },
+        error: () => { this.listaActiva = undefined; this.cdr.markForCheck(); },
+      });
+  }
+
   guardarAnalisis(): void {
     if (this.analisisForm.invalid) { this.analisisForm.markAllAsTouched(); return; }
     this.guardando = true; this.error = ''; const cuerpo = this.analisisForm.getRawValue();
@@ -59,27 +97,13 @@ export class CatalogoComponent implements OnInit {
   previsualizarLista(): void { if (!this.archivoLista) return; this.guardando = true; this.error = ''; this.http.post<VistaListaAnalisis>('/api/v1/catalogo/lista-laboratorio/previsualizar', this.formularioArchivo()).subscribe({ next: vista => { this.vistaLista = vista; this.guardando = false; this.cdr.markForCheck(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo leer el Excel.'; this.guardando = false; this.cdr.markForCheck(); } }); }
   importarLista(): void { if (!this.archivoLista || !this.vistaLista || !this.puedeGestionarPrecios) return; this.guardando = true; this.error = ''; this.http.post<ResultadoImportacion>('/api/v1/catalogo/lista-laboratorio/importar', this.formularioArchivo()).subscribe({ next: resultado => { this.aviso = `${resultado.preciosCargados} precios sin IVA quedaron vigentes; ${resultado.sinPrecio} registros permanecen pendientes.`; this.guardando = false; this.vistaLista = null; this.archivoLista = null; this.pestana = 'lista'; this.cargar(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo importar la lista.'; this.guardando = false; this.cdr.markForCheck(); } }); }
   private formularioArchivo(): FormData { const datos = new FormData(); if (this.archivoLista) datos.append('archivo', this.archivoLista); return datos; }
-  aplicarFiltros(): void { this.pagina = 1; }
-  limpiarFiltros(): void { this.filtroCodigo = ''; this.filtroNombre = ''; this.precioMinimo = null; this.precioMaximo = null; this.pagina = 1; }
-  irPagina(pagina: number): void { this.pagina = Math.min(Math.max(1, pagina), this.totalPaginas); }
-  private ajustarPagina(): void { if (this.pagina > this.totalPaginas) this.pagina = this.totalPaginas; }
-  get analisisFiltrados(): AnalisisCatalogo[] {
-    const busqueda = this.filtroCodigo.trim().toLocaleLowerCase();
-    const nombre = this.filtroNombre.trim().toLocaleLowerCase();
-    return this.analisis.filter(item => {
-      const precio = item.precioVigente;
-      const coincideBusqueda = !busqueda
-        || item.codigo.toLocaleLowerCase().includes(busqueda)
-        || item.nombre.toLocaleLowerCase().includes(busqueda);
-      return coincideBusqueda
-        && (!nombre || item.nombre.toLocaleLowerCase().includes(nombre))
-        && (this.precioMinimo === null || (precio !== null && precio !== undefined && precio >= this.precioMinimo))
-        && (this.precioMaximo === null || (precio !== null && precio !== undefined && precio <= this.precioMaximo));
-    });
+  aplicarFiltros(): void { this.cargar(1); }
+  limpiarFiltros(): void {
+    this.filtroCodigo = ''; this.filtroNombre = ''; this.precioMinimo = null; this.precioMaximo = null;
+    this.cargar(1);
   }
-  get analisisPagina(): AnalisisCatalogo[] { const inicio = (this.pagina - 1) * this.porPagina; return this.analisisFiltrados.slice(inicio, inicio + this.porPagina); }
-  get totalPaginas(): number { return Math.max(1, Math.ceil(this.analisisFiltrados.length / this.porPagina)); }
-  get valorTotalFiltrado(): number { return this.analisisFiltrados.reduce((total, item) => total + (item.precioVigente ?? 0), 0); }
-  get listaActiva(): ListaPrecio | undefined { return this.listas.find(lista => lista.activa); }
+  irPagina(pagina: number): void { this.cargar(Math.min(Math.max(1, pagina), this.totalPaginas)); }
+  get analisisPagina(): AnalisisCatalogo[] { return this.analisis; }
+  get totalPaginas(): number { return Math.max(1, Math.ceil(this.total / this.porPagina)); }
   get puedeGestionarPrecios(): boolean { return this.auth.tienePermiso('PRECIOS_GESTIONAR'); }
 }

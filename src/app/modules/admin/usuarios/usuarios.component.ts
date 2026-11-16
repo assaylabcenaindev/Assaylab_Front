@@ -1,8 +1,11 @@
-import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, finalize, Subject, Subscription, timeout } from 'rxjs';
 import { FeedbackService } from '../../../core/services/feedback.service';
+import { AuthService } from '../../../core/services/auth.service';
 import {
   CrearUsuarioRequest,
   EditarUsuarioRequest,
@@ -18,8 +21,18 @@ export class UsuariosComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly feedback = inject(FeedbackService);
+  private readonly auth = inject(AuthService);
 
-  readonly roles = ROLES;
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly cambiosFiltro = new Subject<void>();
+  private lectura?: Subscription;
+  total = 0;
+
+  get administracionCompleta(): boolean { return this.auth.tienePermiso('USUARIOS_GESTIONAR'); }
+  get roles(): string[] { return this.administracionCompleta ? ROLES : ['ANALISTA', 'CLIENTE']; }
+  puedeEditar(usuario: UsuarioAdministrable): boolean {
+    return this.administracionCompleta || (usuario.roles.length > 0 && usuario.roles.every(rol => this.roles.includes(rol)));
+  }
   guiaRoles: RolPermisos[] = [];
   usuarios: UsuarioAdministrable[] = [];
   cargando = true;
@@ -52,6 +65,7 @@ export class UsuariosComponent implements OnInit {
   ngOnInit(): void {
     this.cargar();
     this.cargarGuiaRoles();
+    this.cambiosFiltro.pipe(debounceTime(250), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cargar(1));
   }
 
   cargarGuiaRoles(): void {
@@ -64,19 +78,25 @@ export class UsuariosComponent implements OnInit {
     });
   }
 
-  cargar(): void {
+  cargar(pagina = this.pagina): void {
+    this.lectura?.unsubscribe();
     this.cargando = true;
-    this.http.get<UsuarioAdministrable[]>('/api/v1/usuarios').subscribe({
-      next: (usuarios) => {
-        this.usuarios = usuarios;
-        this.cargando = false;
-        this.cdr.markForCheck();
+    this.error = '';
+    this.lectura = this.http.get<{ items: UsuarioAdministrable[]; total: number }>('/api/v1/usuarios/pagina', {
+      params: { pagina, filtro: this.busqueda, rol: this.rolFiltro },
+    }).pipe(timeout(15000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.cargando = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: respuesta => {
+        this.usuarios = respuesta.items;
+        this.total = respuesta.total;
+        this.pagina = pagina;
+        if (pagina > this.totalPaginas) queueMicrotask(() => {
+          if (!this.destroyRef.destroyed && this.pagina === pagina) this.cargar(this.totalPaginas);
+        });
       },
-      error: () => {
-        this.error = 'No se pudo cargar usuarios.';
-        this.cargando = false;
-        this.cdr.markForCheck();
-      },
+      error: () => { this.error = 'No se pudo cargar usuarios.'; },
     });
   }
 
@@ -103,26 +123,14 @@ export class UsuariosComponent implements OnInit {
     this.aviso = '';
   }
 
-  administrar(): void { this.pestana = 'administrar'; this.seleccionado = null; this.pagina = 1; }
+  administrar(): void { this.pestana = 'administrar'; this.seleccionado = null; this.cargar(1); }
   verGuiaRoles(): void { this.pestana = 'guia'; this.seleccionado = null; }
 
-  actualizarBusqueda(valor: string): void { this.busqueda = valor; this.pagina = 1; }
-  actualizarRol(valor: string): void { this.rolFiltro = valor; this.pagina = 1; }
-
-  get usuariosFiltrados(): UsuarioAdministrable[] {
-    const termino = this.busqueda.trim().toLocaleLowerCase();
-    return this.usuarios.filter((usuario) =>
-      (!termino || usuario.nombre.toLocaleLowerCase().includes(termino) || usuario.email.toLocaleLowerCase().includes(termino)) &&
-      (!this.rolFiltro || usuario.roles.includes(this.rolFiltro)));
-  }
-
-  get usuariosPagina(): UsuarioAdministrable[] {
-    const inicio = (this.pagina - 1) * this.porPagina;
-    return this.usuariosFiltrados.slice(inicio, inicio + this.porPagina);
-  }
-
-  get totalPaginas(): number { return Math.max(1, Math.ceil(this.usuariosFiltrados.length / this.porPagina)); }
-  cambiarPagina(delta: number): void { this.pagina = Math.min(this.totalPaginas, Math.max(1, this.pagina + delta)); }
+  actualizarBusqueda(valor: string): void { this.busqueda = valor; this.cambiosFiltro.next(); }
+  actualizarRol(valor: string): void { this.rolFiltro = valor; this.cambiosFiltro.next(); }
+  get usuariosPagina(): UsuarioAdministrable[] { return this.usuarios; }
+  get totalPaginas(): number { return Math.max(1, Math.ceil(this.total / this.porPagina)); }
+  cambiarPagina(delta: number): void { this.cargar(Math.min(this.totalPaginas, Math.max(1, this.pagina + delta))); }
   etiquetaRol(rol: string): string { return rol.replaceAll('_', ' '); }
   informacionRol(rol: string): RolPermisos | undefined { return this.guiaRoles.find((item) => item.codigo === rol); }
 
