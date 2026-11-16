@@ -335,6 +335,13 @@ export class InformesService {
     );
   }
 
+  reemitirFormato(informeId: string, idempotencyKey: string): Observable<InformeRespuesta> {
+    return this.http.post<InformeRespuesta>(
+      `/api/v1/informes/${encodeURIComponent(informeId)}/reemitir-formato`, {},
+      { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
+    );
+  }
+
   anular(informeId: string, motivo: string): Observable<void> {
     return this.http.post<void>(
       `/api/v1/informes/${encodeURIComponent(informeId)}/anular`, { motivo },

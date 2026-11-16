@@ -278,6 +278,8 @@
         <button type="button" class="secondary" *ngIf="item.historico && auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
           (click)="editarHistorico(item.historico)" [disabled]="guardandoHistorico">Editar resultados</button>
         <ng-container *ngIf="item.informe as informe">
+          <button type="button" class="secondary" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')"
+            (click)="reemitirFormato(informe)" [disabled]="!!procesandoId">Actualizar formato PDF</button>
           <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')"
             (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular informe</button>
         </ng-container>

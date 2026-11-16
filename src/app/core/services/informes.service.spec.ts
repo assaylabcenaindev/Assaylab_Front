@@ -40,6 +40,17 @@ describe('InformesService', () => {
     http.expectOne('/api/v1/informes/inf-1/documento').flush(new Blob([], { type: 'application/pdf' }));
   });
 
+  it('reemite un informe con el formato vigente y una clave idempotente', () => {
+    servicio.reemitirFormato('inf-1', 'reemitir-4474-1').subscribe((resultado) => {
+      expect(resultado.id).toBe('inf-2');
+      expect(resultado.numeroVersion).toBe(2);
+    });
+    const solicitud = http.expectOne('/api/v1/informes/inf-1/reemitir-formato');
+    expect(solicitud.request.method).toBe('POST');
+    expect(solicitud.request.headers.get('Idempotency-Key')).toBe('reemitir-4474-1');
+    solicitud.flush({ id: 'inf-2', ordenTrabajoId: 'ot-1', numeroVersion: 2, estado: 'Emitido' });
+  });
+
   it('consulta la firma activa sin mostrar un error global cuando aún no existe', () => {
     servicio.obtenerFirmaActiva().subscribe({ error: () => undefined });
     const firma = http.expectOne('/api/v1/firmas/activa');
