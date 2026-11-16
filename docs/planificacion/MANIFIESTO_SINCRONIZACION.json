@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "c21986771ce06ea006faa9b5db59d0119f1eef96"
+    "commit": "80fb8762cefcdbcba00baa86c511bc130d530180"
   },
-  "sincronizado_utc": "2026-11-16T20:33:08Z",
+  "sincronizado_utc": "2026-11-16T20:44:25Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261116-organolepticos-formato-4474"
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "2bf95c5b3540f48a2b632127792c3a398bbc8af69f9b0547c28251a20eeaeafc"
+      "sha256": "2f77dc87c5f081f827cccc9ff6594729ae77e3970614108f162c520bda0b9161"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
