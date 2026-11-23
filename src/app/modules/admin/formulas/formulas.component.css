@@ -390,6 +390,12 @@ label {
   gap: 0.35rem;
   font-weight: 600;
 }
+.ayuda-campo {
+  color: #5b6472;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
 input,
 select,
 textarea {

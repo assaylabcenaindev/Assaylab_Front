@@ -130,6 +130,34 @@ export interface DatosDescriptivosInforme {
   tipoEnvase: string;
 }
 
+export interface AnexoNutricionalFila {
+  etiqueta: string;
+  valor: string;
+  unidad: string;
+  porcentaje: string;
+}
+
+export interface AnexoNutricional {
+  tamanioPorcion: string;
+  porcionesPorEnvase: string;
+  energiaUnidad: string;
+  energiaKj: string;
+  energiaValor: string;
+  energiaGrasaUnidad: string;
+  energiaGrasaKj: string;
+  energiaGrasaValor: string;
+  filas: AnexoNutricionalFila[];
+  comentarios: string;
+}
+
+export interface AnexoInforme {
+  titulo: string;
+  subtitulo: string;
+  notas: string;
+  datos: { etiqueta: string; valor: string; unidad: string }[];
+  nutricional?: AnexoNutricional | null;
+}
+
 export interface ComplementosInforme {
   datosDescriptivos?: DatosDescriptivosInforme;
   snapshotSha256: string;
@@ -141,18 +169,13 @@ export interface ComplementosInforme {
   temperaturaRecepcion: string;
   condicionRecepcion: string;
   contenidoEncontrado: string;
-  organolepticos: { parametro: string; resultado: string }[];
+  organolepticos: { parametro: string; resultado: string; parametroOtro?: string; resultadoOtro?: string }[];
   equivalencias: string;
   notas: string;
   notaDescargo: string;
   comentarios: string;
   tituloComplementario: string;
-  anexos: {
-    titulo: string;
-    subtitulo: string;
-    notas: string;
-    datos: { etiqueta: string; valor: string; unidad: string }[];
-  }[];
+  anexos: AnexoInforme[];
 }
 
 export interface DatosInformeEditable {
@@ -345,6 +368,12 @@ export class InformesService {
   anular(informeId: string, motivo: string): Observable<void> {
     return this.http.post<void>(
       `/api/v1/informes/${encodeURIComponent(informeId)}/anular`, { motivo },
+    );
+  }
+
+  reabrir(informeId: string, motivo?: string): Observable<InformeRespuesta> {
+    return this.http.post<InformeRespuesta>(
+      `/api/v1/informes/${encodeURIComponent(informeId)}/reabrir`, { motivo: motivo ?? null },
     );
   }
 

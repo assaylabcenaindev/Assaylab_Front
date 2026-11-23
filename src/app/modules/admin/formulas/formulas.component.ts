@@ -42,6 +42,7 @@ export class FormulasComponent {
 
   readonly formulario = this.fb.nonNullable.group({
     analisisId: ['', Validators.required],
+    nombre: ['', [Validators.required, Validators.maxLength(200)]],
     expresion: ['', [Validators.required, Validators.maxLength(2000)]],
     unidadResultado: ['', [Validators.required, Validators.maxLength(50)]],
     escalaResultado: [4, [Validators.required, Validators.min(0), Validators.max(12)]],
@@ -210,6 +211,7 @@ export class FormulasComponent {
     this.tipoCreacion = tipo;
     this.errorVersionBase = '';
     this.formulario.controls.analisisId.setValue(item.id);
+    this.formulario.controls.nombre.setValue(item.nombre ?? '');
     this.tipoSelectorAbierto = false;
     this.editorAbierto = true;
     this.seleccionarAnalisis();
@@ -297,6 +299,7 @@ export class FormulasComponent {
       this.versionBase = version.numeroVersion;
       this.formulario.patchValue({
         analisisId: version.analisisId,
+        nombre: version.nombre ?? this.seleccionado?.nombre ?? '',
         unidadResultado: version.unidadResultado,
       });
       this.aviso = `Resultado directo V${version.numeroVersion} cargado. Guarda para crear una nueva versión de esta variante.`;
@@ -305,6 +308,7 @@ export class FormulasComponent {
       this.versionBase = version.numeroVersion;
       this.formulario.patchValue({
         analisisId: version.analisisId,
+        nombre: version.nombre ?? this.seleccionado?.nombre ?? '',
         unidadResultado: version.unidadResultado,
       });
       this.aviso = `Constante histórica V${version.numeroVersion}. Se conserva únicamente para trazabilidad y no se puede volver a crear ni editar.`;
@@ -365,6 +369,7 @@ export class FormulasComponent {
     const seleccionado = this.analisisSeleccionado();
     this.versionBase = undefined;
     this.formulario.patchValue({
+      nombre: seleccionado?.nombre ?? '',
       expresion: '',
       unidadResultado: seleccionado?.unidad ?? '',
       escalaResultado: 4,
@@ -387,9 +392,18 @@ export class FormulasComponent {
 
   guardarResultadoDirecto(): void {
     const analisisId = this.formulario.controls.analisisId.value;
+    const nombre = this.formulario.controls.nombre.value.trim();
     const unidad = this.formulario.controls.unidadResultado.value.trim();
     if (!analisisId) {
       this.error = 'Selecciona el análisis que utilizará este resultado directo.';
+      return;
+    }
+    if (!nombre) {
+      this.error = 'Ingresa el nombre de la fórmula.';
+      return;
+    }
+    if (nombre.length > 200) {
+      this.error = 'El nombre de la fórmula admite hasta 200 caracteres.';
       return;
     }
     if (!unidad) {
@@ -402,6 +416,7 @@ export class FormulasComponent {
     this.aviso = '';
     this.api.crear({
       analisisId,
+      nombre,
       tipoConfiguracion: 'resultadoDirecto',
       expresion: '',
       unidadResultado: unidad,
@@ -947,6 +962,10 @@ export class FormulasComponent {
       this.error = 'Completa todos los valores de cada caso esperado.';
       return;
     }
+    if (!valor.nombre.trim()) {
+      this.error = 'Escribe el nombre de la fórmula.';
+      return;
+    }
     if (this.formulario.invalid || this.guardando) return;
     if (constantes.some((constante) => !Number.isFinite(Number(String(constante.valor).replace(',', '.'))))
       || valor.casosPrueba.some((caso) => !Number.isFinite(Number(String(caso.resultadoEsperado).replace(',', '.')))
@@ -1006,6 +1025,7 @@ export class FormulasComponent {
     const calculosDerivados = valor.calculosDerivados as CalculoDerivadoFormula[];
     return {
       analisisId: valor.analisisId,
+      nombre: valor.nombre.trim(),
       expresion: valor.expresion.trim(),
       unidadResultado: valor.unidadResultado.trim(),
       escalaResultado: valor.escalaResultado,
@@ -1059,6 +1079,7 @@ export class FormulasComponent {
     this.versionBase = version.numeroVersion;
     this.formulario.patchValue({
       analisisId: version.analisisId,
+      nombre: version.nombre ?? this.seleccionado?.nombre ?? '',
       expresion: version.expresion,
       unidadResultado: version.unidadResultado,
       escalaResultado: version.escalaResultado,

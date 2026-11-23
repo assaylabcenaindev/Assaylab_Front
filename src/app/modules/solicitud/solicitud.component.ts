@@ -59,6 +59,7 @@ export class SolicitudComponent implements OnInit {
   private readonly fichaAnalisis = new Map<string, AnalisisCatalogo>();
   private consultaSolicitudes?: Subscription;
   private casoAnterior = '';
+  private correoAutogenerado = '';
   readonly camposOrganolepticos = [
     { clave: 'color', etiqueta: 'Color' }, { clave: 'olor', etiqueta: 'Olor' },
     { clave: 'sabor', etiqueta: 'Sabor' }, { clave: 'textura', etiqueta: 'Textura' },
@@ -228,6 +229,7 @@ export class SolicitudComponent implements OnInit {
     this.paginaAnalisis = 1;
     this.analisis = [];
     this.correoRevision = undefined;
+    this.correoAutogenerado = '';
     this.explorarCatalogo = true;
     this.indiceMuestraAnalisis = 0;
     this.indiceSeccionAnalisis = -1;
@@ -278,7 +280,30 @@ export class SolicitudComponent implements OnInit {
       debounceTime(350),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe(() => this.persistirBorradorLocal());
+    this.formulario.controls.cliente.controls.razonSocial.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(nombre => this.sugerirCorreoCliente(nombre));
     this.destroyRef.onDestroy(() => this.persistirBorradorLocal());
+  }
+
+  /**
+   * El correo del cliente se sugiere con la primera palabra de la razón social:
+   * "Stephany Aguirre Freire" -> stephany@gmail.com. No reemplaza un correo
+   * escrito a mano ni el de una solicitud ya guardada.
+   */
+  private sugerirCorreoCliente(nombre: string): void {
+    const control = this.formulario.controls.cliente.controls.email;
+    const actual = (control.value ?? '').trim();
+    if (actual && actual !== this.correoAutogenerado) return;
+    const primera = (nombre ?? '').trim().split(/\s+/)[0] ?? '';
+    const usuario = primera
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^A-Za-z0-9]/g, '')
+      .toLowerCase();
+    const correo = usuario ? `${usuario}@gmail.com` : '';
+    this.correoAutogenerado = correo;
+    control.setValue(correo, { emitEvent: false });
   }
 
   nuevaMuestra(valor?: Partial<MuestraEntrada>) {

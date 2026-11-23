@@ -7,7 +7,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import {
-  ClienteHistoricoOpcion, ComplementosInforme, DatosDescriptivosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
+  AnexoNutricional, ClienteHistoricoOpcion, ComplementosInforme, DatosDescriptivosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
   InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
 } from '../../core/services/informes.service';
 
@@ -84,6 +84,27 @@ export class InformesComponent implements OnInit, OnDestroy {
   panelAccion?: { informeId: string; tipo: 'correccion' | 'anulacion' };
   editandoInformeId?: string;
   aplicandoObservacion = false;
+  private abrirEditorTrasCargar?: string;
+  readonly parametrosOrganolepticos = [
+    'Color', 'Olor', 'Sabor', 'Textura', 'Aspecto', 'Estado', 'Apariencia',
+  ];
+  readonly resultadosOrganolepticos = [
+    'Característico', 'Característica', 'Blanda', 'Homogéneo', 'Sólido',
+    'Semisólido', 'Homogénea', 'Líquido',
+  ];
+  readonly nutrientesAnexo = [
+    { etiqueta: 'Grasa Total', unidad: 'g' },
+    { etiqueta: 'Ácidos Grasos Saturados', unidad: 'g' },
+    { etiqueta: 'Ácidos Grasos -trans', unidad: 'g' },
+    { etiqueta: 'Ácidos Grasos Monoinsaturados', unidad: 'g' },
+    { etiqueta: 'Ácidos Grasos Poliinsaturados', unidad: 'g' },
+    { etiqueta: 'Colesterol', unidad: 'mg' },
+    { etiqueta: 'Sodio', unidad: 'mg' },
+    { etiqueta: 'Carbohidratos Totales', unidad: 'g' },
+    { etiqueta: 'Fibra', unidad: 'g' },
+    { etiqueta: 'Azucares', unidad: 'g' },
+    { etiqueta: 'Proteina', unidad: 'g' },
+  ];
   emision?: { informe: InformeBandeja; conFirmaYSello?: boolean };
   private readonly clavesEmision = new Map<string, string>();
   complementos: FormularioInforme = this.complementosVacios();
@@ -174,6 +195,14 @@ export class InformesComponent implements OnInit, OnDestroy {
         this.informes = respuesta.items;
         this.paginaPendientes = respuesta.pagina;
         this.hayMasPendientes = respuesta.haySiguiente;
+        if (this.abrirEditorTrasCargar) {
+          const objetivo = this.abrirEditorTrasCargar;
+          this.abrirEditorTrasCargar = undefined;
+          const reabierto = respuesta.items.find(x => x.ordenTrabajoId === objetivo);
+          if (reabierto) queueMicrotask(() => {
+            if (!this.destroyRef.destroyed && this.vista === 'pendientes') this.editarComplementos(reabierto);
+          });
+        }
         if (!respuesta.items.length && pagina > 1) queueMicrotask(() => {
           if (!this.destroyRef.destroyed && this.vista === 'pendientes' && this.paginaPendientes === pagina)
             this.cargarPendientes(pagina - 1);
@@ -439,10 +468,11 @@ export class InformesComponent implements OnInit, OnDestroy {
           ? datos.organolepticos.map(x => ({ ...x })) : [];
         this.complementos.anexos = Array.isArray(datos.anexos)
           ? datos.anexos.map(anexo => ({
-            ...anexo,
+            titulo: anexo.titulo ?? '',
             subtitulo: anexo.subtitulo ?? '',
             notas: anexo.notas ?? '',
             datos: Array.isArray(anexo.datos) ? anexo.datos.map(dato => ({ ...dato, unidad: dato.unidad ?? '' })) : [],
+            nutricional: anexo.nutricional ? this.normalizarNutricional(anexo.nutricional) : null,
           })) : [];
         this.editandoInformeId = informe.informeId;
         this.procesandoId = undefined;
@@ -455,9 +485,37 @@ export class InformesComponent implements OnInit, OnDestroy {
   agregarOrganoleptico(): void { this.complementos.organolepticos.push({ parametro: '', resultado: '' }); }
   quitarOrganoleptico(indice: number): void { this.complementos.organolepticos.splice(indice, 1); }
   agregarAnexo(): void {
-    this.complementos.anexos.push({ titulo: '', subtitulo: '', notas: '', datos: [{ etiqueta: '', valor: '', unidad: '' }] });
+    this.complementos.anexos.push({
+      titulo: 'Información nutricional', subtitulo: '', notas: '', datos: [],
+      nutricional: this.nutricionalVacio(),
+    });
   }
   quitarAnexo(indice: number): void { this.complementos.anexos.splice(indice, 1); }
+  cambiarTipoAnexo(indice: number, tipo: 'nutricional' | 'libre'): void {
+    const anexo = this.complementos.anexos[indice];
+    if (!anexo) return;
+    if (tipo === 'nutricional') {
+      anexo.nutricional = anexo.nutricional ?? this.nutricionalVacio();
+      if (!anexo.titulo.trim()) anexo.titulo = 'Información nutricional';
+    } else {
+      anexo.nutricional = null;
+      if (!anexo.datos.length) anexo.datos.push({ etiqueta: '', valor: '', unidad: '' });
+    }
+  }
+  agregarFilaNutricional(indiceAnexo: number): void {
+    const nutricional = this.complementos.anexos[indiceAnexo]?.nutricional;
+    if (!nutricional || nutricional.filas.length >= this.nutrientesAnexo.length) return;
+    nutricional.filas.push({ etiqueta: '', valor: '', unidad: '', porcentaje: '' });
+  }
+  quitarFilaNutricional(indiceAnexo: number, indiceFila: number): void {
+    this.complementos.anexos[indiceAnexo]?.nutricional?.filas.splice(indiceFila, 1);
+  }
+  seleccionarNutriente(indiceAnexo: number, indiceFila: number, etiqueta: string): void {
+    const fila = this.complementos.anexos[indiceAnexo]?.nutricional?.filas[indiceFila];
+    if (!fila) return;
+    fila.etiqueta = etiqueta;
+    fila.unidad = this.nutrientesAnexo.find(x => x.etiqueta === etiqueta)?.unidad ?? '';
+  }
   agregarDatoAnexo(indice: number): void {
     this.complementos.anexos[indice].datos.push({ etiqueta: '', valor: '', unidad: '' });
   }
@@ -466,6 +524,11 @@ export class InformesComponent implements OnInit, OnDestroy {
   guardarComplementos(): void {
     const id = this.editandoInformeId;
     if (!id || this.procesandoId) return;
+    // Reemplaza 'Otro' por el valor escrito por el usuario.
+    for (const dato of this.complementos.organolepticos) {
+      if (dato.parametro === 'Otro' && dato.parametroOtro?.trim()) dato.parametro = dato.parametroOtro.trim();
+      if (dato.resultado === 'Otro' && dato.resultadoOtro?.trim()) dato.resultado = dato.resultadoOtro.trim();
+    }
     this.iniciar(id);
     this.api.guardarComplementos(id, this.complementos).subscribe({
       next: () => {
@@ -485,6 +548,31 @@ export class InformesComponent implements OnInit, OnDestroy {
       muestraTomadaPor: '', periodoEnsayo: '', temperaturaRecepcion: '', condicionRecepcion: '',
       contenidoEncontrado: '', organolepticos: [], equivalencias: '', notas: '', notaDescargo: '', comentarios: '',
       tituloComplementario: '', anexos: [] };
+  }
+
+  private nutricionalVacio(): AnexoNutricional {
+    return {
+      tamanioPorcion: '', porcionesPorEnvase: '', energiaUnidad: 'Calorías', energiaKj: '', energiaValor: '',
+      energiaGrasaUnidad: 'Calorías', energiaGrasaKj: '', energiaGrasaValor: '', filas: [], comentarios: '',
+    };
+  }
+
+  private normalizarNutricional(nutricional: Partial<AnexoNutricional>): AnexoNutricional {
+    return {
+      tamanioPorcion: nutricional.tamanioPorcion ?? '',
+      porcionesPorEnvase: nutricional.porcionesPorEnvase ?? '',
+      energiaUnidad: nutricional.energiaUnidad || 'Calorías',
+      energiaKj: nutricional.energiaKj ?? '',
+      energiaValor: nutricional.energiaValor ?? '',
+      energiaGrasaUnidad: nutricional.energiaGrasaUnidad || 'Calorías',
+      energiaGrasaKj: nutricional.energiaGrasaKj ?? '',
+      energiaGrasaValor: nutricional.energiaGrasaValor ?? '',
+      filas: Array.isArray(nutricional.filas) ? nutricional.filas.map(fila => ({
+        etiqueta: fila.etiqueta ?? '', valor: fila.valor ?? '', unidad: fila.unidad ?? '',
+        porcentaje: fila.porcentaje ?? '',
+      })) : [],
+      comentarios: nutricional.comentarios ?? '',
+    };
   }
 
   enviarVistaPrevia(informe: InformeBandeja): void {
@@ -560,6 +648,22 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.api.descargar(informe.informeId).subscribe({
       next: (archivo) => { this.descargarArchivo(archivo, `informe-resultados-${informe.numeroOrden}.pdf`); this.procesandoId = undefined; this.cdr.markForCheck(); },
       error: () => this.fallar('No se pudo descargar el informe.'),
+    });
+  }
+
+  reabrirInforme(informe: InformeBandeja): void {
+    if (!informe.informeId || this.procesandoId) return;
+    this.iniciar(informe.informeId);
+    this.api.reabrir(informe.informeId).subscribe({
+      next: () => {
+        this.procesandoId = undefined;
+        this.vista = 'pendientes';
+        this.paginaPendientes = 1;
+        this.abrirEditorTrasCargar = informe.ordenTrabajoId;
+        this.aviso = `El informe ${informe.numeroOrden} volvió a revisión. Completa los datos, agrega los anexos y emítelo de nuevo.`;
+        this.cargarPendientes(1);
+      },
+      error: (error) => this.fallar(error.error?.title ?? 'No se pudo reabrir el informe para corrección.'),
     });
   }
 

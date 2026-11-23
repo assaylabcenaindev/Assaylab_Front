@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "d4bf0bfe696c6f005732a0d9c2aa28dc2d91f0c1"
+    "commit": "e6923263d6415a447e5525cb9e1217602bbb07ef"
   },
-  "sincronizado_utc": "2026-11-16T22:24:33Z",
+  "sincronizado_utc": "2026-11-23T04:22:57Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261116-organolepticos-tabla-obligatoria"
+    "sesion": "EQUIPO-01-20261123-nombre-formula-vista-previa"
   },
   "archivos": [
     {
@@ -30,11 +30,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "20531cb4a9096714f89c7f687d57ad39cde784e573502ff076c2065452646630"
+      "sha256": "fdb8833faa70b19cee036c605e2adb3e1789bc7475f7dbd1c0e19d0aa3321b12"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "61b867966584e6ab6a8d5b36dda1dd83463b5e878f35d3a95e14aec24371f9b7"
+      "sha256": "e3980095266248b1e883cdce0fa5a50db4adc00aa1d5bf34ff0f65ddd4513f27"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,11 +86,11 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "de8a691babcd70087396e8b25c48d1c0d2a49157563a7a0b08dc8956502a0429"
+      "sha256": "46a425ec31330b02ec39ece6401f3651500d43182b8dc0a258371d3f766febed"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
-      "sha256": "f2734683333915f284b5fad349a7704e90e9d3a1b15873f744f1589f7f9f8f82"
+      "sha256": "4e50c3d96386e13bc242025a4a1160b52860088cfb2799e11a7da43cfac59c9b"
     },
     {
       "ruta": "TASKS.md",

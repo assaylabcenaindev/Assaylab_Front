@@ -151,40 +151,110 @@
         </div>
         <h4>Características organolépticas</h4>
         <div class="report-fields" *ngFor="let dato of complementos.organolepticos; let indice = index">
-          <label>Parámetro<input [name]="'organoleptico-parametro-' + indice" [(ngModel)]="dato.parametro" maxlength="100" required></label>
-          <label>Resultado<input [name]="'organoleptico-resultado-' + indice" [(ngModel)]="dato.resultado" maxlength="200" required></label>
+          <label>Parámetro
+            <select [name]="'organoleptico-parametro-' + indice" [(ngModel)]="dato.parametro" required>
+              <option value="">Selecciona un parámetro…</option>
+              <option *ngFor="let opcion of parametrosOrganolepticos" [value]="opcion">{{ opcion }}</option>
+              <option value="Otro">Otro (escribir)</option>
+            </select>
+          </label>
+          <label *ngIf="dato.parametro === 'Otro'">Parámetro (otro)
+            <input [name]="'organoleptico-parametro-otro-' + indice" [(ngModel)]="dato.parametroOtro" maxlength="100" placeholder="Escribe el parámetro" required>
+          </label>
+          <label>Resultado
+            <select [name]="'organoleptico-resultado-' + indice" [(ngModel)]="dato.resultado" required>
+              <option value="">Selecciona un resultado…</option>
+              <option *ngFor="let opcion of resultadosOrganolepticos" [value]="opcion">{{ opcion }}</option>
+              <option value="Otro">Otro (escribir)</option>
+            </select>
+          </label>
+          <label *ngIf="dato.resultado === 'Otro'">Resultado (otro)
+            <input [name]="'organoleptico-resultado-otro-' + indice" [(ngModel)]="dato.resultadoOtro" maxlength="200" placeholder="Escribe el resultado" required>
+          </label>
           <button type="button" class="danger-outline" (click)="quitarOrganoleptico(indice)">Quitar</button>
         </div>
         <button type="button" class="secondary" (click)="agregarOrganoleptico()" [disabled]="complementos.organolepticos.length >= 30">Añadir característica</button>
-        <section class="annex-editor">
-          <div class="historical-heading">
-            <div><h4>Anexos del informe</h4><p>Úsalos para información nutricional, composición u otras tablas adicionales respaldadas por el ensayo.</p></div>
-            <button type="button" class="secondary" (click)="agregarAnexo()" [disabled]="complementos.anexos.length >= 5">Añadir anexo</button>
-          </div>
-          <article class="annex-card" *ngFor="let anexo of complementos.anexos; let indiceAnexo = index">
-            <div class="report-fields">
-              <label>Título<input [name]="'anexo-titulo-' + indiceAnexo" [(ngModel)]="anexo.titulo" maxlength="150" required></label>
-              <label>Subtítulo<input [name]="'anexo-subtitulo-' + indiceAnexo" [(ngModel)]="anexo.subtitulo" maxlength="300"></label>
-            </div>
-            <div class="annex-row" *ngFor="let dato of anexo.datos; let indiceDato = index">
-              <label>Parámetro<input [name]="'anexo-etiqueta-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.etiqueta" maxlength="150" required></label>
-              <label>Valor<input [name]="'anexo-valor-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.valor" maxlength="250" required></label>
-              <label>Unidad<input [name]="'anexo-unidad-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.unidad" maxlength="50"></label>
-              <button type="button" class="danger-outline" (click)="quitarDatoAnexo(indiceAnexo, indiceDato)" [disabled]="anexo.datos.length === 1">Quitar fila</button>
-            </div>
-            <label>Notas del anexo<textarea [name]="'anexo-notas-' + indiceAnexo" [(ngModel)]="anexo.notas" maxlength="2000"></textarea></label>
-            <div class="annex-actions">
-              <button type="button" class="secondary" (click)="agregarDatoAnexo(indiceAnexo)" [disabled]="anexo.datos.length >= 80">Añadir fila</button>
-              <button type="button" class="danger-outline" (click)="quitarAnexo(indiceAnexo)">Quitar anexo</button>
-            </div>
-          </article>
-        </section>
         <div class="report-fields report-texts">
           <label>Equivalencias<textarea name="equivalencias" [(ngModel)]="complementos.equivalencias" maxlength="2000"></textarea></label>
           <label>Notas<textarea name="notas" [(ngModel)]="complementos.notas" maxlength="2000"></textarea></label>
           <label>Nota de descargo<textarea name="notaDescargo" [(ngModel)]="complementos.notaDescargo" maxlength="2000"></textarea></label>
           <label>Comentarios<textarea name="comentarios" [(ngModel)]="complementos.comentarios" maxlength="2000"></textarea></label>
         </div>
+        <section class="annex-editor">
+          <div class="historical-heading">
+            <div><h4>Anexos del informe</h4><p>El anexo de información nutricional reproduce el cuadro del formato físico; también puedes usar una tabla libre.</p></div>
+            <button type="button" class="secondary" (click)="agregarAnexo()" [disabled]="complementos.anexos.length >= 5">Añadir anexo</button>
+          </div>
+          <article class="annex-card" *ngFor="let anexo of complementos.anexos; let indiceAnexo = index">
+            <div class="report-fields">
+              <label>Título<input [name]="'anexo-titulo-' + indiceAnexo" [(ngModel)]="anexo.titulo" maxlength="150" required></label>
+              <label>Subtítulo<input [name]="'anexo-subtitulo-' + indiceAnexo" [(ngModel)]="anexo.subtitulo" maxlength="300" placeholder="Producto y presentación"></label>
+              <label>Tipo de anexo
+                <select [name]="'anexo-tipo-' + indiceAnexo" [ngModel]="anexo.nutricional ? 'nutricional' : 'libre'"
+                  (ngModelChange)="cambiarTipoAnexo(indiceAnexo, $event)">
+                  <option value="nutricional">Información nutricional</option>
+                  <option value="libre">Tabla libre</option>
+                </select>
+              </label>
+            </div>
+            <ng-container *ngIf="anexo.nutricional as nutricional; else anexoLibre">
+              <div class="report-fields">
+                <label>Tamaño por porción *<input [name]="'nutricional-tamano-' + indiceAnexo" [(ngModel)]="nutricional.tamanioPorcion" maxlength="60" required placeholder="Ej. 5 g"></label>
+                <label>Porciones por envase *<input [name]="'nutricional-porciones-' + indiceAnexo" [(ngModel)]="nutricional.porcionesPorEnvase" maxlength="40" required placeholder="Ej. 90"></label>
+                <label>Unidad de energía
+                  <select [name]="'nutricional-unidad-' + indiceAnexo" [(ngModel)]="nutricional.energiaUnidad">
+                    <option value="Calorías">Calorías</option>
+                    <option value="Kilocalorías">Kilocalorías</option>
+                  </select>
+                </label>
+                <label>Energía (kJ) *<input [name]="'nutricional-kj-' + indiceAnexo" [(ngModel)]="nutricional.energiaKj" maxlength="40" required></label>
+                <label>Energía (valor) *<input [name]="'nutricional-valor-' + indiceAnexo" [(ngModel)]="nutricional.energiaValor" maxlength="40" required></label>
+                <label>Unidad de energía de la grasa
+                  <select [name]="'nutricional-grasa-unidad-' + indiceAnexo" [(ngModel)]="nutricional.energiaGrasaUnidad">
+                    <option value="Calorías">Calorías</option>
+                    <option value="Kilocalorías">Kilocalorías</option>
+                  </select>
+                </label>
+                <label>Energía de la grasa (kJ) *<input [name]="'nutricional-grasa-kj-' + indiceAnexo" [(ngModel)]="nutricional.energiaGrasaKj" maxlength="40" required></label>
+                <label>Energía de la grasa (valor) *<input [name]="'nutricional-grasa-valor-' + indiceAnexo" [(ngModel)]="nutricional.energiaGrasaValor" maxlength="40" required></label>
+              </div>
+              <p class="annex-hint"><strong>Cantidad por porción</strong> · agrega los nutrientes y su % de valor diario.</p>
+              <div class="annex-row" *ngFor="let fila of nutricional.filas; let indiceFila = index">
+                <label>Nutriente
+                  <select [name]="'nutriente-' + indiceAnexo + '-' + indiceFila" [ngModel]="fila.etiqueta"
+                    (ngModelChange)="seleccionarNutriente(indiceAnexo, indiceFila, $event)" required>
+                    <option value="">Selecciona un nutriente…</option>
+                    <option *ngFor="let opcion of nutrientesAnexo" [value]="opcion.etiqueta">{{ opcion.etiqueta }} ({{ opcion.unidad }})</option>
+                  </select>
+                </label>
+                <label>Valor *<input [name]="'nutriente-valor-' + indiceAnexo + '-' + indiceFila" [(ngModel)]="fila.valor" maxlength="50" required></label>
+                <label>% Valor Diario<input [name]="'nutriente-porcentaje-' + indiceAnexo + '-' + indiceFila" [(ngModel)]="fila.porcentaje" maxlength="20"></label>
+                <button type="button" class="danger-outline" (click)="quitarFilaNutricional(indiceAnexo, indiceFila)">Quitar fila</button>
+              </div>
+              <div class="annex-actions">
+                <button type="button" class="secondary" (click)="agregarFilaNutricional(indiceAnexo)"
+                  [disabled]="nutricional.filas.length >= nutrientesAnexo.length">Añadir nutriente</button>
+              </div>
+              <label>Comentarios del anexo<textarea [name]="'nutricional-comentarios-' + indiceAnexo" [(ngModel)]="nutricional.comentarios" maxlength="2000"></textarea></label>
+            </ng-container>
+            <ng-template #anexoLibre>
+              <div class="annex-row" *ngFor="let dato of anexo.datos; let indiceDato = index">
+                <label>Parámetro<input [name]="'anexo-etiqueta-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.etiqueta" maxlength="150" required></label>
+                <label>Valor<input [name]="'anexo-valor-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.valor" maxlength="250" required></label>
+                <label>Unidad<input [name]="'anexo-unidad-' + indiceAnexo + '-' + indiceDato" [(ngModel)]="dato.unidad" maxlength="50"></label>
+                <button type="button" class="danger-outline" (click)="quitarDatoAnexo(indiceAnexo, indiceDato)" [disabled]="anexo.datos.length === 1">Quitar fila</button>
+              </div>
+              <div class="annex-actions">
+                <button type="button" class="secondary" (click)="agregarDatoAnexo(indiceAnexo)" [disabled]="anexo.datos.length >= 80">Añadir fila</button>
+              </div>
+            </ng-template>
+            <label>Notas del anexo<textarea [name]="'anexo-notas-' + indiceAnexo" [(ngModel)]="anexo.notas" maxlength="2000"></textarea></label>
+            <div class="annex-actions">
+              <button type="button" class="danger-outline" (click)="quitarAnexo(indiceAnexo)">Quitar anexo</button>
+            </div>
+          </article>
+        </section>
+
         <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
         <button type="submit" [disabled]="!!procesandoId">{{ procesandoId ? 'Guardando…' : aplicandoObservacion ? 'Aplicar y preparar nueva versión' : 'Guardar y actualizar vista previa' }}</button>
       </form>
@@ -278,6 +348,8 @@
         <button type="button" class="secondary" *ngIf="item.historico && auth.tienePermiso('DOCUMENTOS_REFERENCIA_GESTIONAR')"
           (click)="editarHistorico(item.historico)" [disabled]="guardandoHistorico">Editar resultados</button>
         <ng-container *ngIf="item.informe as informe">
+          <button type="button" class="secondary" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')"
+            (click)="reabrirInforme(informe)" [disabled]="!!procesandoId">Reabrir para corregir</button>
           <button type="button" class="danger-outline" *ngIf="informe.estado === 'Emitido' && auth.tienePermiso('INFORME_AUTORIZAR')"
             (click)="abrirPanel(informe, 'anulacion')" [disabled]="!!procesandoId">Anular informe</button>
         </ng-container>

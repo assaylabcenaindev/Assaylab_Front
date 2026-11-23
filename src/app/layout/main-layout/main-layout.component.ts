@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UsuarioSesion } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
 import { HeaderComponent } from '../components/header/header.component';
@@ -13,10 +14,12 @@ import { SidebarComponent, SidebarMenuItem } from '../components/sidebar/sidebar
   imports: [RouterOutlet, SidebarComponent, HeaderComponent, CommonModule],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainLayoutComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   sidebarVisible = true;
   currentUser: UsuarioSesion | null = null;
   userInfo = { name: 'Usuario', email: '' };
@@ -36,14 +39,17 @@ export class MainLayoutComponent implements OnInit {
   filteredMenuItems: SidebarMenuItem[] = this.construirMenu(this.router.url);
 
   ngOnInit(): void {
-    this.authService.currentUser$.subscribe((user) => {
+    this.authService.currentUser$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((user) => {
       this.currentUser = user;
       this.updateUserInfo();
       this.filteredMenuItems = this.construirMenu(this.router.url);
     });
     if (!this.authService.isAuthenticated()) this.authService.logout();
 
-    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe((event) => {
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe((event) => {
       this.updateActiveMenuItem((event as NavigationEnd).urlAfterRedirects);
     });
     this.updateActiveMenuItem(this.router.url);

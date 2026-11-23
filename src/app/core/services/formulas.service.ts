@@ -48,6 +48,7 @@ export interface FormulaVersionRespuesta {
   analisisId: string;
   varianteId: string;
   numeroVersion: number;
+  nombre?: string | null;
   expresion: string;
   unidadResultado: string;
   escalaResultado: number;
@@ -67,7 +68,7 @@ export interface FormulaVersionRespuesta {
 }
 
 export type ResumenVersionFormula = Pick<FormulaVersionRespuesta,
-  'id' | 'analisisId' | 'varianteId' | 'numeroVersion' | 'expresion' | 'unidadResultado' | 'estado' | 'tipoConfiguracion' | 'valorConstante'>;
+  'id' | 'analisisId' | 'varianteId' | 'numeroVersion' | 'nombre' | 'expresion' | 'unidadResultado' | 'estado' | 'tipoConfiguracion' | 'valorConstante'>;
 
 export interface AnalisisCatalogoFormula {
   id: string;
@@ -87,7 +88,7 @@ export interface ResumenVarianteFormula {
   id: string;
   cantidad: number;
   activa: boolean;
-  actual: Pick<ResumenVersionFormula, 'id' | 'numeroVersion' | 'estado' | 'expresion' | 'unidadResultado'>
+  actual: Pick<ResumenVersionFormula, 'id' | 'numeroVersion' | 'nombre' | 'estado' | 'expresion' | 'unidadResultado'>
     & { esDirecta: boolean; sinEntradas: boolean };
 }
 
@@ -95,6 +96,7 @@ export interface PaginaFormula<T> { items: T[]; pagina: number; haySiguiente: bo
 
 export interface CrearFormulaVersionRequest {
   analisisId: string;
+  nombre: string;
   expresion: string;
   unidadResultado: string;
   escalaResultado: number;
