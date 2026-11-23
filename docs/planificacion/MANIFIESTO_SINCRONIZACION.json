@@ -4,9 +4,9 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "2317812d2b300df1e29214f300f329a82bdbd97f"
+    "commit": "8ebec703b17dddbac6cdcabd5709f446f8b3ccf8"
   },
-  "sincronizado_utc": "2026-11-23T04:42:26Z",
+  "sincronizado_utc": "2026-11-23T04:48:48Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
     "sesion": "EQUIPO-01-20261123-nombre-formula-vista-previa"
@@ -30,11 +30,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "fdb8833faa70b19cee036c605e2adb3e1789bc7475f7dbd1c0e19d0aa3321b12"
+      "sha256": "12e2b3df8bb779c90aace4335d0ac222cc3d5a0225fb35f4a8ccc804e92a2b91"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "e3980095266248b1e883cdce0fa5a50db4adc00aa1d5bf34ff0f65ddd4513f27"
+      "sha256": "be5d358ff779986321198c3dd610a7db305709af7788cc42dd4c26e4a05993ef"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
