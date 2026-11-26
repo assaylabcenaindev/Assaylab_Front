@@ -4,17 +4,17 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "b045f4202e3706655504c5424a12c8c9c2c43b57"
+    "commit": "b27034f382ad4aa03cfeb3053b20619f6305dfc4"
   },
-  "sincronizado_utc": "2026-11-26T18:10:28Z",
+  "sincronizado_utc": "2026-11-26T19:03:54Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261126-unidades-4474"
+    "sesion": "EQUIPO-01-20261126-correo-jira-panel"
   },
   "archivos": [
     {
       "ruta": "ACTUALIZAR_PANEL_JIRA.md",
-      "sha256": "c5df94fe134981005d2722dc6e345029b1b6fc83a3cab78de80ef2c918a4cf63"
+      "sha256": "5d71106bc3597d9008b5ee2097029b2b01a4cd744bc4761ecefd96530a350c80"
     },
     {
       "ruta": "ARQUITECTURA.md",
@@ -22,7 +22,7 @@
     },
     {
       "ruta": "CONTROL_BACKLOG_Y_DESPLIEGUE.md",
-      "sha256": "abd0a1db7cee0118930a300943c5091da84b8371d7b58fbfbccabbee3fe5974d"
+      "sha256": "0d098dbefd916ad21b8f2253ebee1bf041f66534f37991950a4b3f7eb12872f5"
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
@@ -30,11 +30,11 @@
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "6dd72be2073c3d2d7fbfb3f20cf72a74fb498d63c0d0c40db3762fc9270200a0"
+      "sha256": "f61ede4c56c9d7042afa355cc828c5d65604c8fe550328f56f621f4bb3885492"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "db11833454b2ba3333642e91a6d7b17aa2b10adf6fc22a18d2ce4c9274f0f707"
+      "sha256": "6c7a385a408b9f50124cf7cd45c797a1ed6e774261baa9ddc6d22adf2ae1809f"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -78,7 +78,7 @@
     },
     {
       "ruta": "REGISTRO_CAMBIOS_JIRA.md",
-      "sha256": "f381c436494c365ae8723efdc0c5286d480566a5aa887d1f247c4aadd0c36289"
+      "sha256": "610aa52185adac26d5b4c3121204453bced29f32df151ee973992f6ded2e4146"
     },
     {
       "ruta": "REQUISITOS_Y_TRAZABILIDAD.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "2eec18215c82579bef6e9c0ef35d184f6b90c3485bdd80b1ef45866580b38fc4"
+      "sha256": "8715db3a810acd4479a2cc757f30dd711b4115780b1f074d04209d3939ba3030"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -94,7 +94,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "3687bc9eb4365688f6102e22ce2a0810503846f40674bfecc9fda07451142719"
+      "sha256": "7a5f1f71d042a35bcf8b2298d3732ae2234815753d4e2b1c0e79051b18d8f7c2"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
@@ -102,7 +102,7 @@
     },
     {
       "ruta": "dashboard_avance_jira.html",
-      "sha256": "beb6f081b0b81e54e97ec514e33b1ced63ebf3a3341518aa8767aa32802c9317"
+      "sha256": "10924ecb79ea2546e5951a299e86680d7351a7b2eb76e3296b421324ebd17915"
     },
     {
       "ruta": "dashboard_avance_jira.js",
