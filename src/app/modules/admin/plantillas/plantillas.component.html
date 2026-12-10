@@ -1,0 +1,116 @@
+<main class="plantillas">
+  <header class="encabezado">
+    <div><p class="eyebrow">Administración documental</p><h1>Plantillas institucionales</h1>
+      <p>Actualiza los textos e imágenes de tus documentos. Los documentos anteriores se conservan.</p></div>
+    <div class="resguardo"><strong>Histórico protegido</strong><span>Los cambios se aplican hacia adelante.</span></div>
+  </header>
+
+  <nav class="tipos" aria-label="Tipo de documento">
+    <button type="button" [class.activo]="tipo==='solicitud'" [attr.aria-pressed]="tipo==='solicitud'" (click)="cambiar('solicitud')" [disabled]="guardando || cargando"><span class="icono" aria-hidden="true">01</span><span><strong>Solicitud de análisis</strong><small>Datos y análisis solicitados</small></span></button>
+    <button type="button" [class.activo]="tipo==='cotizacion'" [attr.aria-pressed]="tipo==='cotizacion'" (click)="cambiar('cotizacion')" [disabled]="guardando || cargando">
+      <span class="icono" aria-hidden="true">02</span><span><strong>Cotización</strong><small>Oferta de servicios</small></span>
+    </button>
+    <button type="button" [class.activo]="tipo==='informeResultados'" [attr.aria-pressed]="tipo==='informeResultados'" (click)="cambiar('informeResultados')" [disabled]="guardando || cargando">
+      <span class="icono" aria-hidden="true">03</span><span><strong>Informe de resultados</strong><small>Documento del laboratorio</small></span>
+    </button>
+  </nav>
+
+  <p class="mensaje error" *ngIf="error" role="alert">{{error}}</p>
+  <p class="mensaje exito" *ngIf="aviso" role="status">{{aviso}}</p>
+  <p *ngIf="cargando" role="status" class="cargando">Consultando plantilla vigente…</p>
+
+  <section class="panel" *ngIf="!cargando && activa" [attr.aria-busy]="guardando">
+    <header class="titulo-plantilla">
+      <div><p class="eyebrow">Plantilla de {{nombre}}</p>
+        <h2>{{nombre}}</h2><p>Nombre fijo del documento. Solo se actualiza su contenido.</p></div>
+      <span class="version">Versión {{activa.numeroVersion}} vigente</span>
+    </header>
+    <nav class="secciones" aria-label="Secciones de la plantilla">
+      <button type="button" [class.activo]="pestana==='textos'" [attr.aria-pressed]="pestana==='textos'" (click)="pestana='textos'" [disabled]="guardando">Textos</button>
+      <button type="button" [class.activo]="pestana==='logo'" [attr.aria-pressed]="pestana==='logo'" (click)="pestana='logo'" [disabled]="guardando">Logo del documento</button>
+      <button type="button" [class.activo]="pestana==='credenciales'" [attr.aria-pressed]="pestana==='credenciales'" (click)="pestana='credenciales'" [disabled]="guardando">Firma y sello institucionales</button>
+    </nav>
+
+    <form (ngSubmit)="guardar()">
+      <fieldset [disabled]="guardando">
+        <section *ngIf="pestana==='textos'" class="contenido" aria-labelledby="titulo-textos">
+          <h3 id="titulo-textos">Textos institucionales</h3>
+          <p class="ayuda">Estos textos se repiten en los documentos. Los datos de cada cliente se completan desde su {{tipo==='solicitud'?'solicitud':tipo==='cotizacion'?'cotización':'informe'}}.</p>
+          <div class="campos">
+            <label *ngFor="let campo of campos" [for]="'plantilla-'+campo.clave">
+              <span>{{campo.etiqueta}}</span>
+              <small [id]="'ayuda-'+campo.clave">{{campo.ayuda}}</small>
+              <textarea [id]="'plantilla-'+campo.clave" [name]="campo.clave" [(ngModel)]="config[campo.clave]"
+                [attr.aria-describedby]="'ayuda-'+campo.clave" [maxlength]="campo.maximo" [rows]="campo.filas"></textarea>
+            </label>
+          </div>
+        </section>
+
+        <section *ngIf="pestana==='logo'" class="contenido" aria-labelledby="titulo-logo">
+          <h3 id="titulo-logo">Logo del documento</h3>
+          <p class="ayuda">Se coloca en la parte superior izquierda de cada página{{tipo==='informeResultados'?', incluidos los anexos':''}}. Es independiente de la firma y del sello.</p>
+          <article class="imagen-card">
+            <div class="vista-imagen"><img *ngIf="urlImagen('logoBase64') as src; else sinLogo" [src]="src" alt="Logo configurado para el documento">
+              <ng-template #sinLogo><p>Sin imagen cargada. Se utiliza el logo predeterminado.</p></ng-template></div>
+            <div><h4>{{tipo==='informeResultados'?'Logo a color del informe':'Logo institucional del documento'}}</h4>
+              <label class="archivo">Seleccionar logo<input type="file" accept="image/png,image/jpeg" (change)="imagen('logoBase64',$event)"><small>PNG o JPEG, máximo 2 MB. Guarda los cambios para aplicarlo.</small></label>
+            </div>
+          </article>
+          <ng-container *ngIf="tipo==='informeResultados'">
+            <article class="imagen-card">
+              <div class="vista-imagen">
+                <img *ngIf="urlImagen('logoSaeBase64') as src; else sinSae" [src]="src" alt="Logo SAE configurado para la cabecera del informe">
+                <ng-template #sinSae><p>Sin logo SAE. Se conserva la cabecera habitual.</p></ng-template>
+              </div>
+              <div>
+                <h4>Logo SAE (opcional)</h4>
+                <p class="ayuda">Se coloca a la derecha de la descripción del servicio, en cada página del informe y sus anexos.
+                  Usa la imagen y la identificación de acreditación que correspondan al laboratorio.</p>
+                <label class="archivo">Seleccionar logo SAE<input type="file" accept="image/png,image/jpeg" (change)="imagen('logoSaeBase64',$event)">
+                  <small>PNG o JPEG, máximo 2 MB. Guarda los cambios para aplicarlo.</small></label>
+                <button *ngIf="config['logoSaeBase64']" type="button" class="texto-peligro" (click)="config['logoSaeBase64']=''">Quitar logo SAE de esta actualización</button>
+              </div>
+            </article>
+            <h4>Distribución de la cabecera</h4>
+            <div class="vista-cabecera" [class.con-sae]="!!urlImagen('logoSaeBase64')" aria-label="Distribución de los logos en la cabecera">
+              <img [src]="urlImagen('logoBase64') || '/img/assaylab-logo.png'" alt="Logo del laboratorio">
+              <p>{{config['descripcionLaboratorio']}}</p>
+              <img *ngIf="urlImagen('logoSaeBase64') as src" [src]="src" alt="Logo SAE a la derecha">
+            </div>
+            <p class="ayuda">Si quitas el logo SAE y guardas, vuelve la cabecera habitual. Los PDF anteriores no se modifican.</p>
+          </ng-container>
+        </section>
+
+        <section *ngIf="pestana==='credenciales' && tipo!=='informeResultados'" class="contenido" aria-labelledby="titulo-credenciales">
+          <h3 id="titulo-credenciales">Firma y sello institucionales</h3>
+          <p class="ayuda">Se muestran al final del documento. Cargar el logo no cambia el sello: puedes usar la misma imagen en ambos espacios.</p>
+          <div class="imagenes">
+            <article class="imagen-card vertical" *ngFor="let campo of credenciales">
+              <h4>{{campo==='firmaBase64'?'Firma institucional':'Sello institucional'}}</h4>
+              <div class="vista-imagen"><img *ngIf="urlImagen(campo) as src; else sinCredencial" [src]="src" [alt]="campo==='firmaBase64'?'Firma institucional':'Sello institucional'"><ng-template #sinCredencial><p>Sin imagen cargada.</p></ng-template></div>
+              <label class="archivo">Seleccionar {{campo==='firmaBase64'?'firma':'sello'}}<input type="file" accept="image/png,image/jpeg" (change)="imagen(campo,$event)"><small>PNG o JPEG, máximo 2 MB.</small></label>
+              <button *ngIf="config[campo]" type="button" class="texto-peligro" (click)="config[campo]=''">Quitar de esta actualización</button>
+            </article>
+          </div>
+        </section>
+      </fieldset>
+      <footer class="guardar" *ngIf="mostrarGuardado">
+        <p>{{modificado?'Tienes cambios sin guardar.':'Sin cambios pendientes.'}} <small>Se conservará la versión anterior.</small></p>
+        <button type="submit" class="primario" [disabled]="!puedeGuardar">{{guardando?'Guardando…':'Guardar cambios'}}</button>
+      </footer>
+    </form>
+    <ng-container *ngIf="pestana==='credenciales' && tipo==='informeResultados'">
+      <app-credenciales-informe *ngIf="auth.tienePermiso('INFORME_FIRMAR'); else sinPermisoFirma"></app-credenciales-informe>
+      <ng-template #sinPermisoFirma><p class="mensaje">Se requiere permiso de firma para actualizar estas credenciales.</p></ng-template>
+      <p *ngIf="modificado" class="mensaje">Hay cambios de textos o logo sin guardar. Vuelve a esa sección para guardarlos.</p>
+    </ng-container>
+  </section>
+
+  <button *ngIf="!cargando && !activa" type="button" class="secundario" (click)="cargar()">Reintentar consulta</button>
+  <div class="enlaces"><a routerLink="/solicitud" *ngIf="tipo==='solicitud'">Ir a solicitudes →</a><a routerLink="/cotizacion" *ngIf="tipo==='cotizacion'">Ir a cotizaciones →</a><a routerLink="/informes" *ngIf="tipo==='informeResultados'">Ir a informes de resultados →</a></div>
+  <details class="historial" *ngIf="versiones.length">
+    <summary>Historial de actualizaciones <span>{{versiones.length}}</span></summary>
+    <p>Las configuraciones anteriores se conservan para trazabilidad; no modifican documentos existentes.</p>
+    <ul><li *ngFor="let p of versiones"><strong>Versión {{p.numeroVersion}}</strong><span>{{p.activa?'Vigente':'Conservada'}}</span></li></ul>
+  </details>
+</main>

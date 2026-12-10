@@ -10,6 +10,7 @@
   <nav class="workflow-tabs" aria-label="Secciones de cotización">
     <a routerLink="/cotizacion" class="active">Generar cotización</a>
     <a routerLink="/cotizacion/seguimiento">En espera de respuesta o pago</a>
+    <a routerLink="/cotizacion/finalizadas">Finalizadas / Historial</a>
   </nav>
 
   <div class="prototype-notice" *ngIf="cotizacion">
@@ -47,7 +48,7 @@
       <span>{{ errorSolicitudes }}</span>
       <button type="button" class="secondary-btn" (click)="reintentarSolicitudes()">Reintentar</button>
     </div>
-    <div class="request-table" [attr.aria-busy]="cargandoSolicitudes">
+    <div class="request-table" [attr.aria-busy]="cargandoSolicitudes" tabindex="0" role="region" aria-label="Solicitudes para cotizar, tabla desplazable">
       <table>
         <caption class="sr-only">Solicitudes aprobadas por el cliente pendientes de generar o emitir su cotización</caption>
         <thead><tr>
@@ -63,7 +64,7 @@
             <tr *ngFor="let solicitud of solicitudes">
               <td><strong>{{ solicitud.numeroOrden }}</strong><small>{{ solicitud.tipoServicio || 'Solicitud de análisis' }}</small></td>
               <td><strong>{{ solicitud.cliente.razonSocial }}</strong><small>{{ solicitud.cliente.identificacion }}</small><small *ngIf="solicitud.cliente.email">{{ solicitud.cliente.email }}</small></td>
-              <td><span>{{ solicitud.muestras.length }} muestra(s) · {{ cantidadAnalisis(solicitud) }} análisis</span><small *ngIf="solicitud.muestras.length">{{ solicitud.muestras[0].nombre }}<span *ngIf="solicitud.muestras.length > 1"> y {{ solicitud.muestras.length - 1 }} más</span></small></td>
+              <td><span>{{ solicitud.muestras.length }} muestra(s) · {{ cantidadAnalisis(solicitud) }} análisis</span><small *ngIf="solicitud.muestras.length">{{ solicitud.muestras[0].descripcion || solicitud.muestras[0].nombre }}<span *ngIf="solicitud.muestras.length > 1"> y {{ solicitud.muestras.length - 1 }} más</span></small></td>
               <td><span class="request-state">Aprobada por el cliente</span><small>Pendiente de cotización</small></td>
               <td><button type="button" class="primary-btn generate-quote" (click)="prepararCotizacion(solicitud)" [disabled]="cargando" [attr.aria-label]="'Generar cotización de la orden ' + solicitud.numeroOrden">{{ cargando && formulario.controls.solicitudId.value === solicitud.id ? 'Preparando…' : 'Generar cotización' }}</button></td>
             </tr>
@@ -86,10 +87,27 @@
   </section>
 
   <p class="feedback" *ngIf="cargando && !cotizacion" role="status">Abriendo cotización…</p>
+  <button type="button" class="secondary-btn" *ngIf="cotizacion" (click)="cerrarDetalle()"
+    [disabled]="guardando || emitiendo || creandoVersion || cargando">← Volver al listado de cotizaciones</button>
+  <section class="panel quote-workflow" *ngIf="cotizacion as actual">
+    <p class="eyebrow">Datos de la cotización</p>
+    <h2>OFERTA DE SERVICIOS N° {{actual.numeroDocumento || actual.numeroOrden}}</h2>
+    <p>Revisión {{actual.numeroVersion | number:'2.0-0'}} · Última modificación: {{actual.datosModificadosEn | fechaApp:'hora':'-0500'}}</p>
+    <p>Revisa productos, fórmulas, contacto y condiciones antes de emitir. La vista previa no envía correos.</p>
+    <p class="feedback error" *ngIf="actual.preciosPendientes?.length" role="alert">Hay {{actual.preciosPendientes?.length}} producto(s) sin precio verificado. No se pueden emitir. Configura sus precios en Catálogo y precios y guarda el borrador tomando precios vigentes. No se inventaron importes.</p>
+    <div class="quote-workflow-actions">
+      <button type="button" class="secondary-btn" (click)="editorAbierto = !editorAbierto">{{editorAbierto ? 'Cerrar productos y condiciones' : 'Productos y condiciones'}}</button>
+      <button type="button" class="secondary-btn" (click)="abrirDatos()" [disabled]="guardando || emitiendo">Completar datos de la cotización</button>
+      <button type="button" class="secondary-btn" (click)="abrirVistaPrevia()" [disabled]="guardando || emitiendo || cargandoVista">{{cargandoVista ? 'Generando…' : 'Abrir vista previa interna de cotización'}}</button>
+      <button type="button" class="primary-btn" (click)="emitir()" [disabled]="!esBorrador || guardando || emitiendo || formulario.dirty || datosAbiertos">{{emitiendo ? 'Emitiendo…' : 'Emitir y enviar cotización'}}</button>
+    </div>
+  </section>
+  <app-datos-cotizacion *ngIf="cotizacion && datosAbiertos" [cotizacionId]="cotizacion.id" (guardado)="datosGuardados($event)" (cerrar)="datosAbiertos=false"></app-datos-cotizacion>
+  <app-datos-muestra *ngIf="cotizacion && editorAbierto" [solicitud]="solicitudSeleccionada"></app-datos-muestra>
   <form [formGroup]="formulario" (ngSubmit)="guardar()">
     <ng-container *ngIf="cotizacion as actual">
       <section class="summary-grid">
-        <article><span>Número de orden</span><strong>{{ actual.numeroOrden }}</strong></article>
+        <article><span>Número de oferta / expediente</span><strong>{{ actual.numeroDocumento || actual.numeroOrden }}</strong><small *ngIf="actual.numeroDocumento && actual.numeroDocumento !== actual.numeroOrden">ID interno: {{actual.numeroOrden}}</small></article>
         <article><span>Cliente</span><strong>{{ actual.cliente.razonSocial }}</strong></article>
         <article><span>Versión comercial</span><strong>V{{ actual.numeroVersion }}</strong></article>
         <article><span>Estado</span><strong>{{ actual.estado | uppercase }}</strong></article>
@@ -148,26 +166,29 @@
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel" *ngIf="editorAbierto">
         <div class="section-heading">
           <div><h2>2. Ítems de análisis</h2><p class="muted">Las versiones anteriores conservan sus precios; los ítems nuevos toman el precio vigente.</p></div>
         </div>
+        <label *ngIf="esBorrador" class="price-refresh"><input type="checkbox" [checked]="actualizarPrecios" (change)="actualizarPrecios=$any($event.target).checked; formulario.markAsDirty()">Al guardar, tomar los precios vigentes del catálogo para este borrador. Las versiones anteriores conservan sus importes.</label>
 
         <div class="add-analysis" *ngIf="esBorrador">
           <label>
             Buscar por código o nombre
-            <input type="search" [value]="filtroAnalisis" (input)="filtroAnalisis = $any($event.target).value" placeholder="Ej. SODIO o Humedad" autocomplete="off">
+            <input type="search" [value]="filtroAnalisis" (input)="filtroAnalisis = $any($event.target).value" placeholder="Ej. TN, Tabla Nutricional o Humedad" autocomplete="off">
           </label>
           <label>
-            Análisis disponibles
+            Productos del catálogo
             <select [value]="analisisNuevoId" (change)="analisisNuevoId = $any($event.target).value">
               <option value="">Seleccionar análisis</option>
-              <option *ngFor="let analisis of catalogoFiltrado" [value]="analisis.id" [disabled]="analisis.precioVigente == null">
+              <option *ngFor="let analisis of catalogoFiltrado" [value]="analisis.id" [disabled]="analisis.precioVigente == null || yaAgregado(analisis.id)">
                 {{ analisis.codigo }} — {{ analisis.nombre }} — {{ analisis.precioVigente | currency:'USD':'symbol':'1.2-2' }}
                 {{ analisis.precioVigente == null ? '(sin precio vigente)' : '' }}
+                {{ yaAgregado(analisis.id) ? '— Ya agregado' : '' }}
               </option>
             </select>
             <small>{{ catalogoFiltrado.length }} resultado(s). El precio mostrado no incluye IVA.</small>
+            <small>«Ya agregado» indica que el producto está en la cotización. Modifica su cantidad en la fila existente.</small>
           </label>
           <button type="button" class="secondary-btn" (click)="agregarAnalisis()">Agregar ítem</button>
         </div>
@@ -176,27 +197,59 @@
           <article class="quote-line" *ngFor="let linea of lineas.controls; let i = index" [formGroupName]="i">
             <div class="line-description">
               <strong>{{ linea.get('codigo')?.value || 'Ítem pendiente' }} — {{ linea.get('descripcion')?.value || 'Selecciona un análisis' }}</strong>
-              <small *ngIf="linea.get('metodoNorma')?.value">{{ linea.get('metodoNorma')?.value }} · {{ linea.get('unidad')?.value }}</small>
+              <label *ngIf="esBorrador">Fórmula / variante
+                <select [value]="linea.get('formulaVersionId')?.value" (change)="seleccionarFormula(i,$any($event.target).value)">
+                  <option value="">Seleccionar fórmula documentada</option>
+                  <option *ngFor="let f of formulasPorAnalisis[linea.get('analisisId')?.value] || []" [value]="f.id" [disabled]="!f.metodoNorma || f.activa === false">Variante {{f.numeroVariante}} · {{f.nombre}} · V{{f.numeroVersion}} · {{etiquetaTipoFormula(f)}} · {{f.metodoNorma || 'Falta método en Fórmulas'}}{{f.activa === false ? ' — Histórica' : ''}}</option>
+                </select>
+              </label>
+              <small *ngIf="cargandoFormulas[linea.get('analisisId')?.value]" role="status">Consultando variantes y sus detalles…</small>
+              <div *ngIf="erroresFormulas[linea.get('analisisId')?.value]" class="formula-error" role="alert">
+                <small>{{erroresFormulas[linea.get('analisisId')?.value]}}</small>
+                <button type="button" class="secondary-btn" (click)="cargarFormulas(linea.get('analisisId')?.value,linea.get('formulaVersionId')?.value)">Reintentar variantes</button>
+              </div>
+              <small *ngIf="!linea.get('formulaVersionId')?.value && !cargandoFormulas[linea.get('analisisId')?.value]">Elige una variante o compara sus detalles antes de seleccionarla.</small>
+              <div *ngIf="linea.get('formulaVersionId')?.value && !formulaSeleccionada(i) && !cargandoFormulas[linea.get('analisisId')?.value]">
+                <small>Datos congelados de la versión seleccionada: {{linea.get('metodoNorma')?.value || 'Método no documentado'}}. Límite: {{linea.get('limiteCuantificacion')?.value || 'N/A'}}.</small>
+              </div>
             </div>
             <label>
               Cantidad
               <input type="text" inputmode="decimal" data-decimal formControlName="cantidad" [readonly]="esSoloLectura">
             </label>
-            <div class="money"><span>Precio unitario</span><strong>{{ linea.get('precioUnitario')?.value | currency:'USD':'symbol':'1.2-2' }}</strong></div>
-            <div class="money"><span>Subtotal confirmado</span><strong>{{ linea.get('subtotal')?.value | currency:'USD':'symbol':'1.2-2' }}</strong></div>
+            <div class="money"><span>Precio unitario</span><strong *ngIf="!actual.preciosPendientes?.includes(linea.get('analisisId')?.value)">{{ linea.get('precioUnitario')?.value | currency:'USD':'symbol':'1.2-2' }}</strong><strong *ngIf="actual.preciosPendientes?.includes(linea.get('analisisId')?.value)">Por confirmar</strong></div>
+            <div class="money"><span>Subtotal guardado</span><strong *ngIf="!actual.preciosPendientes?.includes(linea.get('analisisId')?.value)">{{ linea.get('subtotal')?.value | currency:'USD':'symbol':'1.2-2' }}</strong><strong *ngIf="actual.preciosPendientes?.includes(linea.get('analisisId')?.value)">Por confirmar</strong></div>
             <button type="button" class="remove-btn" *ngIf="esBorrador && linea.get('analisisId')?.value" (click)="quitarLinea(i)" aria-label="Quitar ítem">Quitar</button>
+            <div class="line-formulas">
+              <app-ficha-formula-cotizacion *ngIf="formulaSeleccionada(i) as seleccionada" [formula]="seleccionada" [seleccionada]="true"></app-ficha-formula-cotizacion>
+              <details class="comparar-formulas" *ngIf="esBorrador && formulasPorAnalisis[linea.get('analisisId')?.value]?.length">
+                <summary>Ver y comparar las {{formulasPorAnalisis[linea.get('analisisId')?.value].length}} variantes</summary>
+                <div class="variantes-detalle">
+                  <app-ficha-formula-cotizacion *ngFor="let f of formulasPorAnalisis[linea.get('analisisId')?.value]" [formula]="f" [seleccionada]="f.id === linea.get('formulaVersionId')?.value">
+                    <button type="button" class="secondary-btn elegir-variante" (click)="seleccionarFormula(i,f.id)" [disabled]="!f.metodoNorma || f.activa === false || f.id === linea.get('formulaVersionId')?.value">{{f.id === linea.get('formulaVersionId')?.value ? 'Variante elegida' : 'Elegir esta variante'}}</button>
+                  </app-ficha-formula-cotizacion>
+                </div>
+              </details>
+            </div>
           </article>
         </div>
         <p class="muted" *ngIf="lineas.length === 1 && !lineas.at(0).get('analisisId')?.value">La cotización todavía no contiene ítems.</p>
       </section>
 
-      <section class="commercial-grid">
+      <section class="commercial-grid" *ngIf="editorAbierto">
         <article class="panel">
           <h2>3. Condiciones comerciales</h2>
           <div class="form-grid">
             <label>
-              Descuento absoluto
+              Descuento general ({{ modoDescuento === 'porcentaje' ? '%' : 'USD' }})
               <input type="text" inputmode="decimal" data-decimal formControlName="descuento" [readonly]="esSoloLectura">
+            </label>
+            <label>
+              Tipo de descuento
+              <select [value]="modoDescuento" [disabled]="esSoloLectura" (change)="modoDescuento=$any($event.target).value; formulario.controls.descuento.setValue(0)">
+                <option value="monto">Monto en USD</option>
+                <option value="porcentaje">Porcentaje del subtotal</option>
+              </select>
             </label>
             <label>
               IVA (%)
@@ -204,7 +257,7 @@
             </label>
             <label>
               Vigente hasta
-              <input type="date" formControlName="vigenteHasta" [readonly]="esSoloLectura">
+              <app-fecha-input formControlName="vigenteHasta" [soloLectura]="esSoloLectura" etiqueta="Vigente hasta"></app-fecha-input>
             </label>
             <label class="wide">
               Observaciones comerciales
@@ -215,14 +268,15 @@
 
         <article class="panel totals-panel">
           <h2>4. Totales</h2>
-          <div class="totals-block estimate">
+          <p *ngIf="actual.preciosPendientes?.length" class="feedback error">TOTAL POR CONFIRMAR. Completa los precios pendientes antes de emitir.</p>
+          <div class="totals-block estimate" *ngIf="!actual.preciosPendientes?.length">
             <h3>Vista previa</h3>
             <div><span>Subtotal</span><strong>{{ subtotalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Descuento</span><strong>-{{ descuentoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>IVA</span><strong>{{ impuestoEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div class="grand-total"><span>Total estimado</span><strong>{{ totalEstimado | currency:'USD':'symbol':'1.2-2' }}</strong></div>
           </div>
-          <div class="totals-block confirmed">
+          <div class="totals-block confirmed" *ngIf="!actual.preciosPendientes?.length">
             <h3>Valores guardados</h3>
             <div><span>Subtotal</span><strong>{{ actual.subtotal | currency:'USD':'symbol':'1.2-2' }}</strong></div>
             <div><span>Descuento</span><strong>-{{ actual.descuento | currency:'USD':'symbol':'1.2-2' }}</strong></div>
@@ -252,10 +306,14 @@
             {{ guardando ? 'Guardando…' : 'Guardar borrador' }}
           </button>
           <button type="button" class="primary-btn" (click)="emitir()" [disabled]="!esBorrador || guardando || emitiendo || formulario.dirty">
-            {{ emitiendo ? 'Emitiendo…' : 'Emitir versión' }}
+            {{ emitiendo ? 'Emitiendo…' : 'Emitir y enviar cotización' }}
           </button>
         </div>
       </footer>
     </ng-container>
   </form>
+  <dialog *ngIf="vistaPdf" class="quote-pdf" appDialogoAccesible (dialogoCerrar)="cerrarVistaPrevia()" aria-label="Vista previa interna de cotización">
+    <header><strong>Vista previa interna — no emitida ni enviada</strong><button type="button" class="secondary-btn" autofocus (click)="cerrarVistaPrevia()">Cerrar vista previa</button></header>
+    <iframe [src]="vistaPdf" title="PDF de cotización, vista previa interna"></iframe>
+  </dialog>
 </main>

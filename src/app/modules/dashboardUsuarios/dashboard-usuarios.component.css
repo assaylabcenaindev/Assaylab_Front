@@ -36,6 +36,8 @@
 }
 
 .hero-content {
+  /* Verde institucional claro para conservar contraste sobre el fondo oscuro. */
+  --app-heading-color: var(--primary-border, #b9dfb3);
   position: relative;
   z-index: 3;
   display: flex;

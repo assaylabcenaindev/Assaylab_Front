@@ -45,7 +45,12 @@ export interface SuperficieEntrada {
   diluciones?: string;
 }
 export interface ValidacionDesinfectanteEntrada { aplica: boolean; tiemposAccion?: string; }
-export interface OrganolepticosEntrada { color?: string; olor?: string; sabor?: string; textura?: string; aspecto?: string; estado?: string; apariencia?: string; }
+export interface OrganolepticoAdicional { parametro: string; resultado: string; }
+export interface OrganolepticosEntrada { color?: string; olor?: string; sabor?: string; textura?: string; aspecto?: string; estado?: string; apariencia?: string; otros?: OrganolepticoAdicional[]; }
+export interface DatosDocumentalesMuestra {
+  fechaElaboracion?: string; fechaVencimiento?: string; fechaRecepcion?: string;
+  fechaHoraToma?: string; periodoEnsayo?: string; responsableToma?: string;
+}
 export interface MuestraEntrada {
   id?: string;
   nombre: string;
@@ -72,6 +77,9 @@ export interface MuestraEntrada {
   contenidoDeclarado?: string;
   contenidoEncontrado?: string;
   tipoEnvase?: string;
+  datosDocumentales?: DatosDocumentalesMuestra;
+  periodoEnsayo?: string;
+  responsableToma?: string;
   organolepticos?: OrganolepticosEntrada;
   analisisIds?: string[];
   seccionesAnalisis?: SeccionAnalisis[];
@@ -79,6 +87,10 @@ export interface MuestraEntrada {
 export interface SeccionAnalisis { nombre: string; analisisIds: string[]; }
 export interface MuestraTrazabilidadEntrada {
   muestraId: string;
+  matriz?: string;
+  datosDocumentales?: DatosDocumentalesMuestra;
+  periodoEnsayo?: string;
+  responsableToma?: string;
   fechaRecepcion?: string;
   periodoEnsayoInicio?: string;
   periodoEnsayoFin?: string;
@@ -88,6 +100,14 @@ export interface MuestraTrazabilidadEntrada {
   tipoEnvase?: string;
   organolepticos?: OrganolepticosEntrada;
   confirmarRecepcion?: boolean;
+  descripcion?: string;
+  lote?: string;
+  fechaElaboracion?: string;
+  fechaVencimiento?: string;
+  fechaHoraToma?: string;
+  lugarToma?: string;
+  muestraTomadaPor?: string;
+  contenidoDeclarado?: string;
 }
 export interface SolicitudPayload {
   cliente: ClienteEntrada;
@@ -100,6 +120,10 @@ export interface SolicitudPayload {
   analisisIds: string[];
 }
 export interface MuestraRespuesta extends MuestraEntrada { id: string; }
+export interface DatosMuestraExpediente {
+  id: string; version: number; estado: string; muestras: MuestraRespuesta[];
+  puedeEditar?: boolean; puedeResultados?: boolean;
+}
 export interface SolicitudRevisionRespuesta {
   id: string;
   numeroRevision: number;
@@ -135,6 +159,8 @@ export interface PaginaAnalisisCatalogo { items: AnalisisCatalogo[]; pagina: num
 
 @Injectable({ providedIn: 'root' })
 export class SolicitudesService {
+  documento(id:string) { return this.http.get(`/api/v1/solicitudes/${id}/documento`, {responseType:'blob'}); }
+
   private readonly http = inject(HttpClient);
   casos(): Observable<CasoEstudio[]> { return this.http.get<CasoEstudio[]>('/api/v1/catalogo/casos-estudio'); }
   analisisPorCaso(id: string): Observable<AnalisisCatalogo[]> { return this.http.get<AnalisisCatalogo[]>(`/api/v1/catalogo/casos-estudio/${id}/analisis`); }
@@ -147,7 +173,7 @@ export class SolicitudesService {
   analisisSeleccionados(ids: string[]): Observable<AnalisisCatalogo[]> {
     return this.http.post<AnalisisCatalogo[]>('/api/v1/catalogo/analisis/seleccionados', ids);
   }
-  crear(payload: SolicitudPayload): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>('/api/v1/solicitudes', payload); }
+  crear(payload: SolicitudPayload): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>('/api/v1/solicitudes', this.normalizarPayload(payload)); }
   listar(pagina = 1, tamano = 20, filtro = '', grupoEstado: GrupoEstadoSolicitud = 'todas', filtros: FiltrosSolicitudes = {}): Observable<PaginaSolicitudes> {
     const params = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) });
     if (filtro.trim()) params.set('filtro', filtro.trim());
@@ -159,12 +185,39 @@ export class SolicitudesService {
     return this.http.get<PaginaSolicitudes>(`/api/v1/solicitudes?${params.toString()}`);
   }
   obtener(id: string): Observable<SolicitudRespuesta> { return this.http.get<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`); }
-  actualizar(id: string, version: number, payload: Partial<SolicitudPayload>): Observable<SolicitudRespuesta> { return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`, payload, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) }); }
+  actualizar(id: string, version: number, payload: Partial<SolicitudPayload>): Observable<SolicitudRespuesta> { return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}`, this.normalizarPayload(payload), { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) }); }
   eliminarBorrador(id: string, version: number): Observable<void> {
     return this.http.delete<void>(`/api/v1/solicitudes/${id}`, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) });
   }
   actualizarTrazabilidad(id: string, version: number, muestras: MuestraTrazabilidadEntrada[]): Observable<SolicitudRespuesta> {
-    return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}/muestras/trazabilidad`, { muestras }, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) });
+    return this.http.put<SolicitudRespuesta>(`/api/v1/solicitudes/${id}/muestras/trazabilidad`, { muestras: muestras.map(m => this.normalizarMuestra(m)) }, { headers: new HttpHeaders({ 'If-Match': `\"${version}\"` }) });
+  }
+  datosMuestraOrden(ordenId: string): Observable<DatosMuestraExpediente> {
+    return this.http.get<DatosMuestraExpediente>(`/api/v1/ot/${encodeURIComponent(ordenId)}/muestras`);
+  }
+  actualizarMuestraOrden(ordenId: string, seccion: string, version: number, muestras: MuestraTrazabilidadEntrada[]): Observable<DatosMuestraExpediente> {
+    return this.http.put<DatosMuestraExpediente>(`/api/v1/ot/${encodeURIComponent(ordenId)}/muestras/${seccion}`,
+      { muestras: muestras.map(m => this.normalizarMuestra(m)) },
+      { headers: new HttpHeaders({ 'If-Match': `"${version}"` }) });
+  }
+  private normalizarPayload(payload: Partial<SolicitudPayload>): Partial<SolicitudPayload> {
+    return payload.muestras ? { ...payload, muestras: payload.muestras.map(m => this.normalizarMuestra(m)) } : payload;
+  }
+  private normalizarMuestra<T extends MuestraEntrada | MuestraTrazabilidadEntrada>(muestra: T): T {
+    const salida = { ...muestra };
+    const documentales = { ...muestra.datosDocumentales };
+    for (const campo of ['fechaElaboracion', 'fechaVencimiento', 'fechaRecepcion', 'fechaHoraToma'] as const) {
+      const valor = muestra[campo];
+      if (typeof valor !== 'string') continue;
+      documentales[campo] = valor;
+      const exacta = campo === 'fechaHoraToma' ? /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(valor)
+        : /^\d{4}-\d{2}-\d{2}$/.test(valor);
+      Object.assign(salida, { [campo]: exacta ? valor : null });
+    }
+    if (typeof muestra.periodoEnsayo === 'string') documentales.periodoEnsayo = muestra.periodoEnsayo;
+    if (typeof muestra.responsableToma === 'string') documentales.responsableToma = muestra.responsableToma;
+    if (Object.keys(documentales).length) salida.datosDocumentales = documentales;
+    return salida;
   }
   validar(id: string): Observable<ValidacionRespuesta> { return this.http.post<ValidacionRespuesta>(`/api/v1/solicitudes/${id}/validar`, {}); }
   enviarRevision(id: string): Observable<SolicitudRespuesta> { return this.http.post<SolicitudRespuesta>(`/api/v1/solicitudes/${id}/enviar-revision`, {}); }

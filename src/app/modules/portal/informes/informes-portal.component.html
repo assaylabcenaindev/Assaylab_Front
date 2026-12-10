@@ -19,7 +19,7 @@
       <span>Informe final</span>
       <h2>{{ informe.numeroOrden }}</h2>
       <p>Versión {{ informe.numeroVersion }}</p>
-      <small>Emitido {{ informe.emitidoEn | date:'dd/MM/yyyy, HH:mm' }}</small>
+      <small>Emitido {{ informe.emitidoEn | fechaApp:'hora' }}</small>
       <a [routerLink]="['/portal/procesos', informe.numeroOrden]">Ver trazabilidad del proceso →</a>
       <button type="button" (click)="descargar(informe)" [disabled]="!!descargandoId || !informe.documentoDisponible">
         {{ descargandoId === informe.id ? 'Descargando…' : 'Descargar PDF' }}
@@ -42,7 +42,7 @@
         <span>Original histórico</span>
         <h3>{{ informe.numeroOriginal }}</h3>
         <p>Muestra: {{ informe.muestra }}</p>
-        <small>Emitido originalmente el {{ informe.fechaEmisionOriginal | date:'mediumDate' }}</small>
+        <small>Emitido originalmente el {{ informe.fechaEmisionOriginal | fechaApp }}</small>
         <button type="button" (click)="descargarHistorico(informe)" [disabled]="!!descargandoId">
           {{ descargandoId === informe.id ? 'Descargando…' : 'Descargar PDF original' }}
         </button>

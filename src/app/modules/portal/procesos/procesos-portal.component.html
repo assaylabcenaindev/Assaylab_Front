@@ -10,9 +10,9 @@
     <app-seguimiento-proceso *ngIf="proceso.seguimiento as seguimiento" [seguimiento]="seguimiento" [compacto]="procesos.length > 1" />
     <div class="quote" *ngIf="proceso.cotizacionVigente as cotizacion"><span><i class="pi pi-file" aria-hidden="true"></i> Cotización V{{ cotizacion.numeroVersion }}<small>{{ cotizacion.decision ? estado(cotizacion.decision) : 'Pendiente de tu respuesta' }}</small></span><strong>{{ cotizacion.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
     <p *ngIf="!proceso.cotizacionVigente" class="muted">La cotización estará disponible cuando el laboratorio la prepare.</p>
-    <footer><span>Actualizado {{ proceso.actualizadoEn | date:'dd/MM/yyyy, HH:mm' }}</span><a [routerLink]="['/portal/procesos', proceso.numeroOrden]">{{ proceso.seguimiento?.requiereAccionCliente ? 'Revisar y responder' : proceso.seguimiento?.finalizado ? 'Ver informe final' : 'Ver mi proceso' }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a></footer>
+    <footer><span>Actualizado {{ proceso.actualizadoEn | fechaApp:'hora' }}</span><a [routerLink]="['/portal/procesos', proceso.numeroOrden]">{{ proceso.seguimiento?.requiereAccionCliente ? 'Revisar y responder' : proceso.seguimiento?.finalizado ? 'Ver informe final' : 'Ver mi proceso' }} <i class="pi pi-arrow-right" aria-hidden="true"></i></a></footer>
   </article>
 </div>
 <p class="notice" *ngIf="!cargando && !error && !procesos.length && (buscar || filtroEstado !== 'todos')">No hay procesos que coincidan con tu búsqueda.</p>
 <nav class="pagination" *ngIf="paginas > 1" aria-label="Páginas de procesos"><button type="button" (click)="cambiarPagina(pagina - 1)" [disabled]="actualizando || pagina <= 1">Anterior</button><span>Página {{ pagina }} de {{ paginas }}</span><button type="button" (click)="cambiarPagina(pagina + 1)" [disabled]="actualizando || pagina >= paginas">Siguiente</button></nav>
-<p class="updated" *ngIf="consultadoEn">Consulta realizada {{ consultadoEn | date:'HH:mm:ss' }} · El avance se actualiza automáticamente.</p>
+<p class="updated" *ngIf="consultadoEn">Consulta realizada {{ consultadoEn | fechaApp:'horaSimple' }} · El avance se actualiza automáticamente.</p>

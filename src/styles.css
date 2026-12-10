@@ -1,6 +1,7 @@
 /* You can add global styles to this file, and also import other style files */
 @import url('https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 @import "primeicons/primeicons.css";
+@import "./styles/colores.css";
 
 /* Tipografías globales de AssayLab */
 body {
@@ -43,15 +44,22 @@ p, .font-body, .p-component {
   --error-color: #e74c3c;
   --success-color: #44ad33;
   --app-modal-z-index: 5000;
+  --app-header-z-index: 1100;
+  --app-sidebar-z-index: 900;
+  --app-gutter: clamp(.75rem, 2vw, 1.5rem);
 }
 
 html {
   scroll-behavior: smooth;
   background: var(--primary-surface);
+  scrollbar-gutter: stable;
+  scroll-padding-top: calc(var(--header-height) + 1rem);
 }
 
+*, *::before, *::after { box-sizing: border-box; }
+
 body {
-  min-width: 320px;
+  min-width: 0;
   color: #172033;
   background:
     radial-gradient(circle at 95% 0%, rgba(68, 173, 51, 0.09), transparent 27rem),
@@ -62,9 +70,8 @@ body {
 
 router-outlet + * {
   display: block;
-  /* Sin fill-mode persistente: `opacity` crea un contexto de apilamiento que
-     atrapaba los modales del módulo debajo del encabezado fijo. */
-  animation: assaylab-page-enter 0.42s cubic-bezier(0.2, 0.75, 0.25, 1);
+  min-width: 0;
+  /* No crear contextos de apilamiento o bloques contenedores para los modales. */
 }
 
 button,
@@ -90,7 +97,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid var(--primary-focus) !important;
+  outline: 3px solid var(--primary-dark) !important;
   outline-offset: 2px;
 }
 

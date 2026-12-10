@@ -1,0 +1,25 @@
+:host { display: block; min-width: 0; }
+button, select { font: inherit; color: #26334c; border: 1px solid #cbd5ce; border-radius: 8px; background: white; min-height: 42px; padding: .5rem .7rem; cursor: pointer; }
+.fecha-boton { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 46px; text-align: left; }
+.fecha-boton .vacio { color: #647065; }
+.fecha-boton[aria-disabled="true"], :disabled { background: #f2f4f2; cursor: default; }
+dialog { position: fixed; inset: 0; margin: auto; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 1rem; border: 1px solid #b9dfb3; border-radius: 14px; background: white; color: #26334c; box-shadow: 0 15px 60px #17203340; }
+dialog::backdrop { background: #17203370; }
+header, footer, .mes-anio, .hora { display: flex; align-items: center; gap: .5rem; }
+header { justify-content: space-between; }
+header strong { font-size: 1rem; }
+header button { font-size: 1.4rem; }
+p { font-size: .85rem; }
+.mes-anio select { min-width: 0; flex: 1; }
+.calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: .8rem; }
+.calendario button { padding: .3rem 0; border-color: transparent; }
+.dia-semana { text-align: center; font-size: .75rem; color: #526650; padding: .35rem 0; }
+.calendario .elegido, .primario { background: #246f24; color: white; border-color: #246f24; }
+.primario:disabled { background: #e3e8e2; border-color: #cbd5ce; color: #647065; }
+.hora { margin: 1rem 0; align-items: end; }
+.hora label { display: grid; gap: .35rem; flex: 1; font-size: .8rem; }
+.hora select { width: 100%; min-width: 0; }
+.hora > span { padding-bottom: .7rem; }
+footer { margin-top: 1rem; justify-content: flex-end; flex-wrap: wrap; }
+.quitar { display: block; margin: .8rem auto 0; border: 0; color: #8d241f; font-size: .8rem; }
+button:focus-visible, select:focus-visible { outline: 3px solid #246f24; outline-offset: 2px; }

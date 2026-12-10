@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, interval, Observable, Subscription, take, tap, throwIfEmpty, timeout } from 'rxjs';
@@ -8,6 +8,9 @@ import { FiltrosBandejaOrdenTrabajo, OrdenTrabajoAnalisis, OrdenTrabajoBandeja, 
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
+import { FechaAppPipe } from '../../shared/fecha-app.pipe';
+import { FechaInputComponent } from '../../shared/fecha-input.component';
+import { DatosMuestraComponent } from '../cotizacion/datos-muestra.component';
 
 type VistaBandeja = 'general' | 'editables' | 'completadas';
 const FILTROS_VACIOS: FiltrosBandejaOrdenTrabajo = { buscar: '', analista: '', estado: '', prioridad: '', desde: '', hasta: '' };
@@ -22,11 +25,12 @@ interface SeccionOrden {
 @Component({
   selector: 'app-bandejas',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, FechaAppPipe, FechaInputComponent, DatosMuestraComponent],
   templateUrl: './bandejas.component.html',
   styleUrl: './bandejas.component.css',
 })
 export class BandejasComponent implements OnInit {
+  @ViewChild(DatosMuestraComponent) editorMuestra?: DatosMuestraComponent;
   private readonly api = inject(OrdenesTrabajoService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -78,6 +82,10 @@ export class BandejasComponent implements OnInit {
   errorFiltros = '';
   paginaDetalle?: PaginaAnalisisOrdenTrabajo;
   resumenApertura?: OrdenTrabajoBandeja;
+  mostrarDatosMuestra = false;
+  datosMuestraVisitados = false;
+  datosMuestraPendientes = false;
+  datosMuestraGuardando = false;
 
   ngOnInit(): void {
     const ordenId = this.route.snapshot.queryParamMap.get('ordenId');
@@ -188,6 +196,7 @@ export class BandejasComponent implements OnInit {
   private actualizarSilenciosamente(): void {
     if (this.documento.visibilityState === 'hidden' || Date.now() < this.proximoRefresco
       || this.cargando || this.cargandoDetalle || this.refrescando || this.tomando || this.dejando || this.tomandoAnalisis || this.liberandoAnalisis
+      || this.mostrarDatosMuestra || this.datosMuestraPendientes
       || (this.modalDetalleAbierto && !this.detalle) || (!this.modalDetalleAbierto && !!this.error)) return;
     this.refrescando = true;
     const id = this.detalle?.id;
@@ -230,6 +239,9 @@ export class BandejasComponent implements OnInit {
   }
 
   abrir(orden: Pick<OrdenTrabajoBandeja, 'id'> & Partial<OrdenTrabajoBandeja>): void {
+    this.mostrarDatosMuestra = false;
+    this.datosMuestraVisitados = false;
+    this.datosMuestraPendientes = false;
     this.resumenApertura = orden.numeroOrden ? orden as OrdenTrabajoBandeja : undefined;
     this.paginaDetalle = undefined;
     this.detalle = undefined;
@@ -334,6 +346,14 @@ export class BandejasComponent implements OnInit {
   }
 
   cerrarDetalle(): void {
+    if (this.datosMuestraGuardando) return;
+    if (this.datosMuestraPendientes) {
+      void this.confirmacion.confirmar({ titulo: 'Cerrar orden', mensaje: 'Hay datos de muestra sin guardar.',
+        textoConfirmar: 'Descartar y cerrar' }).then(aceptar => {
+          if (aceptar) { this.datosMuestraPendientes = false; this.cerrarDetalle(); this.cdr.markForCheck(); }
+        });
+      return;
+    }
     this.intentoDetalle++;
     this.peticionDetalle?.unsubscribe();
     this.peticionActualizacion?.unsubscribe();
@@ -346,7 +366,26 @@ export class BandejasComponent implements OnInit {
     this.avisoRefresco = '';
     this.resumenApertura = undefined;
     this.paginaDetalle = undefined;
+    this.mostrarDatosMuestra = false;
+    this.datosMuestraVisitados = false;
     if (!this.ordenesVisibles.length) this.cargar(1);
+  }
+
+  abrirDatosMuestra(): void {
+    if (this.datosMuestraVisitados && !this.datosMuestraPendientes && !this.datosMuestraGuardando)
+      this.editorMuestra?.ngOnChanges();
+    this.datosMuestraVisitados = true; this.mostrarDatosMuestra = true;
+  }
+  datosMuestraGuardados(): void {
+    this.datosMuestraPendientes = false;
+    if (this.detalle) this.abrirPagina(this.detalle.id, this.paginaDetalle?.pagina ?? 1);
+  }
+
+  @HostListener('document:keydown.escape')
+  volverDesdeDetalle(): void {
+    if (!this.tomando && !this.dejando && !this.cerrando && !this.tomandoAnalisis
+      && !this.liberandoAnalisis && !this.seleccionandoVariante
+      && (this.modalDetalleAbierto || this.detalle)) this.cerrarDetalle();
   }
 
   async dejarOrden(orden: OrdenTrabajoDetalle): Promise<void> {
@@ -543,7 +582,7 @@ export class BandejasComponent implements OnInit {
   }
 
   enviarAInforme(): void {
-    if (!this.detalle || !this.puedeCerrar(this.detalle) || this.cerrando) return;
+    if (!this.detalle || !this.puedeCerrar(this.detalle) || this.cerrando || this.datosMuestraPendientes) return;
     this.cerrando = true;
     this.error = '';
     this.api.enviarAInforme(this.detalle.id).subscribe({
@@ -590,6 +629,10 @@ export class BandejasComponent implements OnInit {
 
   variantesDe(analisis: OrdenTrabajoDetalle['analisis'][number]) {
     return analisis.variantesFormula ?? [];
+  }
+
+  detalleVarianteElegida(analisis: OrdenTrabajoDetalle['analisis'][number]) {
+    return this.variantesDe(analisis).find(v => v.id === this.variantesSeleccionadas[analisis.id]);
   }
 
   necesitaActualizarFormula(analisis: OrdenTrabajoDetalle['analisis'][number]): boolean {

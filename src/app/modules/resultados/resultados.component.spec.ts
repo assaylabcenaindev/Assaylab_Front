@@ -17,6 +17,7 @@ describe('ResultadosComponent', () => {
   let fixture: ComponentFixture<ResultadosComponent>;
   let api: jasmine.SpyObj<ResultadosService>;
   let roles: string[];
+  let permisosExtra: string[];
   const formulario = {
     resultadoId: 'r-1',
     ordenTrabajoId: 'ot-1',
@@ -48,6 +49,7 @@ describe('ResultadosComponent', () => {
 
   beforeEach(() => {
     roles = ['ANALISTA'];
+    permisosExtra = [];
     api = jasmine.createSpyObj<ResultadosService>('ResultadosService', [
       'obtener',
       'guardar',
@@ -62,7 +64,12 @@ describe('ResultadosComponent', () => {
         provideZonelessChangeDetection(),
         provideRouter([{ path: 'ordenes-analista', component: OrdenPruebaComponent }]),
         { provide: ResultadosService, useValue: api },
-        { provide: AuthService, useValue: { getCurrentUser: () => ({ id: 'u-1', roles }) } },
+        { provide: AuthService, useValue: {
+          getCurrentUser: () => ({ id: 'u-1', roles }),
+          tienePermiso: (permiso: string) => permisosExtra.includes(permiso)
+            || permiso === 'RESULTADO_REGISTRAR' && roles.some(rol => ['ADMIN', 'DIRECCION_TECNICA', 'ANALISTA'].includes(rol))
+            || permiso === 'RESULTADO_CORREGIR' && roles.some(rol => ['ADMIN', 'DIRECCION_TECNICA'].includes(rol)),
+        } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -106,7 +113,7 @@ describe('ResultadosComponent', () => {
 
     const pasos = fixture.nativeElement.querySelectorAll('.formula-steps li');
     expect(pasos.length).toBe(2);
-    expect(pasos[0].textContent).toContain('Humedad + cenizas');
+    expect(pasos[0].textContent).toContain('Humedad (valor que ingresa analista) + cenizas');
     expect(pasos[0].textContent).toContain('Valor calculado: 3.72 %');
     expect(pasos[1].textContent).toContain('100 - Total de componentes medidos');
     expect(fixture.nativeElement.textContent).toContain('Resultado final');
@@ -197,6 +204,19 @@ describe('ResultadosComponent', () => {
 
     expect(fixture.componentInstance.puedeCorregir).toBeFalse();
     expect(fixture.nativeElement.textContent).not.toContain('Corregir resultado');
+  });
+
+  it('respeta el permiso efectivo de corrección de un rol personalizado sin exigir un nombre institucional', () => {
+    roles = ['ROL_REVISOR_TECNICO'];
+    permisosExtra = ['RESULTADO_CORREGIR'];
+    api.obtener.and.returnValue(of({
+      formulario: { ...formulario, estado: 'Completado', completadoPor: { id: 'u-2', nombre: 'Otra persona' }, correccionPermitida: true },
+      etag: '"2"',
+    }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.puedeCorregir).toBeTrue();
+    permisosExtra = [];
+    expect(fixture.componentInstance.puedeCorregir).toBeFalse();
   });
 
   it('regresa a la misma orden tras completar el análisis', () => {

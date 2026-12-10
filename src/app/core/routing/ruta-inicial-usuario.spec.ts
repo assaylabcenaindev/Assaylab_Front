@@ -21,4 +21,8 @@ describe('ruta inicial por tipo de usuario', () => {
   it('prioriza el cambio obligatorio de contraseña', () => {
     expect(rutaInicialUsuario(usuario(['CLIENTE'], ['PORTAL_PROPIO'], true))).toBe('/cambiar-clave');
   });
+  it('envía al auditor personalizado a auditoría por sus permisos sin cambiar el inicio de perfiles mixtos', () => {
+    expect(rutaInicialUsuario(usuario(['ROL_REVISOR'], ['AUDITORIA_CONSULTAR']))).toBe('/auditoria');
+    expect(rutaInicialUsuario(usuario(['ROL_REVISOR'], ['AUDITORIA_CONSULTAR', 'SOLICITUD_REGISTRAR']))).toBe('/dashboard');
+  });
 });

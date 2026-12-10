@@ -19,6 +19,7 @@ export interface SidebarMenuItem {
 })
 export class SidebarComponent {
   @Input() isOpen = false;
+  @Input() dismissible = false;
   @Input() menuItems: SidebarMenuItem[] = [];
   @Input() userInfo: { name: string; email?: string } = { name: 'Usuario' };
   @Output() itemClick = new EventEmitter<SidebarMenuItem>();
@@ -54,6 +55,12 @@ export class SidebarComponent {
       item.action();
     }
     this.itemClick.emit(item);
+  }
+
+  navegar(evento: MouseEvent, item: SidebarMenuItem): void {
+    if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return;
+    evento.preventDefault();
+    this.onItemClick(item);
   }
 
   onToggle() {

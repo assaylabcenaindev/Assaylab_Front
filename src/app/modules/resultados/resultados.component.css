@@ -89,3 +89,10 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .message.success { color: #246f24; background: #eaf7e8; }
 .loading { padding: 40px; text-align: center; color: #687153; }
 @media (max-width: 720px) { .results-page { padding: 18px; } .results-header, .section-heading { flex-direction: column; } .fields-grid, .history-versions { grid-template-columns: 1fr; } .fields-grid .wide { grid-column: auto; } .actions { flex-direction: column; } .result-summary { grid-template-columns: 1fr; } }
+@media (max-width: 480px) {
+  .results-page { padding: .75rem; }
+  .history-version dl, .confirm-card dl, .history-panel dl { grid-template-columns: minmax(0,1fr); }
+  .history-version dd, .confirm-card dd { margin-bottom: .6rem; }
+  .calculated { flex-direction: column; align-items: flex-start; }
+  .confirm-card { padding: 1rem; max-height: calc(100dvh - 1rem); }
+}

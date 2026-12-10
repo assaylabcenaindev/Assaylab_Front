@@ -1,0 +1,16 @@
+:host { display: block; padding: 1.5rem clamp(1rem, 2vw, 1.75rem); color: #26324a; }
+h3 { margin: 0 0 .5rem; font-size: 1.15rem; } h4 { margin: 0; font-size: 1rem; }
+p { line-height: 1.6; }
+.ayuda, small, .pendiente { color: #617084; font-size: .85rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+article { display: flex; flex-direction: column; gap: .75rem; border: 1px solid #dce6d8; border-radius: .8rem; padding: 1.25rem; min-width: 0; }
+.vista-imagen { display: grid; place-items: center; padding: 1rem; min-height: 160px; background: #fff; border: 1px dashed #cdd8c7; border-radius: .6rem; }
+img { display: block; max-width: 100%; max-height: 160px; object-fit: contain; }
+label { display: grid; gap: .45rem; font-size: .95rem; font-weight: 600; } small { font-weight: 400; }
+input { max-width: 100%; width: 100%; font: inherit; font-size: .85rem; font-weight: 400; }
+input::file-selector-button { padding: .7rem; border: 1px solid #b9dfb3; border-radius: .5rem; background: #eaf7e8; color: #246f24; cursor: pointer; }
+button { padding: .75rem 1rem; min-height: 44px; border: 1px solid #246f24; border-radius: .65rem; background: #246f24; color: #fff; font: inherit; font-weight: 700; cursor: pointer; align-self: flex-start; margin-top: auto; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+button:focus-visible { outline: 3px solid #44ad33; outline-offset: 3px; }
+.mensaje { padding: .85rem 1rem; border-radius: .65rem; }.error { background: #fff0ef; color: #9c2323; }.exito { background: #eaf8e9; color: #216728; }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }

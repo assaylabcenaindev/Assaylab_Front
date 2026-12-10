@@ -2,9 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
-import { FormulaVersionRespuesta, FormulasService } from '../../../core/services/formulas.service';
+import { of, Subject, throwError } from 'rxjs';
+import { FormulaVersionRespuesta, FormulasService, UsosVarianteFormula } from '../../../core/services/formulas.service';
 import { FormulasComponent } from './formulas.component';
+import { FORMULAS_CARGADAS } from './fixtures/formulas-cargadas.fixture';
 
 describe('FormulasComponent', () => {
   let api: jasmine.SpyObj<FormulasService>;
@@ -12,6 +13,7 @@ describe('FormulasComponent', () => {
   const version: FormulaVersionRespuesta = {
     id: 'formula-1', analisisId: 'analisis-1', varianteId: 'variante-1', numeroVersion: 1,
     expresion: 'masa / volumen', unidadResultado: 'g/mL', escalaResultado: 4,
+    metodoNorma: 'Método sintético de prueba',
     estado: 'borrador', tipoConfiguracion: 'formula',
     variables: [
       { nombre: 'masa', etiqueta: 'Masa', unidad: 'g', tipo: 'decimal' },
@@ -25,7 +27,7 @@ describe('FormulasComponent', () => {
 
   beforeEach(() => {
     api = jasmine.createSpyObj<FormulasService>('FormulasService', [
-      'buscarCatalogo', 'historial', 'variantes', 'obtenerVersion', 'crear', 'probar', 'validar', 'aprobar', 'activar', 'retirar',
+      'buscarCatalogo', 'historial', 'variantes', 'obtenerVersion', 'crear', 'simular', 'probar', 'validar', 'aprobar', 'activar', 'retirar', 'usosVariante',
     ]);
     api.buscarCatalogo.and.returnValue(of({ items: [], pagina: 1, haySiguiente: false }));
     api.historial.and.returnValue(of({ items: [version], pagina: 1, haySiguiente: false }));
@@ -41,6 +43,223 @@ describe('FormulasComponent', () => {
   });
 
   afterEach(() => http.verify());
+
+  it('abre la versión en lectura y solo habilita campos al crear otra versión', () => {
+    const fixture = TestBed.createComponent(FormulasComponent);
+    const componente = fixture.componentInstance;
+    api.obtenerVersion.and.returnValue(of({...version, numeroVariante:3}));
+    componente.editorAbierto = true;
+    componente.cargarBase(version.id);
+    fixture.detectChanges();
+    expect(componente.soloLectura).toBeTrue();
+    expect(componente.formulario.disabled).toBeTrue();
+    expect(fixture.nativeElement.textContent).toContain('Variante 3');
+    expect(fixture.nativeElement.textContent).toContain('Crear nueva versión');
+    expect(fixture.nativeElement.textContent).not.toContain('Ver órdenes e informes que utilizan esta variante');
+    componente.irAlPaso(4);
+    expect(componente.pasoEditor).toBe(4);
+    componente.crearNuevaVersion();
+    expect(componente.soloLectura).toBeTrue();
+    expect(componente.seleccionDatosVersionAbierta).toBeTrue();
+    componente.iniciarNuevaVersion(true);
+    expect(componente.soloLectura).toBeFalse();
+    expect(componente.formulario.enabled).toBeTrue();
+    expect(componente.versionBase).toBe(1);
+  });
+
+  it('permite reproducir en lectura y compara todos los casos sin habilitar entradas', () => {
+    const f = TestBed.createComponent(FormulasComponent);
+    const c = f.componentInstance;
+    api.obtenerVersion.and.returnValue(of({ ...version, nombre: 'Fórmula sintética',
+      casosPrueba: [
+        { nombre:'Primero', valores:{masa:'5', volumen:'2'}, resultadoEsperado:2.5, tolerancia:0 },
+        { nombre:'Segundo', valores:{masa:'6', volumen:'2'}, resultadoEsperado:4, tolerancia:0 },
+      ] }));
+    api.simular.and.callFake((_, valores) => of({ resultado:valores['masa'] === '5' ? '2.5' : '3', unidad:'g/mL', escala:4 }));
+    c.editorAbierto = true;
+    c.cargarBase(version.id);
+    c.irAlPaso(5);
+    f.detectChanges();
+    const boton = [...f.nativeElement.querySelectorAll('button')].find((b:any) => b.textContent.includes('Iniciar simulación')) as HTMLButtonElement;
+    expect(boton.disabled).toBeFalse();
+    expect(f.nativeElement.textContent).not.toContain('Nombre del caso');
+    expect(f.nativeElement.textContent).not.toContain('Tolerancia');
+    boton.click();
+    f.detectChanges();
+    expect(api.simular).toHaveBeenCalledTimes(2);
+    expect(c.comparaciones.map(x => x.diferencia)).toEqual([0,1]);
+    expect(c.formulario.disabled).toBeTrue();
+    expect(c.soloLectura).toBeTrue();
+    c.confirmarGuardado();
+    expect(api.crear).not.toHaveBeenCalled();
+  });
+
+  it('descarta la simulación si cambian sus datos antes de responder el servidor', () => {
+    const c = TestBed.createComponent(FormulasComponent).componentInstance;
+    api.obtenerVersion.and.returnValue(of({...version, nombre:'Fórmula sintética', casosPrueba:[
+      {nombre:'Prueba', valores:{masa:'5', volumen:'2'}, resultadoEsperado:2.5,tolerancia:0}]}));
+    c.cargarBase(version.id);
+    c.crearNuevaVersion();
+    c.iniciarNuevaVersion(true);
+    const respuesta = new Subject<{resultado:string;unidad:string;escala:number}>();
+    api.simular.and.returnValue(respuesta);
+    c.simularBorrador();
+    c.actualizarValorCaso(0,'masa','8');
+    respuesta.next({resultado:'2.5',unidad:'g/mL',escala:4});respuesta.complete();
+    expect(c.simulacionExitosa).toBeFalse();
+    expect(c.error).toContain('cambiaron');
+    c.solicitarGuardado();
+    expect(c.confirmacionAbierta).toBeFalse();
+  });
+
+  for (const guardada of FORMULAS_CARGADAS) {
+    it(`carga todas las entradas y simula en lectura ${guardada.codigo} variante ${guardada.version.numeroVariante} V${guardada.version.numeroVersion}`, () => {
+      const f = TestBed.createComponent(FormulasComponent);
+      const c = f.componentInstance;
+      const v = guardada.version;
+      spyOn(c, 'analisisSeleccionado').and.returnValue({id:v.analisisId,codigo:guardada.codigo,
+        nombre:guardada.codigo,unidad:v.unidadResultado,tieneFormula:true});
+      api.obtenerVersion.and.returnValue(of(v));
+      api.simular.and.returnValue(of(guardada.simulacion));
+      c.cargarBase(v.id);
+      c.irAlPaso(5);
+      f.detectChanges();
+      expect(c.soloLectura).toBeTrue();
+      expect(f.nativeElement.textContent).not.toContain('Nombre del caso');
+      expect(f.nativeElement.textContent).not.toContain('Tolerancia');
+      const casos = [...f.nativeElement.querySelectorAll('.caso-prueba')] as HTMLElement[];
+      expect(casos.length).toBe(v.casosPrueba.length);
+      for (const [i, caso] of v.casosPrueba.entries()) {
+        const expected = casos[i].querySelector('[formcontrolname="resultadoEsperado"]') as HTMLInputElement;
+        expect(Number(expected.value)).toBe(Number(caso.resultadoEsperado));
+        const entradas = [...casos[i].querySelectorAll('.prueba-grid input')] as HTMLInputElement[];
+        expect(entradas.length).toBe(v.variables.length+v.dependencias.length);
+        for (const [j, entrada] of c.nombresEntradaFormulario().entries()) {
+          expect(entradas[j].value).withContext(entrada.etiqueta).toBe(caso.valores[entrada.nombre]);
+          expect(entradas[j].matches(':disabled')).toBeTrue();
+          expect(casos[i].textContent).toContain(entrada.etiqueta);
+        }
+      }
+      const boton = [...f.nativeElement.querySelectorAll('button')].find((b:any) => b.textContent.includes('Iniciar simulación')) as HTMLButtonElement;
+      expect(boton.matches(':disabled')).toBeFalse();
+      boton.click();f.detectChanges();
+      expect(api.simular).toHaveBeenCalledTimes(v.casosPrueba.length);
+      const request = api.simular.calls.mostRecent().args;
+      expect(request[1]).toEqual(v.casosPrueba.at(-1)!.valores);
+      expect(c.comparaciones[0].resultado).toBe(guardada.simulacion.resultado);
+      expect(c.soloLectura).toBeTrue();
+      expect(c.formulario.disabled).toBeTrue();
+      expect(api.crear).not.toHaveBeenCalled();
+      const original=c.formulario.getRawValue();const valoresGuardados=structuredClone(c.valoresCasos);
+      c.crearNuevaVersion();c.iniciarNuevaVersion(true);
+      expect(c.formulario.getRawValue()).toEqual(original);expect(c.valoresCasos).toEqual(valoresGuardados);
+      expect(c.varianteSeleccionadaId).toBe(v.varianteId);expect(c.numeroNuevaVersion).toBe(v.numeroVersion+1);
+      expect(c.simulacionExitosa).toBeFalse();
+      c.irAlPaso(5);expect(c.pasoEditor).toBe(5);
+    });
+  }
+
+  it('pregunta antes de editar y al cancelar conserva intacta la versión en lectura', () => {
+    const f=TestBed.createComponent(FormulasComponent);const c=f.componentInstance;
+    api.obtenerVersion.and.returnValue(of({...version,numeroVariante:1}));
+    c.cargarBase(version.id);const antes=c.formulario.getRawValue();
+    c.crearNuevaVersion();f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Crear versión 2 de la variante 1');
+    expect(f.nativeElement.textContent).toContain('(versión 1)');
+    expect(c.soloLectura).toBeTrue();expect(c.formulario.disabled).toBeTrue();
+    c.cancelarDatosVersion();expect(c.formulario.getRawValue()).toEqual(antes);
+    expect(c.soloLectura).toBeTrue();expect(api.crear).not.toHaveBeenCalled();
+  });
+
+  it('copia los cinco pasos y permite revisarlos conservando la variante y el siguiente número', () => {
+    const f=TestBed.createComponent(FormulasComponent);const c=f.componentInstance;
+    const saved={...FORMULAS_CARGADAS.find(x=>x.codigo==='Hum')!.version,numeroVariante:1};
+    api.obtenerVersion.and.returnValue(of(saved));
+    c.cargarBase(saved.id);const antes=c.formulario.getRawValue();const valores=structuredClone(c.valoresCasos);
+    c.crearNuevaVersion();c.iniciarNuevaVersion(true);f.detectChanges();
+    expect(c.formulario.getRawValue()).toEqual(antes);expect(c.valoresCasos).toEqual(valores);
+    expect(c.numeroVarianteSeleccionada).toBe(1);expect(c.numeroNuevaVersion).toBe(2);
+    expect(c.varianteSeleccionadaId).toBe(saved.varianteId);expect(c.datosVersionPrecargados).toBeTrue();
+    c.irAlPaso(5);expect(c.pasoEditor).toBe(5);
+    expect(c.simulacionExitosa).toBeFalse();expect(api.crear).not.toHaveBeenCalled();
+    expect(f.nativeElement.textContent).not.toContain('se creará otra variante');
+    expect(f.nativeElement.textContent).toContain('versión 2 de la variante 1');
+  });
+
+  it('empieza vacío, mantiene identidad de variante y exige avanzar de paso en paso', () => {
+    const c=TestBed.createComponent(FormulasComponent).componentInstance;
+    const saved=FORMULAS_CARGADAS.find(x=>x.codigo==='Hum')!.version;
+    api.obtenerVersion.and.returnValue(of(saved));c.cargarBase(saved.id);
+    c.crearNuevaVersion();c.iniciarNuevaVersion(false);
+    expect(c.soloLectura).toBeFalse();expect(c.pasoEditor).toBe(1);expect(c.datosVersionPrecargados).toBeFalse();
+    expect(c.varianteSeleccionadaId).toBe(saved.varianteId);expect(c.versionBase).toBe(saved.numeroVersion);
+    for(const key of ['nombre','metodoNorma','limiteCuantificacion','expresion','unidadResultado'])
+      expect(c.formulario.get(key)!.value).withContext(key).toBe('');
+    expect(c.variables.length).toBe(1);expect(c.variables.at(0).get('etiqueta')!.value).toBe('');
+    expect(c.constantes.length+c.dependencias.length+c.calculosDerivados.length).toBe(0);
+    expect(c.valoresCasos).toEqual({});expect(c.casosPrueba.at(0).get('resultadoEsperado')!.value).toBe('');
+    c.irAlPaso(5);expect(c.pasoEditor).toBe(1);c.continuarPaso();expect(c.pasoEditor).toBe(1);
+    c.formulario.patchValue({nombre:'Humedad revisada',metodoNorma:'Método revisado'});
+    c.continuarPaso();expect(c.pasoEditor).toBe(2);expect(api.crear).not.toHaveBeenCalled();
+  });
+
+  it('usa la última versión de la variante para numerar aunque se consulte una histórica', () => {
+    const c=TestBed.createComponent(FormulasComponent).componentInstance;
+    api.obtenerVersion.and.returnValue(of({...version,numeroVariante:1}));
+    api.historial.and.returnValue(of({items:[{...version,numeroVersion:3}],pagina:1,haySiguiente:false}));
+    c.cargarBase(version.id);c.versiones=[{...version,numeroVersion:3}];
+    c.crearNuevaVersion();expect(c.numeroNuevaVersion).toBe(4);
+    c.iniciarNuevaVersion(true);expect(c.numeroNuevaVersion).toBe(4);expect(c.versionBase).toBe(1);
+  });
+
+  it('muestra nombres en la expresión y conserva el identificador al insertar operadores', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    componente.variables.at(0).patchValue({nombre:'masa', etiqueta:'Peso de muestra', unidad:'g'});
+    componente.formulario.controls.expresion.setValue('masa');
+    expect(componente.expresionEditor('masa + 0.25')).toBe('Peso de muestra + 0,25');
+    const editor = document.createElement('textarea');
+    editor.value = 'Peso de muestra';
+    editor.setSelectionRange(editor.value.length, editor.value.length);
+    componente.registrarCursor(editor);
+    componente.agregarToken('+', editor);
+    expect(componente.formulario.controls.expresion.value).toBe('masa +');
+  });
+
+  it('muestra cantidades y órdenes aunque aún no tengan informes', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    api.usosVariante.and.returnValue(of({ varianteId: 'variante-1', totalOrdenes: 1, totalInformes: 0,
+      pagina: 1, haySiguiente: false, items: [],
+      ordenes: [{ ordenTrabajoId: 'ot-1', numeroOrden: 'OT-1', estado: 'EnEjecucion', versionesFormula: [1] }] }));
+    componente.verUsos('variante-1');
+    expect(componente.usosVariante?.totalOrdenes).toBe(1);
+    expect(componente.usosVariante?.ordenes?.[0].numeroOrden).toBe('OT-1');
+    expect(componente.cargandoUsos).toBeFalse();
+  });
+
+  it('limpia usos anteriores y permite reintentar un fallo', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    componente.varianteDeUsos = 'otra';
+    componente.usosVariante = { varianteId: 'otra', totalOrdenes: 9, totalInformes: 9,
+      pagina: 1, haySiguiente: false, items: [] };
+    api.usosVariante.and.returnValue(throwError(() => new Error('Fallo de prueba')));
+    componente.verUsos('variante-1');
+    expect(componente.usosVariante).toBeUndefined();
+    expect(componente.errorUsos).toContain('No se pudieron');
+    expect(componente.cargandoUsos).toBeFalse();
+  });
+
+  it('cancela la consulta al cerrar y descarta una respuesta tardía', () => {
+    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const respuesta = new Subject<UsosVarianteFormula>();
+    api.usosVariante.and.returnValue(respuesta);
+    componente.verUsos('variante-1', 2);
+    componente.cerrarUsos();
+    respuesta.next({ varianteId: 'variante-1', totalOrdenes: 0, totalInformes: 0,
+      pagina: 2, haySiguiente: false, items: [] });
+    expect(api.usosVariante).toHaveBeenCalledWith('variante-1', 2);
+    expect(componente.varianteDeUsos).toBeUndefined();
+    expect(componente.usosVariante).toBeUndefined();
+  });
 
   it('abre Fórmulas sin descargar todas las versiones y busca en la pestaña activa', () => {
     const fixture = TestBed.createComponent(FormulasComponent);
@@ -86,7 +305,8 @@ describe('FormulasComponent', () => {
   });
 
   it('obliga a elegir una variante y muestra únicamente su historial', () => {
-    const componente = TestBed.createComponent(FormulasComponent).componentInstance;
+    const fixture = TestBed.createComponent(FormulasComponent);
+    const componente = fixture.componentInstance;
     const analisis = {
       id: 'analisis-1', codigo: 'DEN-01', nombre: 'Densidad', unidad: 'g/mL',
       tieneFormula: true, activo: true,
@@ -101,9 +321,30 @@ describe('FormulasComponent', () => {
 
     expect(componente.selectorVarianteAbierto).toBeTrue();
     expect(componente.editorAbierto).toBeFalse();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Unidad de medición:');
+    expect(fixture.nativeElement.textContent).toContain('g/mL');
+    expect(fixture.nativeElement.textContent).toContain('masa / volumen');
     componente.abrirVariante(analisis, 'variante-1');
     expect(componente.versiones.map((item) => item.numeroVersion)).toEqual([2, 1]);
     expect(componente.varianteSeleccionadaId).toBe('variante-1');
+  });
+
+  it('configura TN siempre como resultado directo comercial con método y unidad vacía', () => {
+    const c = TestBed.createComponent(FormulasComponent).componentInstance;
+    const producto = { id: 'tn', codigo: 'TN', nombre: 'Tabla Nutricional', unidad: 'N/A', tieneFormula: true, activo: true };
+    c.catalogo = [producto]; c.analisis = [producto];
+    c.crearOtraVariante(producto); c.elegirTipo('formula');
+    expect(c.tipoCreacion).toBe('resultadoDirecto');
+    expect(c.formulario.controls.soloCotizacion.value).toBeTrue();
+    expect(c.formulario.controls.unidadResultado.value).toBe('');
+    expect(c.formulario.controls.metodoNorma.value).toBe('Cálculo según Norma INEN 1334-2');
+    api.crear.and.returnValue(of({ ...version, analisisId: 'tn', tipoConfiguracion: 'resultadoDirecto', soloCotizacion: true }));
+    c.guardarResultadoDirecto();
+    expect(api.crear).toHaveBeenCalledWith(jasmine.objectContaining({
+      analisisId: 'tn', tipoConfiguracion: 'resultadoDirecto', soloCotizacion: true, unidadResultado: '',
+    }));
+    expect(c.aviso).toContain('no genera OT ni resultado');
   });
 
   it('permite crear un resultado directo indicando únicamente la unidad', () => {
@@ -128,6 +369,7 @@ describe('FormulasComponent', () => {
     componente.crearOtraVariante(analisis);
     componente.elegirTipo('resultadoDirecto');
     componente.formulario.controls.unidadResultado.setValue('g/mL');
+    componente.formulario.controls.metodoNorma.setValue('Método sintético de prueba');
     api.crear.and.returnValue(of(directo));
 
     componente.guardarResultadoDirecto();
@@ -305,13 +547,13 @@ describe('FormulasComponent', () => {
     expect(control.value).toBe('');
   });
 
-  it('muestra un cursor nativo y bloquea la edición manual de la expresión', () => {
+  it('muestra un cursor nativo y bloquea letras escritas en la expresión', () => {
     const fixture = TestBed.createComponent(FormulasComponent);
     fixture.componentInstance.editorAbierto = true;
     fixture.componentInstance.pasoEditor = 4;
     fixture.detectChanges();
     const editor = fixture.nativeElement.querySelector(
-      'textarea[formControlName="expresion"]',
+      'textarea.editor-tokenizado[rows="3"]',
     ) as HTMLTextAreaElement;
     const intento = new InputEvent('beforeinput', {
       bubbles: true,
@@ -321,7 +563,7 @@ describe('FormulasComponent', () => {
     });
 
     expect(editor.readOnly).toBeFalse();
-    expect(editor.getAttribute('aria-readonly')).toBe('true');
+    expect(editor.getAttribute('aria-readonly')).toBeNull();
     expect(editor.dispatchEvent(intento)).toBeFalse();
     expect(editor.value).toBe('');
   });

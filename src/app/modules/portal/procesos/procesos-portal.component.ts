@@ -7,9 +7,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SeguimientoProcesoComponent } from '../../../shared/components/seguimiento-proceso/seguimiento-proceso.component';
 import { PortalProcesoResumen } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
+import { FechaAppPipe } from '../../../shared/fecha-app.pipe';
 
 @Component({
-  selector: 'app-procesos-portal', standalone: true, imports: [CommonModule, RouterLink, FormsModule, SeguimientoProcesoComponent],
+  selector: 'app-procesos-portal', standalone: true, imports: [CommonModule, RouterLink, FormsModule, SeguimientoProcesoComponent, FechaAppPipe],
   templateUrl: './procesos-portal.component.html', styleUrl: './procesos-portal.component.css',
 })
 export class ProcesosPortalComponent implements OnInit {

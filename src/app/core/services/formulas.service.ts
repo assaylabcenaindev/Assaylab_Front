@@ -41,9 +41,13 @@ export interface CasoPruebaFormula {
   valores: Record<string, string>;
   resultadoEsperado: number | string;
   tolerancia: number | string;
+  aceptarDiferencia?: boolean;
+  resultadoCalculado?: string | null;
+  diferenciaAceptada?: boolean;
 }
 
 export interface FormulaVersionRespuesta {
+  numeroVariante?: number;
   id: string;
   analisisId: string;
   varianteId: string;
@@ -65,6 +69,9 @@ export interface FormulaVersionRespuesta {
   dependencias: DependenciaFormula[];
   calculosDerivados: CalculoDerivadoFormula[];
   casosPrueba: CasoPruebaFormula[];
+  metodoNorma?: string | null;
+  limiteCuantificacion?: string | null;
+  soloCotizacion?: boolean;
 }
 
 export type ResumenVersionFormula = Pick<FormulaVersionRespuesta,
@@ -85,11 +92,24 @@ export interface AnalisisCatalogoFormula {
 }
 
 export interface ResumenVarianteFormula {
+  numeroVariante?: number;
   id: string;
   cantidad: number;
   activa: boolean;
   actual: Pick<ResumenVersionFormula, 'id' | 'numeroVersion' | 'nombre' | 'estado' | 'expresion' | 'unidadResultado'>
-    & { esDirecta: boolean; sinEntradas: boolean };
+    & { esDirecta: boolean; sinEntradas: boolean; escalaResultado?: number;
+      metodoNorma?: string | null; limiteCuantificacion?: string | null; camposEntrada?: number; cantidadConstantes?: number; cantidadDependencias?: number };
+}
+
+export interface UsosVarianteFormula {
+  varianteId: string;
+  totalInformes: number;
+  totalOrdenes: number;
+  pagina: number;
+  haySiguiente: boolean;
+  ordenes?: { ordenTrabajoId: string; numeroOrden: string; estado: string; versionesFormula: number[] }[];
+  items: { informeId: string; ordenTrabajoId: string; numeroOrden: string; numeroVersion: number;
+    estado: string; creadoEn: string; vigente: boolean; versionesFormula: number[] }[];
 }
 
 export interface PaginaFormula<T> { items: T[]; pagina: number; haySiguiente: boolean; }
@@ -108,6 +128,11 @@ export interface CrearFormulaVersionRequest {
   tipoConfiguracion?: TipoConfiguracionFormula;
   valorConstante?: number | null;
   varianteId?: string | null;
+  mantenerVariante?: boolean;
+  numeroVersionEsperado?: number;
+  metodoNorma?: string;
+  limiteCuantificacion?: string | null;
+  soloCotizacion?: boolean;
 }
 
 export interface ResultadoPruebaFormula {
@@ -120,6 +145,7 @@ export interface ResultadoSimulacionBorrador {
   resultado: string;
   unidad: string;
   escala: number;
+  diferencia?: string | null;
 }
 
 export interface ResultadoCargaFormatos {
@@ -157,6 +183,11 @@ export class FormulasService {
     return this.http.get<ResumenVarianteFormula[]>(`/api/v1/formulas/analisis/${encodeURIComponent(analisisId)}/variantes`);
   }
 
+  usosVariante(varianteId: string, pagina = 1): Observable<UsosVarianteFormula> {
+    return this.http.get<UsosVarianteFormula>(`/api/v1/formulas/variantes/${encodeURIComponent(varianteId)}/usos`,
+      { params: { pagina } });
+  }
+
   historial(analisisId: string, pagina: number, varianteId?: string) {
     const params: Record<string, string | number> = { pagina };
     if (varianteId) params['varianteId'] = varianteId;
@@ -179,8 +210,9 @@ export class FormulasService {
   simular(
     formula: CrearFormulaVersionRequest,
     valores: Record<string, string>,
+    resultadoEsperado?: number,
   ): Observable<ResultadoSimulacionBorrador> {
-    return this.http.post<ResultadoSimulacionBorrador>('/api/v1/formulas/simular', { formula, valores });
+    return this.http.post<ResultadoSimulacionBorrador>('/api/v1/formulas/simular', { formula, valores, resultadoEsperado });
   }
 
   cargarFormatosReales(): Observable<ResultadoCargaFormatos> {

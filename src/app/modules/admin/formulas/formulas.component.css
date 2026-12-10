@@ -263,26 +263,6 @@
   outline: 3px solid rgba(68, 173, 51, 0.22);
   border-color: #246f24;
 }
-.resumen-formulas {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-top: 1.25rem;
-}
-.resumen-formulas > div {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.85rem 1rem;
-  border: 1px solid #b9dfb3;
-  border-radius: 0.75rem;
-  background: #f6fbf5;
-}
-.resumen-formulas strong {
-  color: #246f24;
-  font-size: 1.35rem;
-  line-height: 1;
-}
-.resumen-formulas span,
 .conteo-formulas {
   color: #566476;
   font-size: 0.9rem;
@@ -428,13 +408,6 @@ textarea:focus {
   gap: 1rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-
-.tabla-formato { margin: 1.25rem 0; padding: 1rem; border: 1px solid #b9dfb3; border-radius: 14px; background: #f6fbf5; }
-.tabla-formato h4 { margin: 0 0 .25rem; color: #31405b; }
-.tabla-formato p { margin: 0 0 .75rem; color: #68738a; }
-.tabla-formato table { width: 100%; border-collapse: collapse; }
-.tabla-formato th, .tabla-formato td { padding: .65rem .75rem; border-bottom: 1px solid #b9dfb3; text-align: center; }
-.tabla-formato tbody th { text-align: left; color: #31405b; }
 .tres-columnas {
   display: grid;
   gap: 1rem;
@@ -725,9 +698,8 @@ button:not(.secundario):not(.icono):not(.volver):not(.cerrar):not(.anadir) {
 .detalle-variante small {
   color: #246f24;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .detalle-variante em {
   color: #69758a;
@@ -970,9 +942,6 @@ button:disabled {
   }
 }
 @media (max-width: 680px) {
-  .resumen-formulas {
-    grid-template-columns: 1fr;
-  }
   .encabezado,
   .inicio,
   .titulo-lista,
@@ -1006,6 +975,12 @@ button:disabled {
     justify-self: start;
   }
 }
-.result-count { margin: 12px 0; padding: 10px 12px; border-left: 3px solid #44ad33; background: #f2faef; color: #214b20; }
-.output-marker { display: inline-flex; align-items: center; gap: 8px; margin: 9px 0; color: #214b20; font-weight: 600; }
-.output-marker input { width: 18px; height: 18px; accent-color: #44ad33; }
+
+.detalle-variante b { color: #267329; }
+.detalle-variante span { color: #17324d; }
+.resultado-final { border: 3px solid #267329; background: #eef9e9; padding: 24px; border-radius: 14px; }
+.solo-lectura form input, .solo-lectura form textarea, .solo-lectura form select, .solo-lectura form .anadir, .solo-lectura form .icono, .solo-lectura form .paleta button, .solo-lectura .acciones-constante { pointer-events: none; }
+.solo-lectura form button[type=submit] { display:none; }
+.editor-campos { border: 0; padding: 0; margin: 0; min-width: 0; }
+
+.resumen-lectura { padding: 20px; border: 1px solid #9ac49a; background: #eef8ef; border-radius: 12px; margin-bottom: 18px; }

@@ -12,6 +12,7 @@ import {
   SolicitudesService,
 } from '../../core/services/solicitudes.service';
 import { CotizacionComponent } from './cotizacion.component';
+import { AuthService } from '../../core/services/auth.service';
 
 describe('CotizacionComponent', () => {
   let cotizacionesApi: jasmine.SpyObj<CotizacionesService>;
@@ -63,6 +64,7 @@ describe('CotizacionComponent', () => {
       codigo: 'A-001',
       descripcion: 'Análisis de prueba',
       metodoNorma: 'MÉTODO DE PRUEBA',
+      formulaVersionId: 'formula-1',
       unidad: 'mg/L',
       cantidad: 2,
       precioUnitario: 10,
@@ -87,8 +89,14 @@ describe('CotizacionComponent', () => {
         'emitir',
         'crearNuevaVersion',
         'descargarDocumento',
+        'formulas',
+        'vistaPrevia',
+        'datosDocumento',
+        'guardarDatos',
       ],
     );
+    cotizacionesApi.formulas.and.returnValue(of([{id:'formula-1',analisisId:'analisis-1',nombre:'Análisis de prueba',
+      numeroVersion:1,metodoNorma:'MÉTODO DE PRUEBA',unidadResultado:'mg/L',soloCotizacion:false}]));
     solicitudesApi = jasmine.createSpyObj<SolicitudesService>(
       'SolicitudesService',
       ['listar', 'analisisPorCaso', 'analisisDisponibles'],
@@ -109,6 +117,7 @@ describe('CotizacionComponent', () => {
         provideRouter([]),
         { provide: CotizacionesService, useValue: cotizacionesApi },
         { provide: SolicitudesService, useValue: solicitudesApi },
+        { provide: AuthService, useValue: { tienePermiso: () => false } },
       ],
     });
   });
@@ -120,6 +129,105 @@ describe('CotizacionComponent', () => {
 
     expect(solicitudesApi.listar).toHaveBeenCalledWith(1, 20, '', 'pendientesCotizacion', {});
     expect(componente.solicitudes.map((solicitud) => solicitud.id)).toEqual(['sol-1']);
+  });
+
+  it('encuentra Tabla Nutricional por nombre o código aunque ya esté agregada, sin duplicarla', () => {
+    const c = TestBed.createComponent(CotizacionComponent).componentInstance;
+    const tabla = { ...catalogo[0], id: 'tabla-nutricional', codigo: 'TN', nombre: 'Tabla Nutricional', precioVigente: 5 };
+    c.catalogo = [tabla];
+    c.filtroAnalisis = 'tabla nutricional';
+    expect(c.catalogoFiltrado).toEqual([tabla]);
+    c.analisisNuevoId = tabla.id;
+    c.agregarAnalisis();
+    expect(c.lineas.length).toBe(1);
+    expect(c.yaAgregado(tabla.id)).toBeTrue();
+    expect(c.catalogoFiltrado).toEqual([tabla]);
+    c.filtroAnalisis = 'TN';
+    expect(c.catalogoFiltrado).toEqual([tabla]);
+    c.analisisNuevoId = tabla.id;
+    c.agregarAnalisis();
+    expect(c.lineas.length).toBe(1);
+    expect(c.lineas.at(0).get('precioUnitario')?.value).toBe(5);
+  });
+
+  it('permite buscar productos sin distinguir tildes', () => {
+    const c = TestBed.createComponent(CotizacionComponent).componentInstance;
+    c.catalogo = [{ ...catalogo[0], nombre: 'Arsénico' }];
+    c.filtroAnalisis = ' arsenico ';
+    expect(c.catalogoFiltrado.length).toBe(1);
+  });
+
+  it('copia método y límite desde la fórmula elegida sin permitir alterar el precio', () => {
+    const c=TestBed.createComponent(CotizacionComponent).componentInstance;
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    c.ngOnInit();c.formulario.controls.solicitudId.setValue('sol-1');c.crearBorrador();
+    c.formulasPorAnalisis['analisis-1']=[{id:'formula-2',analisisId:'analisis-1',nombre:'Variante documentada',
+      numeroVersion:2,metodoNorma:'Método oficial sintético',limiteCuantificacion:'0,1 mg/L',unidadResultado:'mg/L',soloCotizacion:false}];
+    c.seleccionarFormula(0,'formula-2');
+    expect(c.lineas.at(0).get('metodoNorma')?.value).toBe('Método oficial sintético');
+    expect(c.lineas.at(0).get('limiteCuantificacion')?.value).toBe('0,1 mg/L');
+    expect(c.lineas.at(0).get('precioUnitario')?.value).toBe(10);
+    expect(c.formulario.dirty).toBeTrue();
+  });
+
+  it('bloquea emisión sin fórmula y no usa vista previa para emitir', () => {
+    const c=TestBed.createComponent(CotizacionComponent).componentInstance;
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    c.ngOnInit();c.formulario.controls.solicitudId.setValue('sol-1');c.crearBorrador();
+    c.lineas.at(0).get('formulaVersionId')?.setValue('');
+    c.emitir();
+    expect(cotizacionesApi.emitir).not.toHaveBeenCalled();
+    expect(c.editorAbierto).toBeTrue();
+    expect(c.error).toContain('fórmula');
+  });
+
+  it('consulta la versión congelada y permite leer su ficha sin cambiar cantidades ni precios', () => {
+    const c = TestBed.createComponent(CotizacionComponent).componentInstance;
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    cotizacionesApi.formulas.and.returnValue(of([{
+      id: 'formula-1', analisisId: 'analisis-1', nombre: 'Variante detallada', numeroVersion: 4,
+      metodoNorma: 'Método completo', limiteCuantificacion: '0,01 mg/L', unidadResultado: 'mg/L',
+      soloCotizacion: false, tipoConfiguracion: 'formula', expresion: 'masa / volumen', activa: true,
+    }]));
+    c.ngOnInit(); c.formulario.controls.solicitudId.setValue('sol-1'); c.crearBorrador();
+    expect(cotizacionesApi.formulas).toHaveBeenCalledWith('analisis-1', 'formula-1');
+    expect(c.formulaSeleccionada(0)?.expresion).toBe('masa / volumen');
+    expect(c.formulario.dirty).toBeFalse();
+    expect(c.lineas.at(0).get('precioUnitario')?.value).toBe(10);
+    expect(cotizacionesApi.actualizar).not.toHaveBeenCalled();
+    expect(cotizacionesApi.emitir).not.toHaveBeenCalled();
+  });
+
+  it('no elige variantes históricas o sin método y limpia la elección al volver al marcador vacío', () => {
+    const c = TestBed.createComponent(CotizacionComponent).componentInstance;
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    c.ngOnInit(); c.formulario.controls.solicitudId.setValue('sol-1'); c.crearBorrador();
+    c.formulasPorAnalisis['analisis-1'].push({
+      id: 'historica', analisisId: 'analisis-1', nombre: 'Histórica', numeroVersion: 1,
+      metodoNorma: 'Método anterior', unidadResultado: '%', soloCotizacion: false, activa: false,
+    });
+    c.seleccionarFormula(0, 'historica');
+    expect(c.lineas.at(0).get('formulaVersionId')?.value).toBe('formula-1');
+    c.seleccionarFormula(0, '');
+    expect(c.lineas.at(0).get('formulaVersionId')?.value).toBe('');
+    expect(c.lineas.at(0).get('metodoNorma')?.value).toBe('');
+    expect(c.lineas.at(0).get('precioUnitario')?.value).toBe(10);
+    expect(c.formulario.dirty).toBeTrue();
+  });
+
+  it('abre el PDF en diálogo y revoca su URL sin emitir ni cambiar la cotización', () => {
+    const c=TestBed.createComponent(CotizacionComponent).componentInstance;
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    cotizacionesApi.vistaPrevia.and.returnValue(of(new Blob(['%PDF'],{type:'application/pdf'})));
+    spyOn(URL,'createObjectURL').and.returnValue('blob:pdf-sintetico');
+    const revocar=spyOn(URL,'revokeObjectURL');
+    c.ngOnInit();c.formulario.controls.solicitudId.setValue('sol-1');c.crearBorrador();
+    c.abrirVistaPrevia();
+    expect(c.vistaPdf).toBeDefined();
+    expect(cotizacionesApi.emitir).not.toHaveBeenCalled();
+    expect(c.cotizacion?.estado).toBe('borrador');
+    c.cerrarVistaPrevia();
+    expect(revocar).toHaveBeenCalledWith('blob:pdf-sintetico');
   });
 
   it('carga el catálogo de la solicitud y aplica el borrador autoritativo del servidor', () => {
@@ -138,7 +246,7 @@ describe('CotizacionComponent', () => {
     expect(componente.formulario.pristine).toBeTrue();
   });
 
-  it('guarda solo análisis y cantidad como líneas editables', () => {
+  it('guarda análisis, fórmula y cantidad sin aceptar precios del cliente', () => {
     const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
     componente.ngOnInit();
     cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
@@ -157,7 +265,7 @@ describe('CotizacionComponent', () => {
     componente.guardar();
 
     expect(cotizacionesApi.actualizar).toHaveBeenCalledWith('cot-1', 3, {
-      lineas: [{ analisisId: 'analisis-1', cantidad: 3 }],
+      lineas: [{ analisisId: 'analisis-1', cantidad: 3, formulaVersionId:'formula-1' }],
       descuento: 0,
       porcentajeImpuesto: 0,
       vigenteHasta: undefined,
@@ -179,6 +287,21 @@ describe('CotizacionComponent', () => {
     expect(componente.descuentoEstimado).toBe(2);
     expect(componente.impuestoEstimado).toBe(1.8);
     expect(componente.totalEstimado).toBe(19.8);
+  });
+
+  it('aplica descuento general porcentual y envía el monto calculado', () => {
+    const componente = TestBed.createComponent(CotizacionComponent).componentInstance;
+    componente.ngOnInit();
+    cotizacionesApi.crearDesdeSolicitud.and.returnValue(of(borrador));
+    componente.formulario.controls.solicitudId.setValue('sol-1');
+    componente.crearBorrador();
+    componente.modoDescuento = 'porcentaje';
+    componente.formulario.controls.descuento.setValue(25);
+    expect(componente.descuentoEstimado).toBe(5);
+    expect(componente.totalEstimado).toBe(15);
+    cotizacionesApi.actualizar.and.returnValue(of({ ...borrador, descuento: 5, total: 15, version: 4 }));
+    componente.guardar();
+    expect(cotizacionesApi.actualizar).toHaveBeenCalledWith('cot-1', 3, jasmine.objectContaining({ descuento: 5 }));
   });
 
   it('emite con versión e idempotencia y deja la cotización en solo lectura', () => {

@@ -5,6 +5,7 @@
   <nav aria-label="Navegación del portal">
     <a routerLink="/portal/procesos" routerLinkActive="active">Mis procesos</a>
     <a routerLink="/portal/informes" routerLinkActive="active">Mis informes</a>
+    <a routerLink="/portal/perfil" routerLinkActive="active">Mi perfil</a>
   </nav>
   <div class="session">
     <span>{{ auth.getCurrentUser()?.nombre || 'Cliente' }}</span>

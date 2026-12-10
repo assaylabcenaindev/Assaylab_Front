@@ -6,6 +6,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { OrdenTrabajoDetalle } from '../../core/models/orden-trabajo.model';
 import { OrdenesTrabajoService } from '../../core/services/ordenes-trabajo.service';
+import { SolicitudesService } from '../../core/services/solicitudes.service';
 import { BandejasComponent } from './bandejas.component';
 
 describe('BandejasComponent', () => {
@@ -14,6 +15,7 @@ describe('BandejasComponent', () => {
   let confirmacion: jasmine.SpyObj<ConfirmacionService>;
   let navegar: jasmine.Spy;
   let ordenIdInicial: string | null;
+  let muestrasApi: jasmine.SpyObj<SolicitudesService>;
   const orden = {
     id: 'ot-1', numeroOrden: '2026-00001', estado: 'Pendiente', prioridad: 'Normal',
     creadaEn: '2026-10-19T00:00:00Z', avancePorcentaje: 0, totalAnalisis: 1,
@@ -25,6 +27,9 @@ describe('BandejasComponent', () => {
     api = jasmine.createSpyObj<OrdenesTrabajoService>('OrdenesTrabajoService', ['listarGeneral', 'listarPersonal', 'obtener', 'bandeja', 'paginaAnalisis', 'tomar', 'dejar', 'tomarAnalisis', 'liberarAnalisis', 'seleccionarVariante', 'enviarAInforme']);
     confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
     confirmacion.confirmar.and.resolveTo(true);
+    muestrasApi = jasmine.createSpyObj('SolicitudesService', ['datosMuestraOrden']);
+    muestrasApi.datosMuestraOrden.and.returnValue(of({ id: 'sol', version: 3, estado: 'EnAnalisis',
+      puedeEditar: true, puedeResultados: true, muestras: [] }));
     api.listarGeneral.and.returnValue(of([orden]));
     api.listarPersonal.and.returnValue(of([]));
     api.bandeja.and.callFake((vista, pagina) =>
@@ -42,6 +47,7 @@ describe('BandejasComponent', () => {
           snapshot: { queryParamMap: { get: (clave: string) => clave === 'ordenId' ? ordenIdInicial : null } },
         } },
         { provide: OrdenesTrabajoService, useValue: api },
+        { provide: SolicitudesService, useValue: muestrasApi },
         { provide: ConfirmacionService, useValue: confirmacion },
         { provide: AuthService, useValue: {
           getCurrentUser: () => ({ id: 'u-1' }),
@@ -51,6 +57,39 @@ describe('BandejasComponent', () => {
     });
     fixture = TestBed.createComponent(BandejasComponent);
     navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+  });
+
+  it('conserva el editor al alternar pestañas y confirma el descarte al cerrar', async () => {
+    const c = fixture.componentInstance;
+    c.detalle = { ...orden, solicitudId: 'sol', cotizacionId: 'cot', analisis: [] } as OrdenTrabajoDetalle;
+    c.abrirDatosMuestra();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const editor = c.editorMuestra;
+    expect(editor).toBeDefined();
+    c.datosMuestraPendientes = true;
+    c.mostrarDatosMuestra = false;
+    fixture.detectChanges();
+    expect(c.editorMuestra).toBe(editor);
+    confirmacion.confirmar.and.resolveTo(false);
+    c.cerrarDetalle();
+    await fixture.whenStable();
+    expect(c.detalle).toBeDefined();
+    confirmacion.confirmar.and.resolveTo(true);
+    c.cerrarDetalle();
+    await fixture.whenStable();
+    expect(c.detalle).toBeUndefined();
+  });
+  it('no cierra ni envía la OT mientras hay guardado o cambios de muestra pendientes', () => {
+    const c = fixture.componentInstance;
+    c.detalle = { ...orden, estado: 'Completada', solicitudId: 'sol', cotizacionId: 'cot',
+      analistasAsignados: [{ usuarioId: 'u-1', nombre: 'Analista', tomadaEn: '' }], analisis: [] };
+    c.datosMuestraGuardando = true;
+    c.cerrarDetalle();
+    expect(c.detalle).toBeDefined();
+    c.datosMuestraPendientes = true;
+    c.enviarAInforme();
+    expect(api.enviarAInforme).not.toHaveBeenCalled();
   });
 
   it('muestra la bandeja general y sus estados vacíos', async () => {

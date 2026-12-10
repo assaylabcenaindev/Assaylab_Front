@@ -8,6 +8,14 @@ import { ERROR_SILENCIOSO } from '../interceptors/error.interceptor';
 export class ResultadosService {
   private readonly http = inject(HttpClient);
 
+  dependencias(id: string) {
+    return this.http.get<{disponibles: {id: string; nombre: string; valor: string}[]; seleccionadas: Record<string,string>}>(`/api/v1/resultados/${id}/dependencias`);
+  }
+
+  mapearDependencias(id: string, seleccionadas: Record<string,string>) {
+    return this.http.put<void>(`/api/v1/resultados/${id}/dependencias`, seleccionadas);
+  }
+
   obtener(ordenId: string, otAnalisisId: string): Observable<FormularioResultadoConEtag> {
     return this.http.get<FormularioResultado>(
       `/api/v1/ot/${encodeURIComponent(ordenId)}/analisis/${encodeURIComponent(otAnalisisId)}/formulario`,

@@ -16,6 +16,10 @@ export const routes: Routes = [
     loadComponent: () => import('./modules/cambiar-clave/cambiar-clave.component').then((m) => m.CambiarClaveComponent),
   },
   {
+    path: 'mi-perfil', canActivate: [authGuard],
+    loadComponent: () => import('./modules/mi-perfil/mi-perfil.component').then(m => m.MiPerfilComponent),
+  },
+  {
     path: 'recuperar-clave',
     loadComponent: () => import('./modules/recuperar-clave/recuperar-clave.component').then((m) => m.RecuperarClaveComponent),
   },
@@ -37,6 +41,7 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/portal-layout/portal-layout.component').then((m) => m.PortalLayoutComponent),
     children: [
       { path: '', redirectTo: 'procesos', pathMatch: 'full' },
+      { path: 'perfil', loadComponent: () => import('./modules/mi-perfil/mi-perfil.component').then(m => m.MiPerfilComponent) },
       {
         path: 'procesos',
         loadComponent: () => import('./modules/portal/procesos/procesos-portal.component').then((m) => m.ProcesosPortalComponent),
@@ -75,6 +80,13 @@ export const routes: Routes = [
       },
       {
         path: 'seguimiento',
+        data: { bandeja: 'seguimiento' },
+        canActivate: [permisoGuard('PROCESOS_CONSULTAR')],
+        loadComponent: () => import('./modules/procesos/procesos.component').then((m) => m.ProcesosComponent),
+      },
+      {
+        path: 'finalizadas',
+        data: { bandeja: 'finalizadas' },
         canActivate: [permisoGuard('PROCESOS_CONSULTAR')],
         loadComponent: () => import('./modules/procesos/procesos.component').then((m) => m.ProcesosComponent),
       },
@@ -101,6 +113,13 @@ export const routes: Routes = [
     data: { permiso: 'FORMULAS_GESTIONAR' },
     loadComponent: () => import('./layout/main-layout/main-layout.component').then((m) => m.MainLayoutComponent),
     children: [{ path: '', loadComponent: () => import('./modules/admin/formulas/formulas.component').then((m) => m.FormulasComponent) }],
+  },
+  {
+    path: 'administracion/plantillas',
+    canActivate: [authGuard, usuarioInternoGuard, permisoGuard('PLANTILLAS_GESTIONAR')],
+    data: { permiso: 'PLANTILLAS_GESTIONAR' },
+    loadComponent: () => import('./layout/main-layout/main-layout.component').then(m=>m.MainLayoutComponent),
+    children: [{path:'',loadComponent:()=>import('./modules/admin/plantillas/plantillas.component').then(m=>m.PlantillasComponent)}],
   },
   {
     path: 'dashboard',

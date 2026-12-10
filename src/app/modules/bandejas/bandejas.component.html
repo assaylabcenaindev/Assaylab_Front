@@ -58,10 +58,10 @@
       </select>
     </label>
     <label>Creada desde
-      <input name="desde" type="date" [(ngModel)]="filtros.desde" [max]="filtros.hasta || '9999-12-30'">
+      <app-fecha-input name="desde" [(ngModel)]="filtros.desde" etiqueta="Creada desde"></app-fecha-input>
     </label>
     <label>Creada hasta
-      <input name="hasta" type="date" [(ngModel)]="filtros.hasta" [min]="filtros.desde || null" max="9999-12-30">
+      <app-fecha-input name="hasta" [(ngModel)]="filtros.hasta" etiqueta="Creada hasta"></app-fecha-input>
     </label>
     <div class="filter-actions">
       <button type="submit" class="primary-button">Buscar</button>
@@ -111,7 +111,7 @@
       </ng-template>
     </div>
 
-    <div class="orders-table-wrap" *ngIf="ordenesVisibles.length">
+    <div class="orders-table-wrap" *ngIf="ordenesVisibles.length" tabindex="0" role="region" aria-label="Órdenes de trabajo, tabla desplazable">
       <table class="orders-table">
         <thead>
           <tr>
@@ -127,7 +127,7 @@
         <tbody>
           <tr *ngFor="let orden of ordenesVisibles; trackBy: identificarOrden">
             <th scope="row">{{ orden.numeroOrden }}
-              <small>{{ orden.creadaEn | date:'dd/MM/yyyy':'-0500' }}</small>
+              <small>{{ orden.creadaEn | fechaApp:'fecha':'-0500' }}</small>
             </th>
             <td>{{ orden.muestras.join(', ') || 'Sin muestras' }}</td>
             <td>{{ nombresAnalistas(orden) }}</td>
@@ -186,6 +186,15 @@
         <span><strong>Avance</strong>{{ orden.avancePorcentaje }}%</span>
       </div>
 
+      <nav class="tabs" aria-label="Secciones de la orden de trabajo">
+        <button type="button" [class.active]="!mostrarDatosMuestra" [disabled]="datosMuestraGuardando" (click)="mostrarDatosMuestra=false">Análisis</button>
+        <button type="button" [class.active]="mostrarDatosMuestra" (click)="abrirDatosMuestra()">Datos de muestra y recepción</button>
+      </nav>
+      <div *ngIf="datosMuestraVisitados" [hidden]="!mostrarDatosMuestra">
+        <app-datos-muestra [ordenId]="orden.id" (modificadoChange)="datosMuestraPendientes=$event"
+          (guardandoChange)="datosMuestraGuardando=$event" (guardado)="datosMuestraGuardados()"></app-datos-muestra>
+      </div>
+      <div [hidden]="mostrarDatosMuestra">
       <div class="assignment-question" *ngIf="preguntaAsignacion">
         <div>
           <h3>Tomar orden de trabajo</h3>
@@ -286,9 +295,16 @@
                 <label>Variante de cálculo
                   <select [(ngModel)]="variantesSeleccionadas[analisis.id]">
                     <option value="">Seleccionar variante</option>
-                    <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.resumen }}</option>
+                    <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.nombre || analisis.descripcionAnalisis }} · {{ variante.unidadResultado }} · {{ variante.resumen }} · V{{ variante.numeroVersion }}</option>
                   </select>
                 </label>
+                <div class="variant-preview" *ngIf="detalleVarianteElegida(analisis) as candidata">
+                  <strong>{{ candidata.nombre || analisis.descripcionAnalisis }}</strong>
+                  <p>Unidad: {{ candidata.unidadResultado }} · V{{ candidata.numeroVersion }} · {{ candidata.tipo }}</p>
+                  <code *ngIf="candidata.tipo === 'formula'">{{ candidata.expresion || candidata.resumen }}</code>
+                  <p *ngIf="candidata.tipo === 'resultadoDirecto'">El analista introduce el resultado obtenido; no es un valor fijo de la variante.</p>
+                  <p *ngIf="candidata.tipo === 'valorConstante'">Valor histórico: {{ candidata.expresion }}</p>
+                </div>
                 <button type="button" class="primary-button" (click)="seleccionarVariante(orden, analisis.id)" [disabled]="!variantesSeleccionadas[analisis.id] || seleccionandoVariante === analisis.id">
                   {{ seleccionandoVariante === analisis.id ? 'Asignando…' : necesitaActualizarFormula(analisis) ? 'Actualizar fórmula' : 'Usar variante' }}
                 </button>
@@ -316,10 +332,13 @@
           <strong>Todos los análisis están completados.</strong>
           <span>Al continuar, la orden saldrá de la bandeja general y quedará disponible para elaborar el informe.</span>
         </div>
-        <button type="button" class="primary-button" (click)="enviarAInforme()" [disabled]="cerrando">
+        <button type="button" class="primary-button" (click)="enviarAInforme()" [disabled]="cerrando || datosMuestraPendientes">
           {{ cerrando ? 'Cerrando…' : 'Enviar a informe' }}
         </button>
       </footer>
+      </div>
     </ng-container>
+    <button type="button" class="secondary-button" (click)="volverDesdeDetalle()"
+      [disabled]="tomando || dejando || cerrando || !!tomandoAnalisis || !!liberandoAnalisis || !!seleccionandoVariante">Cerrar detalle y volver al listado</button>
   </section>
 </div>

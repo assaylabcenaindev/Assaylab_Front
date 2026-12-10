@@ -15,6 +15,33 @@ describe('AuthService', () => {
     const solicitud = http.expectOne('/api/v1/auth/login'); expect(solicitud.request.withCredentials).toBeTrue(); solicitud.flush(respuesta);
     expect(service.getAccessToken()).toBe('solo-memoria'); expect(localStorage.getItem('access_token')).toBeNull();
   });
+  it('retira el token y el usuario al actualizar credenciales del perfil', () => {
+    service.login({ email: 'admin@local.test', clave: 'Sintetica!2026' }).subscribe();
+    http.expectOne('/api/v1/auth/login').flush(respuesta);
+    service.actualizarPerfil({ nombre: 'Nombre', email: 'nuevo@example.test', claveActual: 'Sintetica!2026' }).subscribe();
+    const r = http.expectOne('/api/v1/auth/perfil');
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.withCredentials).toBeTrue();
+    r.flush({ usuario: { ...respuesta.usuario, email: 'nuevo@example.test' }, requiereReingreso: true });
+    expect(service.getAccessToken()).toBeNull();
+    expect(service.getCurrentUser()).toBeNull();
+  });
+  it('una renovación tardía no restaura una sesión que ya se cerró', () => {
+    const resultados: boolean[] = [];
+    service.renovarSesion().subscribe(ok => resultados.push(ok));
+    const pendiente = http.expectOne('/api/v1/auth/refresh');
+    service.finalizarLogout(false);
+    pendiente.flush(respuesta);
+    expect(resultados).toEqual([false]);
+    expect(service.isAuthenticated()).toBeFalse();
+  });
+  it('el cambio de contraseña también cierra la sesión local', () => {
+    service.login({ email: 'admin@local.test', clave: 'Sintetica!2026' }).subscribe();
+    http.expectOne('/api/v1/auth/login').flush(respuesta);
+    service.cambiarClave({ claveActual: 'Sintetica!2026', nuevaClave: 'NuevaSintetica!2026' }).subscribe();
+    http.expectOne('/api/v1/auth/cambiar-clave').flush(null);
+    expect(service.isAuthenticated()).toBeFalse();
+  });
   it('renueva por cookie y repone la sesión', () => {
     service.renovarSesion().subscribe((ok) => expect(ok).toBeTrue());
     const solicitud = http.expectOne('/api/v1/auth/refresh'); expect(solicitud.request.withCredentials).toBeTrue(); solicitud.flush(respuesta);

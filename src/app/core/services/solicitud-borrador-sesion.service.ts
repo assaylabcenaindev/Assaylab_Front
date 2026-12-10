@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 export interface BorradorSolicitudSesion<T = unknown> {
-  version: 1;
+  version: 1 | 2;
   pasoActual: number;
   indiceMuestraAnalisis: number;
   formulario: T;

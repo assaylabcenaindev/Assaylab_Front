@@ -4,14 +4,15 @@
     <button type="button" [class.active]="pestana === 'administrar'" (click)="administrar()"><span>1</span><strong>Buscar usuarios</strong><small>Consultar, editar o retirar acceso</small></button>
     <button type="button" [class.active]="pestana === 'crear'" (click)="nuevo()"><span>2</span><strong>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</strong><small>{{ seleccionado ? 'Actualizar datos y responsabilidades' : 'Registrar una nueva cuenta' }}</small></button>
     <button type="button" [class.active]="pestana === 'guia'" (click)="verGuiaRoles()"><span>3</span><strong>Guía de roles</strong><small>Responsabilidades, permisos y límites</small></button>
+    <button type="button" *ngIf="administracionCompleta" [class.active]="pestana === 'roles'" (click)="crearRol()"><span>4</span><strong>Crear rol</strong><small>Nombre y permisos por módulo</small></button>
   </nav>
   <div class="notice error" *ngIf="error" role="alert">{{ error }}</div><div class="notice success" *ngIf="aviso" role="status">{{ aviso }}</div>
 
   <section class="panel" *ngIf="pestana === 'crear'">
     <div class="panel-title"><div><p class="eyebrow">{{ seleccionado ? 'Edición de acceso' : 'Nueva cuenta' }}</p><h2>{{ seleccionado ? 'Editar usuario' : 'Crear usuario' }}</h2></div><button type="button" class="secondary" (click)="administrar()">Volver al listado</button></div>
     <form [formGroup]="formulario" (ngSubmit)="guardar()">
-      <div class="form-grid"><label>Nombre completo <input formControlName="nombre" autocomplete="name" /></label><label>Correo institucional <input type="email" formControlName="email" [readonly]="!!seleccionado" autocomplete="email" /></label><label class="wide" *ngIf="!seleccionado">Clave inicial <input type="password" formControlName="claveInicial" autocomplete="new-password" /><small>Es temporal. La persona recibirá un enlace seguro para definir su propia contraseña.</small></label></div>
-      <fieldset><legend>Responsabilidades y permisos</legend><div class="role-intro"><p>Selecciona al menos un rol. Los permisos se aplican desde el servidor y las acciones sensibles quedan auditadas.</p><button type="button" class="text-link" (click)="verGuiaRoles()">Comparar todos los roles</button></div><div class="role-grid"><label *ngFor="let rol of roles"><input type="checkbox" [checked]="formulario.controls.roles.value.includes(rol)" (change)="alternarRol(rol, $any($event.target).checked)" /><span><strong>{{ informacionRol(rol)?.nombre || etiquetaRol(rol) }}</strong><small>{{ informacionRol(rol)?.proposito || 'Responsabilidad definida por el sistema.' }}</small></span></label></div></fieldset>
+      <div class="form-grid"><label>Nombre completo <input formControlName="nombre" maxlength="200" autocomplete="name" /></label><label>Correo de acceso <input type="email" formControlName="email" maxlength="256" autocomplete="email" /><small *ngIf="seleccionado">Si lo cambias, el anterior deja de servir para ingresar y la persona deberá volver a iniciar sesión. Conserva su cuenta y sus procesos.</small></label><label class="wide" *ngIf="!seleccionado">Clave inicial <input type="password" formControlName="claveInicial" autocomplete="new-password" /><small>Es temporal. La persona recibirá un enlace seguro para definir su propia contraseña.</small></label></div>
+      <fieldset><legend>Responsabilidades y permisos</legend><div class="role-intro"><p>Selecciona al menos un rol. Los permisos se aplican desde el servidor y las acciones sensibles quedan auditadas.</p><button type="button" class="text-link" (click)="verGuiaRoles()">Comparar todos los roles</button><button type="button" class="text-link" *ngIf="administracionCompleta" (click)="crearRol()">Crear un nuevo rol</button></div><div class="role-grid"><label *ngFor="let rol of roles"><input type="checkbox" [checked]="formulario.controls.roles.value.includes(rol)" (change)="alternarRol(rol, $any($event.target).checked)" /><span><strong>{{ informacionRol(rol)?.nombre || etiquetaRol(rol) }}</strong><small>{{ informacionRol(rol)?.proposito || 'Responsabilidad definida por el sistema.' }}</small></span></label></div></fieldset>
       <label class="active-check" *ngIf="seleccionado"><input type="checkbox" formControlName="activo" /> La cuenta puede iniciar sesión</label>
       <div class="security-note"><i class="pi pi-envelope"></i><div><strong>Notificación segura por correo</strong><p>Se envía un enlace para establecer la contraseña. Las contraseñas nunca se incluyen en el mensaje. Los clientes reciben la guía cuando se habilita su proceso en el portal.</p></div></div>
       <p class="field-error" *ngIf="formulario.controls.roles.touched && formulario.controls.roles.value.length === 0">Selecciona al menos un rol.</p>
@@ -21,11 +22,11 @@
 
   <section class="panel roles-guide" *ngIf="pestana === 'guia'">
     <div class="panel-title"><div><p class="eyebrow">Matriz de responsabilidades</p><h2>¿Qué puede hacer cada rol?</h2><p>Esta guía corresponde a los permisos efectivos del backend; no es solo información visual.</p></div><button type="button" class="primary" (click)="nuevo()">Crear usuario</button></div>
-    <div class="direction-note"><i class="pi pi-verified"></i><div><strong>Dirección Técnica es un rol necesario</strong><p>Es la responsabilidad técnica institucional. Solo este rol puede autorizar el informe final y registrar o aplicar firma y sello. El administrador no sustituye esta responsabilidad.</p></div></div>
+    <div class="direction-note"><i class="pi pi-verified"></i><div><strong>Los permisos no sustituyen la responsabilidad técnica</strong><p>Autorizar informes, corregir resultados o aplicar firma y sello exige una designación y competencia documentadas por el laboratorio. Crear o asignar un rol no acredita por sí solo esa competencia.</p></div></div>
     <p class="empty" *ngIf="!guiaRoles.length">Consultando responsabilidades y permisos…</p>
     <div class="role-cards" *ngIf="guiaRoles.length">
       <article *ngFor="let rol of guiaRoles" [class.technical]="rol.codigo === 'DIRECCION_TECNICA'" [class.readonly]="rol.codigo === 'AUDITOR'">
-        <header><div><span class="role-code">{{ etiquetaRol(rol.codigo) }}</span><h3>{{ rol.nombre }}</h3></div><i class="pi" [ngClass]="rol.codigo === 'DIRECCION_TECNICA' ? 'pi-verified' : (rol.codigo === 'AUDITOR' ? 'pi-eye' : 'pi-user')"></i></header>
+        <header><div><span class="role-code">{{ rol.personalizado ? 'Rol personalizado' : 'Perfil institucional' }}</span><h3>{{ rol.nombre }}</h3></div><i class="pi" [ngClass]="rol.codigo === 'DIRECCION_TECNICA' ? 'pi-verified' : (rol.codigo === 'AUDITOR' ? 'pi-eye' : 'pi-user')"></i></header>
         <p class="purpose">{{ rol.proposito }}</p>
         <div class="responsibilities"><section><h4><i class="pi pi-check-circle"></i> Puede</h4><ul><li *ngFor="let item of rol.puede">{{ item }}</li></ul></section><section class="cannot"><h4><i class="pi pi-ban"></i> No puede</h4><ul><li *ngFor="let item of rol.noPuede">{{ item }}</li></ul></section></div>
         <details><summary>Ver {{ rol.permisos.length }} permiso(s) técnico(s)</summary><div class="permission-list"><code *ngFor="let permiso of rol.permisos">{{ permiso }}</code></div></details>
@@ -33,12 +34,47 @@
     </div>
   </section>
 
+  <section class="panel roles-create" *ngIf="pestana === 'roles' && administracionCompleta">
+    <div class="panel-title"><div><p class="eyebrow">Perfil de acceso personalizado</p><h2>Crear un nuevo rol</h2><p>Escribe su nombre y marca las funciones que podrá realizar. Después podrás asignarlo a una cuenta.</p></div><button type="button" class="secondary" (click)="verGuiaRoles()" [disabled]="guardandoRol">Ver roles existentes</button></div>
+    <p class="empty" *ngIf="cargandoPermisos" role="status">Consultando permisos disponibles…</p>
+    <div class="notice error" *ngIf="errorPermisos" role="alert">{{ errorPermisos }} <button type="button" (click)="cargarPermisos()">Reintentar</button></div>
+    <form [formGroup]="formularioRol" (ngSubmit)="guardarRol()">
+      <fieldset [disabled]="guardandoRol || cargandoPermisos || !modulosPermisos.length" class="role-definition">
+        <legend>Datos del rol</legend>
+        <div class="form-grid">
+          <label>Nombre del rol *<input formControlName="nombre" maxlength="80" placeholder="Ej. Revisor de calidad" autocomplete="off" /><small>No modifica ni reemplaza un perfil institucional.</small></label>
+          <label>Responsabilidad o descripción<input formControlName="proposito" maxlength="400" placeholder="Describe para qué se utilizará este perfil" /></label>
+        </div>
+        <p class="field-error" *ngIf="formularioRol.controls.nombre.touched && formularioRol.controls.nombre.invalid">El nombre requiere entre 3 y 80 caracteres.</p>
+        <div class="permission-heading"><label>Buscar permisos o módulos<input #filtroPermiso type="search" [value]="filtroPermisos" (input)="filtroPermisos = filtroPermiso.value" placeholder="Ej. cotizaciones, auditoría, revisar…" /></label><strong>{{ formularioRol.controls.permisos.value.length }} permiso(s) seleccionado(s)</strong></div>
+        <p class="permissions-explanation">Los permisos necesarios para acceder a una función se marcan también y permanecen visibles. Al quitar uno, se desmarcan las funciones que dependen de él. No puedes delegar permisos superiores a los tuyos.</p>
+        <div class="permission-modules">
+          <ng-container *ngFor="let modulo of modulosPermisos">
+            <fieldset class="permission-module" *ngIf="coincideModulo(modulo)">
+              <legend>{{ modulo.nombre }}</legend>
+              <label class="module-check"><input type="checkbox" [checked]="moduloCompleto(modulo)" [indeterminate]="moduloParcial(modulo)" [disabled]="!moduloAsignable(modulo)" (change)="alternarModulo(modulo, $any($event.target).checked)" />Seleccionar la sección</label>
+              <ng-container *ngFor="let permiso of modulo.permisos">
+                <label class="permission-option" [class.sensitive]="permiso.sensible" *ngIf="coincidePermiso(permiso, modulo.nombre)">
+                  <input type="checkbox" [checked]="formularioRol.controls.permisos.value.includes(permiso.codigo)" [disabled]="!permiso.asignable" (change)="alternarPermiso(permiso.codigo, $any($event.target).checked)" />
+                  <span><strong>{{ permiso.nombre }}</strong><small>{{ permiso.descripcion }}</small><small *ngIf="permiso.requiere.length">Necesita: {{ nombresRequisitos(permiso) }}.</small><small class="sensitive-label" *ngIf="permiso.sensible">Permiso sensible: revisa la responsabilidad antes de asignarlo.</small><small *ngIf="!permiso.asignable">Tu perfil no permite delegar esta función.</small></span>
+                </label>
+              </ng-container>
+            </fieldset>
+          </ng-container>
+        </div>
+        <p class="field-error" *ngIf="formularioRol.controls.permisos.touched && !formularioRol.controls.permisos.value.length">Selecciona al menos un permiso.</p>
+      </fieldset>
+      <div class="security-note"><i class="pi pi-shield"></i><p>La creación se valida en el servidor y queda auditada con su responsable, fecha y permisos. No cambia las cuentas existentes hasta que asignes el nuevo rol.</p></div>
+      <button type="submit" class="primary" [disabled]="guardandoRol || cargandoPermisos || !modulosPermisos.length || formularioRol.invalid">{{ guardandoRol ? 'Creando rol…' : 'Crear rol con estos permisos' }}</button>
+    </form>
+  </section>
+
   <section class="panel" *ngIf="pestana === 'administrar'">
     <div class="panel-title"><div><p class="eyebrow">Directorio de acceso</p><h2>Buscar y administrar usuarios</h2><p>Se muestran hasta 20 usuarios por página.</p></div><button type="button" class="primary" (click)="nuevo()">Nuevo usuario</button></div>
-    <div class="filters"><label>Nombre o correo <input #buscar type="search" [value]="busqueda" (input)="actualizarBusqueda(buscar.value)" placeholder="Ej. analista@assaylab.com" /></label><label>Rol <select #rol [value]="rolFiltro" (change)="actualizarRol(rol.value)"><option value="">Todos los roles</option><option *ngFor="let item of roles" [value]="item">{{ etiquetaRol(item) }}</option></select></label></div>
+    <div class="filters"><label>Nombre o correo <input #buscar type="search" [value]="busqueda" (input)="actualizarBusqueda(buscar.value)" placeholder="Ej. analista@assaylab.com" /></label><label>Rol <select #rol [value]="rolFiltro" (change)="actualizarRol(rol.value)"><option value="">Todos los roles</option><option *ngFor="let item of roles" [value]="item">{{ informacionRol(item)?.nombre || etiquetaRol(item) }}</option></select></label></div>
     <div class="summary"><strong>{{ total }}</strong><span>usuarios encontrados</span><span>Página {{ pagina }} de {{ totalPaginas }}</span></div>
     <p *ngIf="cargando" class="empty">Cargando usuarios…</p>
-    <div class="table-wrap" *ngIf="usuariosPagina.length"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions">
+    <div class="table-wrap" *ngIf="usuariosPagina.length" tabindex="0" role="region" aria-label="Usuarios y roles, tabla desplazable"><table><thead><tr><th>Persona</th><th>Correo</th><th>Roles</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr *ngFor="let usuario of usuariosPagina"><td><strong>{{ usuario.nombre }}</strong></td><td>{{ usuario.email }}</td><td><div class="role-list"><span *ngFor="let item of usuario.roles">{{ etiquetaRol(item) }}</span></div></td><td><span class="status" [class.off]="!usuario.activo">{{ usuario.activo ? 'Activo' : 'Sin acceso' }}</span></td><td class="actions">
       <ng-container *ngIf="puedeEditar(usuario); else soloConsulta">
         <button type="button" class="link" (click)="editar(usuario)">Editar</button>
         <button type="button" class="danger" *ngIf="usuario.activo" (click)="solicitarRetiro(usuario)">Eliminar acceso</button>

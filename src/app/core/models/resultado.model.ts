@@ -52,7 +52,7 @@ export interface FormularioResultado {
     expresion?: string;
     variables?: { nombre: string; etiqueta: string; unidad: string }[];
     constantes?: { nombre: string; etiqueta: string; unidad: string; valor: string }[];
-    dependencias?: { nombre: string; etiqueta: string; unidad: string; valor?: string | null }[];
+    dependencias?: { analisisId?: string; nombre: string; etiqueta: string; unidad: string; valor?: string | null }[];
     calculosDerivados?: { nombre: string; etiqueta: string; unidad: string; expresion: string; esResultado?: boolean; valor?: string | null }[];
   } | null;
   campos: CampoResultado[];

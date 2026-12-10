@@ -5,9 +5,10 @@ import { finalize, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VerificacionInformePublica } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
+import { FechaAppPipe } from '../../../shared/fecha-app.pipe';
 
 @Component({
-  selector: 'app-verificar-informe', standalone: true, imports: [CommonModule, RouterLink],
+  selector: 'app-verificar-informe', standalone: true, imports: [CommonModule, RouterLink, FechaAppPipe],
   templateUrl: './verificar-informe.component.html', styleUrl: './verificar-informe.component.css',
 })
 export class VerificarInformeComponent implements OnInit {

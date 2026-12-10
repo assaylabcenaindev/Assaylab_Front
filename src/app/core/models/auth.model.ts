@@ -27,7 +27,9 @@ export interface CrearUsuarioRequest {
   roles: string[];
   claveInicial: string;
 }
-export interface EditarUsuarioRequest { nombre: string; roles: string[]; activo: boolean; }
+export interface EditarUsuarioRequest { nombre: string; email: string; roles: string[]; activo: boolean; }
+export interface ActualizarPerfilRequest { nombre: string; email: string; claveActual: string; nuevaClave?: string; }
+export interface PerfilActualizado { usuario: UsuarioSesion; requiereReingreso: boolean; }
 export interface RolPermisos {
   codigo: string;
   nombre: string;
@@ -35,4 +37,19 @@ export interface RolPermisos {
   puede: string[];
   noPuede: string[];
   permisos: string[];
+  personalizado?: boolean;
+}
+
+export interface PermisoSeleccionable {
+  codigo: string;
+  nombre: string;
+  descripcion: string;
+  sensible: boolean;
+  requiere: string[];
+  asignable: boolean;
+}
+export interface ModuloPermisos {
+  codigo: string;
+  nombre: string;
+  permisos: PermisoSeleccionable[];
 }

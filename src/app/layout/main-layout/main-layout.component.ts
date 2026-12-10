@@ -1,17 +1,19 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, inject, OnInit } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UsuarioSesion } from '../../core/models/auth.model';
 import { AuthService } from '../../core/services/auth.service';
+import { rutaInicialUsuario } from '../../core/routing/ruta-inicial-usuario';
 import { HeaderComponent } from '../components/header/header.component';
 import { SidebarComponent, SidebarMenuItem } from '../components/sidebar/sidebar.component';
+import { DialogoAccesibleDirective } from '../../shared/directives/dialogo-accesible.directive';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, CommonModule],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, CommonModule, DialogoAccesibleDirective],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,7 +22,10 @@ export class MainLayoutComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  sidebarVisible = true;
+  private readonly documento = inject(DOCUMENT);
+  private readonly cdr = inject(ChangeDetectorRef);
+  esMovil = this.documento.defaultView?.matchMedia('(max-width: 1023px)').matches ?? false;
+  sidebarVisible = !this.esMovil;
   currentUser: UsuarioSesion | null = null;
   userInfo = { name: 'Usuario', email: '' };
 
@@ -35,6 +40,7 @@ export class MainLayoutComponent implements OnInit {
       permisos: ['USUARIOS_GESTIONAR', 'USUARIOS_OPERATIVOS_GESTIONAR'], active: false },
     { label: 'Catálogo y precios', icon: 'pi-book', route: '/administracion/catalogo', permisos: ['CATALOGO_GESTIONAR', 'PRECIOS_GESTIONAR'], active: false },
     { label: 'Fórmulas', icon: 'pi-calculator', route: '/administracion/formulas', permiso: 'FORMULAS_GESTIONAR', active: false },
+    { label: 'Plantillas institucionales', icon: 'pi-file-edit', route: '/administracion/plantillas', permiso: 'PLANTILLAS_GESTIONAR', active: false },
   ];
   filteredMenuItems: SidebarMenuItem[] = this.construirMenu(this.router.url);
 
@@ -51,6 +57,7 @@ export class MainLayoutComponent implements OnInit {
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((event) => {
       this.updateActiveMenuItem((event as NavigationEnd).urlAfterRedirects);
+      if (this.esMovil) this.sidebarVisible = false;
     });
     this.updateActiveMenuItem(this.router.url);
   }
@@ -63,16 +70,29 @@ export class MainLayoutComponent implements OnInit {
   }
 
   handleSidebarToggle(): void { this.sidebarVisible = !this.sidebarVisible; }
-  onSidebarItemClick(item: SidebarMenuItem): void { this.router.navigate([item.route]); }
+  cerrarMenu(): void { this.sidebarVisible = false; }
+  onSidebarItemClick(item: SidebarMenuItem): void {
+    if (this.esMovil) this.cerrarMenu();
+    if (item.route) void this.router.navigate([item.route]);
+  }
+
+  @HostListener('window:resize')
+  ajustarPantalla(): void {
+    const movil = this.documento.defaultView?.matchMedia('(max-width: 1023px)').matches ?? false;
+    if (movil !== this.esMovil) {
+      this.esMovil = movil;
+      this.sidebarVisible = !movil;
+      this.cdr.markForCheck();
+    }
+  }
 
   private updateActiveMenuItem(currentUrl: string): void {
     this.filteredMenuItems = this.construirMenu(currentUrl);
   }
 
   private construirMenu(currentUrl: string): SidebarMenuItem[] {
-    const unicaFuncion = this.currentUser?.roles.length === 1;
-    const rutaPrincipal = unicaFuncion && this.currentUser?.roles.includes('AUDITOR') ? '/auditoria'
-      : unicaFuncion && this.currentUser?.roles.includes('ANALISTA') ? '/ordenes-analista' : null;
+    const inicio = rutaInicialUsuario(this.currentUser);
+    const rutaPrincipal = ['/auditoria', '/ordenes-analista'].includes(inicio) ? inicio : null;
     const visibles = this.menuItems.filter((item) =>
       (!rutaPrincipal || item.route === rutaPrincipal)
       && (!item.permiso || this.authService.tienePermiso(item.permiso))

@@ -3,10 +3,10 @@
 <section class="notice error" *ngIf="error && !proceso" role="alert"><p>{{ error }}</p><button type="button" (click)="cargar()">Reintentar</button></section>
 <ng-container *ngIf="proceso as detalle">
   <header class="page-heading"><div><p class="eyebrow">Seguimiento de tu proceso</p><h1>{{ detalle.numeroOrden }}</h1><p>{{ detalle.tipoServicio || 'Solicitud de análisis' }}</p></div><button type="button" class="secondary" (click)="cargar(true)">Actualizar avance</button></header>
-  <section class="panel overview" *ngIf="detalle.seguimiento as seguimiento"><app-seguimiento-proceso [seguimiento]="seguimiento" /><p class="updated-at">Último movimiento: {{ detalle.actualizadoEn | date:'dd/MM/yyyy, HH:mm' }} · Consulta automática cada 20 segundos.</p></section>
+  <section class="panel overview" *ngIf="detalle.seguimiento as seguimiento"><app-seguimiento-proceso [seguimiento]="seguimiento" /><p class="updated-at">Último movimiento: {{ detalle.actualizadoEn | fechaApp:'hora' }} · Consulta automática cada 20 segundos.</p></section>
   <p class="notice success" *ngIf="aviso" role="status">{{ aviso }}</p><p class="notice error" *ngIf="error" role="alert">{{ error }}</p>
   <div class="content-grid">
-    <section class="panel"><h2>Avance</h2><ol class="timeline"><li *ngFor="let hito of detalle.lineaTiempo"><strong>{{ hito.titulo }}</strong><time>{{ hito.fecha | date:'medium' }}</time><p *ngIf="hito.descripcion">{{ hito.descripcion }}</p></li></ol></section>
+    <section class="panel"><h2>Avance</h2><ol class="timeline"><li *ngFor="let hito of detalle.lineaTiempo"><strong>{{ hito.titulo }}</strong><time>{{ hito.fecha | fechaApp:'hora' }}</time><p *ngIf="hito.descripcion">{{ hito.descripcion }}</p></li></ol></section>
     <div class="detail-stack">
     <details class="panel request-review" [open]="detalle.solicitud.puedeResponder"><summary>Solicitud de análisis <small>{{ detalle.solicitud.puedeResponder ? "Pendiente de tu revisión" : "Ver datos y respuesta registrada" }}</small></summary>
       <p class="review-status"><strong>R{{ detalle.solicitud.numeroRevision }}</strong> · {{ estado(detalle.solicitud.estadoRevision || detalle.solicitud.estado) }}</p>

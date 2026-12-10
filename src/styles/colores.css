@@ -1,0 +1,66 @@
+/*
+ * Estándar cromático de toda la SPA, incluidos portal y diálogos.
+ * !important es deliberado solo en títulos y valores de campos: evita que los
+ * estilos encapsulados de cada módulo vuelvan a colorearlos de forma distinta.
+ * No se cambian fondos, bordes, mensajes semánticos ni colores de los botones.
+ */
+:root {
+  --app-heading-color: var(--primary-dark, #246f24);
+  --app-input-color: #000000;
+  --app-placeholder-color: #666666;
+}
+
+:is(h1, h2, h3, h4, h5, h6, [role="heading"], .font-heading, .app-title, .eyebrow) {
+  color: var(--app-heading-color) !important;
+}
+
+/* Los fragmentos de un título no deben conservar un azul/gris local. */
+:is(h1, h2, h3, h4, h5, h6, [role="heading"], .app-title) > :is(span, strong, b, a):not(.status, .badge, .estado) {
+  color: inherit !important;
+}
+
+:is(label, legend, dt, th, app-etiqueta-informe, .label-title),
+details:not(.audit-warnings) > summary,
+.notifications-heading > strong,
+.drawer-heading > strong,
+.ficha > header > strong {
+  color: var(--app-heading-color) !important;
+}
+
+/* Las pestañas inactivas también son títulos; las activas conservan su contraste. */
+nav:is(.tabs, .module-tabs, .workflow-tabs, .audit-tabs, .secciones, .tipos)
+  :is(button, a):not(.active, .activo, .selected, [aria-selected="true"], [aria-pressed="true"]) {
+  color: var(--app-heading-color) !important;
+}
+
+/* Texto escrito, seleccionado o de solo lectura: negro, también con foco. */
+input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+textarea,
+select,
+option,
+[contenteditable="true"],
+[role="textbox"],
+.p-inputtext,
+.p-select-label,
+.p-multiselect-label,
+.fecha-boton,
+output {
+  color: var(--app-input-color) !important;
+  -webkit-text-fill-color: var(--app-input-color) !important;
+  caret-color: var(--app-input-color);
+}
+
+/* Placeholder no es un dato: debe distinguirse del valor efectivamente elegido. */
+input::placeholder,
+textarea::placeholder,
+.fecha-boton .vacio {
+  color: var(--app-placeholder-color) !important;
+  -webkit-text-fill-color: var(--app-placeholder-color) !important;
+  opacity: 1;
+}
+
+/* Autofill puede imponer un color independiente del color normal del input. */
+input:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: var(--app-input-color) !important;
+  caret-color: var(--app-input-color);
+}

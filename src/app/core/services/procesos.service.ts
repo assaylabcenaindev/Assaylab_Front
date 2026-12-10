@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 export interface ProcesoInterno {
   solicitudId: string;
   numeroOrden: string;
+  numeroDocumento?: string;
   clienteNombre: string;
   clienteIdentificacion: string;
   tipoServicio?: string;
@@ -23,6 +24,8 @@ export interface ProcesoInterno {
   fechaPago?: string;
   referenciaPago?: string;
   observacionPago?: string;
+  documentoId?: string;
+  preciosPendientes?: boolean;
 }
 
 export interface PaginaProcesos {
@@ -37,6 +40,7 @@ export interface FiltrosProcesos {
   identificacion?: string;
   numeroOrden?: string;
   estado?: string;
+  bandeja?: 'seguimiento' | 'finalizadas' | 'todas';
   page?: number;
   pageSize?: number;
 }
@@ -53,6 +57,7 @@ export class ProcesosService {
     if (filtros.identificacion?.trim()) params = params.set('identificacion', filtros.identificacion.trim());
     if (filtros.numeroOrden?.trim()) params = params.set('numeroOrden', filtros.numeroOrden.trim());
     if (filtros.estado?.trim()) params = params.set('estado', filtros.estado.trim());
+    if (filtros.bandeja) params = params.set('bandeja', filtros.bandeja);
     return this.http.get<PaginaProcesos>('/api/v1/procesos', { params });
   }
 

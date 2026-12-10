@@ -20,8 +20,8 @@ export class CatalogoComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private lectura?: Subscription;
   total = 0; valorTotalFiltrado = 0; listaActiva?: ListaPrecio;
-  readonly analisisForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
-  readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0.01), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
+  readonly analisisForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
+  readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
   pestana: 'lista' | 'crear' | 'importar' = 'lista'; analisis: AnalisisCatalogo[] = [];
   archivoLista: File | null = null; vistaLista: VistaListaAnalisis | null = null; editarId: string | null = null; panelEdicionAbierto = false; confirmarEdicion = false;
   retiroSeleccionado: AnalisisCatalogo | null = null;
@@ -95,7 +95,7 @@ export class CatalogoComponent implements OnInit {
   }
   seleccionarArchivo(evento: Event): void { this.archivoLista = (evento.target as HTMLInputElement).files?.item(0) ?? null; this.vistaLista = null; }
   previsualizarLista(): void { if (!this.archivoLista) return; this.guardando = true; this.error = ''; this.http.post<VistaListaAnalisis>('/api/v1/catalogo/lista-laboratorio/previsualizar', this.formularioArchivo()).subscribe({ next: vista => { this.vistaLista = vista; this.guardando = false; this.cdr.markForCheck(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo leer el Excel.'; this.guardando = false; this.cdr.markForCheck(); } }); }
-  importarLista(): void { if (!this.archivoLista || !this.vistaLista || !this.puedeGestionarPrecios) return; this.guardando = true; this.error = ''; this.http.post<ResultadoImportacion>('/api/v1/catalogo/lista-laboratorio/importar', this.formularioArchivo()).subscribe({ next: resultado => { this.aviso = `${resultado.preciosCargados} precios sin IVA quedaron vigentes; ${resultado.sinPrecio} registros permanecen pendientes.`; this.guardando = false; this.vistaLista = null; this.archivoLista = null; this.pestana = 'lista'; this.cargar(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo importar la lista.'; this.guardando = false; this.cdr.markForCheck(); } }); }
+  importarLista(): void { if (!this.archivoLista || !this.vistaLista || !this.puedeGestionarPrecios || this.vistaLista.filas.some(fila => fila.observaciones.some(o => o.includes('Código repetido')))) return; this.guardando = true; this.error = ''; this.http.post<ResultadoImportacion>('/api/v1/catalogo/lista-laboratorio/importar', this.formularioArchivo()).subscribe({ next: resultado => { this.aviso = `${resultado.preciosCargados} precios sin IVA quedaron vigentes, incluidos los de valor cero.`; this.guardando = false; this.vistaLista = null; this.archivoLista = null; this.pestana = 'lista'; this.cargar(); }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo importar la lista.'; this.guardando = false; this.cdr.markForCheck(); } }); }
   private formularioArchivo(): FormData { const datos = new FormData(); if (this.archivoLista) datos.append('archivo', this.archivoLista); return datos; }
   aplicarFiltros(): void { this.cargar(1); }
   limpiarFiltros(): void {
@@ -104,6 +104,7 @@ export class CatalogoComponent implements OnInit {
   }
   irPagina(pagina: number): void { this.cargar(Math.min(Math.max(1, pagina), this.totalPaginas)); }
   get analisisPagina(): AnalisisCatalogo[] { return this.analisis; }
+  get hayCodigosRepetidos(): boolean { return this.vistaLista?.filas.some(fila => fila.observaciones.some(o => o.includes('Código repetido'))) ?? false; }
   get totalPaginas(): number { return Math.max(1, Math.ceil(this.total / this.porPagina)); }
   get puedeGestionarPrecios(): boolean { return this.auth.tienePermiso('PRECIOS_GESTIONAR'); }
 }

@@ -1,20 +1,18 @@
-<!-- Overlay para móviles -->
-<div class="sidebar-overlay" 
-     [class.show]="isOpen" 
-     (click)="onToggle()"></div>
-
 <!-- Sidebar -->
 <aside class="sidebar" [class.open]="isOpen">
+  <div class="drawer-heading" *ngIf="dismissible"><strong>Menú principal</strong><button class="sidebar-close" type="button" autofocus aria-label="Cerrar menú" (click)="onToggle()">×</button></div>
   
   <!-- Navegación Principal -->
-  <nav class="sidebar-nav">
+   <nav class="sidebar-nav" aria-label="Módulos disponibles">
     <div class="nav-section">
       <h5 class="section-title">NAVEGACIÓN</h5>
       <ul class="nav-list">
         <li *ngFor="let item of menuItems" class="nav-item">
-          <a class="nav-link" 
+             <a class="nav-link"
+             [attr.href]="item.route || '#'"
+             [attr.aria-current]="item.active ? 'page' : null"
              [class.active]="item.active"
-             (click)="onItemClick(item)">
+             (click)="navegar($event, item)">
             <div class="nav-icon">
               <i [class]="'pi ' + item.icon"></i>
             </div>

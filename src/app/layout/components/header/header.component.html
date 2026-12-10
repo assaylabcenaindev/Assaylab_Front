@@ -3,7 +3,9 @@
           (click)="onMenuClick()" 
           *ngIf="showMenuButton"
           type="button"
-          [attr.aria-label]="'Abrir menú'">
+          [attr.aria-label]="menuAbierto ? 'Cerrar menú' : 'Abrir menú'"
+          [attr.aria-expanded]="menuAbierto"
+          aria-controls="app-navigation">
     <div class="hamburger">
       <span></span>
       <span></span>
@@ -47,21 +49,19 @@
             <button type="button" (click)="marcarLeida(notificacion)">
               <strong>{{ notificacion.titulo }}</strong>
               <span>{{ notificacion.mensaje }}</span>
-              <time [attr.datetime]="notificacion.creadaEn">{{ notificacion.creadaEn | date:'short' }}</time>
+              <time [attr.datetime]="notificacion.creadaEn">{{ notificacion.creadaEn | fechaApp:'hora' }}</time>
             </button>
           </li>
         </ul>
       </section>
     </div>
-    <div class="user-menu">
-      <div class="user-profile-btn" aria-label="Usuario actual">
+    <a routerLink="/mi-perfil" class="user-profile-btn" aria-label="Abrir mi perfil" [title]="getUserDisplayName()">
         <div class="user-avatar">
           <i class="pi pi-user"></i>
         </div>
         <div class="user-info">
-          <span class="user-name">{{ getUserDisplayName() }}</span>
+          <span class="user-name">{{ getUserDisplayName() }}</span><small class="profile-label">Mi perfil</small>
         </div>
-      </div>
-    </div>
+    </a>
   </div>
 </header>

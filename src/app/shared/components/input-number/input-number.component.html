@@ -18,7 +18,7 @@
       [formControl]="control"
       [invalid]="isInvalid('value')"
       mode="decimal"
-      locale="en-US"
+      locale="es-ES"
       [minFractionDigits]="minFractionDigits"
       [maxFractionDigits]="maxFractionDigits"
       class="w-full"
@@ -27,7 +27,7 @@
 </ng-template>
 <ng-template #integer let-form = "form">
   <ng-container>
-    <p-inputnumber
+    <p-inputnumber locale="es-ES"
       [inputId]="formControlName"
       [formControl]="control"
       [invalid]="isInvalid('value')"
@@ -43,14 +43,14 @@
       [invalid]="isInvalid('value')"
       mode="currency"
       currency="USD"
-      locale="en-US"
+      locale="es-ES"
       class="w-full"
       />
   </ng-container>
 </ng-template>
 <ng-template #percentage let-form = "form">
   <ng-container>
-    <p-inputnumber
+    <p-inputnumber locale="es-ES"
       [inputId]="formControlName"
       [formControl]="control"
       [invalid]="isInvalid('value')"

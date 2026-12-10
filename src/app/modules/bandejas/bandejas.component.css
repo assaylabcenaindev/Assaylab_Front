@@ -276,4 +276,6 @@ button:disabled { opacity: .6; cursor: wait; }
   .analysis-metrics { width: 100%; min-width: 0; }
   .question-actions { width: 100%; }
   .question-actions button { flex: 1; }
+  .analysis-row.summary-row { grid-template-columns: minmax(0,1fr); }
+  .close-actions { position: static; margin: 1rem 0 0; padding: 1rem; }
 }

@@ -22,7 +22,8 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/responsive.css"
             ]
           },
           "configurations": {
@@ -57,7 +58,7 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "proxyConfig": "proxy.conf.json" },
+            "options": { "proxyConfig": "proxy.conf.json", "poll": 1000 },
           "configurations": {
             "production": {
               "buildTarget": "assaylab-front:build:production"
@@ -82,7 +83,8 @@
               }
             ],
             "styles": [
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/responsive.css"
             ]
           }
         }

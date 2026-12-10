@@ -29,7 +29,7 @@
         <dt>Valor de referencia</dt><dd>{{ f.presentacion?.referencia || 'Vacío' }}</dd>
         <dt>Observación</dt><dd>{{ f.presentacion?.observacion || 'Sin observación' }}</dd>
         <dt>Completado por</dt><dd>{{ f.completadoPor?.nombre || f.editadoPor?.nombre || 'Usuario no disponible' }}</dd>
-        <dt>Última actualización</dt><dd>{{ f.editadoEn | date: 'medium' }}</dd>
+        <dt>Última actualización</dt><dd>{{ f.editadoEn | fechaApp:'hora' }}</dd>
       </dl>
       <div class="actions">
         <button type="button" class="secondary" (click)="volverAOrden()">Ver otros análisis de la orden</button>
@@ -51,12 +51,12 @@
         <ol class="formula-steps" *ngIf="f.formula?.calculosDerivados?.length">
           <li *ngFor="let paso of f.formula?.calculosDerivados">
             <strong>{{ etiquetaVisible(paso.etiqueta) }} <span *ngIf="paso.unidad">({{ paso.unidad }})</span> <span class="output-badge" *ngIf="paso.esResultado">Resultado calculado</span></strong>
-            <code>{{ mostrarExpresion(paso.expresion) }}</code>
+            <code>{{ (mostrarExpresion(paso.expresion)) | numeroLaboratorio }}</code>
             <span class="step-value" *ngIf="paso.valor !== null && paso.valor !== undefined">Valor calculado: {{ paso.valor }} {{ paso.unidad }}</span>
           </li>
         </ol>
         <strong>Resultado final</strong>
-        <code>{{ expresionLegible }}</code>
+        <code>{{ (expresionLegible) | numeroLaboratorio }}</code>
         <small>Ingresa cada medición y pulsa «Calcular resultado». La versión de la fórmula queda registrada en esta orden.</small>
       </div>
       <p class="capture-explanation" *ngIf="f.tipoCaptura === 'formula'; else valorDirecto">
@@ -70,8 +70,23 @@
 
       <div class="message" *ngIf="esFormulaCalculada && f.formula?.dependencias?.length">
         <strong>Resultados de otros análisis de esta muestra</strong>
+        <div *ngIf="camposMapeo.length && !resultadoCompletado">
+          <p>Recuerda: esta fórmula requiere {{ camposMapeo.length }} resultados numéricos completados. Revisa la fórmula y asegúrate de escoger los análisis que necesitas.</p>
+          <button type="button" (click)="abrirMapeo()">Mapear resultados de otros análisis</button>
+          <section *ngIf="mapeoAbierto">
+            <p><strong>Fórmula:</strong> {{ (expresionLegible) | numeroLaboratorio }}</p>
+            <p *ngIf="resultadosDisponibles.length < camposMapeo.length">Faltan resultados: hay {{ resultadosDisponibles.length }} disponibles y se necesitan {{ camposMapeo.length }}. Completa primero los análisis que deseas usar.</p>
+            <label *ngFor="let campo of camposMapeo">{{ campo.etiqueta }}
+              <select [(ngModel)]="seleccionDependencias[campo.nombre]" [ngModelOptions]="{standalone:true}">
+                <option value="">Selecciona un resultado completado</option>
+                <option *ngFor="let resultado of resultadosDisponibles" [value]="resultado.id">{{ resultado.nombre }} / Resultado: {{ (resultado.valor) | numeroLaboratorio }}</option>
+              </select>
+            </label>
+            <button type="button" (click)="guardarMapeo()" [disabled]="resultadosDisponibles.length < camposMapeo.length">Guardar mapeo</button>
+          </section>
+        </div>
         <p>Se obtienen automáticamente de los análisis completados; no se ingresan de nuevo.</p>
-        <ul><li *ngFor="let dependencia of f.formula?.dependencias">{{ dependencia.etiqueta }}: {{ dependencia.valor ?? 'Pendiente: completa este análisis primero' }} {{ dependencia.valor ? dependencia.unidad : '' }}</li></ul>
+        <ul><li *ngFor="let dependencia of f.formula?.dependencias">{{ dependencia.etiqueta }}: {{ (dependencia.valor ?? 'Pendiente: completa este análisis primero') | numeroLaboratorio }} {{ (dependencia.valor ? dependencia.unidad : '') | numeroLaboratorio }}</li></ul>
         <p *ngIf="dependenciasPendientes.length">Antes de calcular, completa: {{ dependenciasPendientes.join(', ') }}. Fibra admite el caso de residuo nulo comprobado.</p>
       </div>
       <div class="fields-grid">
@@ -120,7 +135,7 @@
 
       <div class="calculated" *ngIf="calculoVisible && (modoCorreccion ? resultadoPrevisualizado !== null : !!f.resultadoCalculado)">
         <span>{{ f.formula?.tipoConfiguracion === 'resultadoDirecto' ? 'Resultado registrado' : (f.formula?.tipoConfiguracion === 'valorConstante' ? 'Constante histórica' : (f.tipoCaptura === 'formula' ? 'Resultado calculado' : 'Resultado registrado')) }}</span>
-        <strong>{{ modoCorreccion ? resultadoPrevisualizado : f.resultadoCalculado?.valor }} {{ unidadResultado }}</strong>
+        <strong>{{ (modoCorreccion ? resultadoPrevisualizado : f.resultadoCalculado?.valor) | numeroLaboratorio }} {{ unidadResultado }}</strong>
       </div>
       <p class="message" *ngIf="calculoVisible && !resultadoCompletado && esFibraCeroProvisional">
         Las pesadas del residuo son iguales: Fibra da 0,00. Puedes completar este análisis; {{ dependenciasPendientes.join(' y ') }} continúan pendientes en la orden y deberán registrarse antes de emitir el informe.
@@ -179,8 +194,8 @@
               [disabled]="resultadoCompletado && !modoCorreccion" placeholder="Ej. *" />
           </label>
           <label>
-            <span>Método aplicado · se mostrará en el informe</span>
-            <input name="metodo" maxlength="250" [(ngModel)]="presentacion.metodo"
+            <span>Método definido en la fórmula · solo lectura</span>
+            <input name="metodo" maxlength="500" [(ngModel)]="presentacion.metodo" readonly
               [disabled]="resultadoCompletado && !modoCorreccion" />
           </label>
           <label class="wide">
@@ -217,7 +232,7 @@
       </section>
 
       <p class="last-edit" *ngIf="f.editadoPor">
-        Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | date: 'medium' }}
+        Última edición: {{ f.editadoPor.nombre }} · {{ f.editadoEn | fechaApp:'hora' }}
       </p>
 
       <section class="correction-form" *ngIf="modoCorreccion">
@@ -271,7 +286,7 @@
       <article *ngFor="let correccion of f.correcciones; let i = index">
         <div>
           <strong>{{ correccion.motivo }}</strong>
-          <span>{{ correccion.corregidoPor.nombre }} · {{ correccion.corregidoEn | date: 'medium' }}</span>
+          <span>{{ correccion.corregidoPor.nombre }} · {{ correccion.corregidoEn | fechaApp:'hora' }}</span>
         </div>
         <div class="history-versions">
           <div class="history-version">
@@ -332,7 +347,7 @@
       <ng-container *ngFor="let campo of f.campos">
         <dt>{{ campo.etiqueta }}</dt><dd>{{ valores[campo.clave] }} {{ campo.unidad }}</dd>
       </ng-container>
-      <dt>Resultado anterior</dt><dd>{{ f.resultadoCalculado?.valor || 'Ver historial' }}</dd>
+      <dt>Resultado anterior</dt><dd>{{ (f.resultadoCalculado?.valor || 'Ver historial') | numeroLaboratorio }}</dd>
       <dt>Resultado nuevo</dt><dd>{{ textoInforme }}</dd>
       <dt>Unidad</dt><dd>{{ unidadResultado }}</dd>
       <dt>Método aplicado</dt><dd>{{ presentacion.metodo || 'Sin método' }}</dd>

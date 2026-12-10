@@ -1,28 +1,28 @@
 <section class="procesos">
   <header>
     <div>
-      <p class="eyebrow">Seguimiento comercial</p>
-      <h1>Cotizaciones en seguimiento</h1>
-      <p>Consulta las cotizaciones que esperan respuesta o pago y continúa sus acciones comerciales.</p>
+      <p class="eyebrow">{{ finalizadas ? 'Historial comercial' : 'Seguimiento comercial' }}</p>
+      <h1>{{ finalizadas ? 'Cotizaciones finalizadas' : 'Cotizaciones en seguimiento' }}</h1>
+      <p>{{ finalizadas ? 'Cotizaciones con pago registrado. Consulta el PDF emitido conservado, aunque el cliente figure sin respuesta.' : 'Consulta las cotizaciones que esperan respuesta o pago. Revisa los comentarios del cliente para preparar una recotización.' }}</p>
     </div>
   </header>
 
   <nav class="workflow-tabs" aria-label="Secciones de cotización">
     <a routerLink="/cotizacion">Generar cotización</a>
-    <a routerLink="/cotizacion/seguimiento" class="active">En espera de respuesta o pago</a>
+    <a routerLink="/cotizacion/seguimiento" [class.active]="!finalizadas">En espera de respuesta o pago</a>
+    <a routerLink="/cotizacion/finalizadas" [class.active]="finalizadas">Finalizadas / Historial</a>
   </nav>
 
   <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar(1)">
     <label>Cliente<input formControlName="nombre" placeholder="Nombre o razón social" /></label>
     <label>Cédula o RUC<input formControlName="identificacion" placeholder="Identificación exacta" /></label>
     <label>Número de orden<input formControlName="numeroOrden" placeholder="Ej. 2026-00001" /></label>
-    <label>Estado
+    <label *ngIf="!finalizadas">Estado
       <select formControlName="estado">
         <option value="TODOS">Todos</option>
         <option value="EN_ESPERA_RESPUESTA">En espera de respuesta</option>
         <option value="CORRECCION_SOLICITADA">Corrección solicitada</option>
         <option value="EN_ESPERA_PAGO">En espera de pago</option>
-        <option value="PAGADO">Pagadas</option>
         <option value="RECHAZADO">Rechazadas / dadas de baja</option>
       </select>
     </label>
@@ -32,25 +32,35 @@
   @if (aviso) { <p class="mensaje exito" role="status">{{ aviso }}</p> }
   @if (error) { <p class="mensaje error" role="alert">{{ error }}</p> }
 
-  <div class="tabla-contenedor" [attr.aria-busy]="cargando">
+  <div class="tabla-contenedor" [attr.aria-busy]="cargando" tabindex="0" role="region" aria-label="Seguimiento de procesos, tabla desplazable">
     <table>
       <thead><tr><th>Orden</th><th>Cliente</th><th>Seguimiento</th><th>Respuesta del cliente</th><th>Pago</th><th>Total</th><th>Acciones</th></tr></thead>
       <tbody>
         @for (proceso of items; track proceso.solicitudId) {
           <tr>
-            <td><strong>{{ proceso.numeroOrden }}</strong><small>{{ proceso.tipoServicio || 'Sin tipo registrado' }}</small></td>
+            <td><strong>{{ proceso.numeroDocumento || proceso.numeroOrden }}</strong><small *ngIf="proceso.numeroDocumento && proceso.numeroDocumento !== proceso.numeroOrden">ID interno: {{proceso.numeroOrden}}</small><small *ngIf="proceso.tipoServicio">{{ proceso.tipoServicio }}</small></td>
             <td>{{ proceso.clienteNombre }}<small>{{ proceso.clienteIdentificacion }}</small></td>
-            <td><span class="estado" [attr.data-estado]="proceso.estadoSeguimiento">{{ etiquetaSeguimiento(proceso.estadoSeguimiento) }}</span><small>V{{ proceso.cotizacionVersion }} · {{ proceso.estadoCotizacion }}</small></td>
-            <td>{{ etiquetaDecision(proceso.decisionCliente) }}<small *ngIf="proceso.comentarioCliente">{{ proceso.comentarioCliente }}</small></td>
+            <td><span class="estado" [attr.data-estado]="proceso.estadoSeguimiento">{{ etiquetaSeguimiento(proceso.estadoSeguimiento) }}</span><small *ngIf="proceso.cotizacionId">V{{ proceso.cotizacionVersion }} · {{ proceso.estadoCotizacion }}</small></td>
+            <td>{{ etiquetaDecision(proceso.decisionCliente) }}<small class="comentario-cliente" *ngIf="proceso.comentarioCliente"><strong>Comentario del cliente:</strong> {{ proceso.comentarioCliente }}</small></td>
             <td>{{ proceso.pagado === true ? 'Pagado' : proceso.estadoSeguimiento === 'EN_ESPERA_PAGO' ? 'Pendiente' : '—' }}</td>
-            <td>{{ proceso.total | currency:'USD':'symbol':'1.2-2' }}</td>
+            <td><ng-container *ngIf="!proceso.preciosPendientes; else precioPendiente">{{ proceso.total | currency:'USD':'symbol':'1.2-2' }}</ng-container><ng-template #precioPendiente>Precio por confirmar</ng-template><small *ngIf="!finalizadas && proceso.estadoCotizacion?.toLowerCase()==='borrador'">Importe de borrador: verificar precios</small></td>
             <td class="acciones">
+              @if (finalizadas) {
+                @if (proceso.documentoId && puedeVerPdf) {
+                  <button type="button" class="enlace" [disabled]="cargandoPdf" (click)="verPdfFinal(proceso)">Ver PDF final</button>
+                } @else if (proceso.preciosPendientes && puedeVerPdf) {
+                  <button type="button" class="enlace" [disabled]="cargandoPdf" (click)="verPdfFinal(proceso)">Ver PDF pendiente</button>
+                } @else {
+                  <small>{{ puedeVerPdf ? 'No hay PDF emitido conservado para esta cotización.' : 'Sin permiso para consultar el PDF.' }}</small>
+                }
+              } @else {
               <button type="button" class="enlace" (click)="abrirCotizacion(proceso)">Abrir</button>
               @if (proceso.estadoCotizacion?.toLowerCase() === 'emitida') {
-                <button type="button" class="enlace" (click)="prepararVersion(proceso)">Nueva versión</button>
-                <button type="button" class="enlace" [disabled]="accionandoId === proceso.cotizacionId" (click)="reenviar(proceso)">Reenviar</button>
+                <button type="button" class="enlace" (click)="prepararVersion(proceso)">{{ proceso.decisionCliente === 'RECOTIZAR' ? 'Revisar cambios y recotizar' : 'Nueva versión' }}</button>
+                <button type="button" class="enlace" [disabled]="accionandoId === proceso.cotizacionId" (click)="reenviar(proceso)">Preparar reenvío</button>
               }
-              @if (puedeRegistrarPago && (proceso.estadoProceso === 'Aprobada' || proceso.estadoProceso === 'Pagada')) {
+              }
+              @if (!finalizadas && !proceso.pagado && puedeRegistrarPago && proceso.estadoProceso === 'Aprobada') {
                 <button type="button" class="enlace" (click)="prepararPago(proceso)">{{ proceso.pagado ? 'Rectificar pago' : 'Confirmar pago' }}</button>
               }
             </td>
@@ -72,7 +82,8 @@
     <div class="dialogo-fondo" role="dialog" aria-modal="true" aria-labelledby="titulo-version">
       <div class="dialogo">
         <h2 id="titulo-version">Nueva versión de {{ seleccionado.numeroOrden }}</h2>
-        <p>La versión emitida se conservará intacta hasta que se emita el nuevo borrador.</p>
+        <p>La versión emitida se conserva. El reenvío requiere una nueva revisión: crea el borrador, verifica sus datos y vista previa y confirma la emisión. Aquí no se envía correo.</p>
+        <p class="comentario-cliente" *ngIf="seleccionado.comentarioCliente"><strong>Comentario del cliente:</strong> {{ seleccionado.comentarioCliente }}</p>
         <label>Motivo<textarea [(ngModel)]="motivo" [ngModelOptions]="{standalone: true}" rows="4" maxlength="1000"></textarea></label>
         <div class="botones"><button type="button" (click)="crearVersion()" [disabled]="!!accionandoId">Crear borrador</button><button type="button" class="secundario" (click)="seleccionado = undefined">Cancelar</button></div>
       </div>
@@ -85,11 +96,21 @@
         <h2 id="titulo-pago">Confirmación de pago de {{ pagoSeleccionado.numeroOrden }}</h2>
         <p>Este registro quedará auditado con tu usuario. No sustituye un comprobante bancario.</p>
         <label>Estado<select [(ngModel)]="pago.pagado" [ngModelOptions]="{standalone: true}"><option [ngValue]="true">Pagado</option><option [ngValue]="false">Pendiente de pago</option></select></label>
-        <label>Fecha<input type="date" [(ngModel)]="pago.fecha" [ngModelOptions]="{standalone: true}" required /></label>
+        <label>Fecha<app-fecha-input [(ngModel)]="pago.fecha" [ngModelOptions]="{standalone: true}" etiqueta="Fecha de pago"></app-fecha-input></label>
         <label>Referencia opcional<input [(ngModel)]="pago.referencia" [ngModelOptions]="{standalone: true}" maxlength="100" /></label>
         <label>Observación opcional<textarea [(ngModel)]="pago.observacion" [ngModelOptions]="{standalone: true}" rows="3" maxlength="500"></textarea></label>
         <div class="botones"><button type="button" (click)="registrarPago()" [disabled]="!!accionandoId">Confirmar registro</button><button type="button" class="secundario" (click)="pagoSeleccionado = undefined">Cancelar</button></div>
       </div>
     </div>
+  }
+
+  @if (pdfSeleccionado) {
+    <dialog appDialogoAccesible (dialogoCerrar)="cerrarPdf()" class="pdf-dialogo" aria-labelledby="titulo-pdf-final">
+      <header><div><h2 id="titulo-pdf-final">Cotización {{ pdfSeleccionado.numeroDocumento || pdfSeleccionado.numeroOrden }} · V{{ pdfSeleccionado.cotizacionVersion }}</h2>
+        <p>{{ pdfSeleccionado.preciosPendientes ? 'Vista previa interna: precio por confirmar. No emitida ni enviada.' : 'PDF conservado de esta versión. Las versiones anteriores permanecen intactas.' }}</p></div>
+        <button type="button" class="secundario" (click)="cerrarPdf()">Cerrar</button></header>
+      <p *ngIf="cargandoPdf" role="status">Cargando PDF final…</p>
+      <iframe *ngIf="vistaPdf" [src]="vistaPdf" title="PDF final de cotización emitida"></iframe>
+    </dialog>
   }
 </section>

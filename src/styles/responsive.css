@@ -1,0 +1,49 @@
+/* Reglas comunes: no ocultan contenido ni cambian permisos o acciones. */
+img, svg, video, canvas { max-inline-size: 100%; }
+button, input, select, textarea { font-family: inherit; }
+button, a[role="button"] { min-block-size: 2.75rem; }
+button { touch-action: manipulation; }
+input, select, textarea { min-inline-size: 0; max-inline-size: 100%; }
+textarea { resize: vertical; }
+fieldset, form, label, main, section, article, header, footer, nav { min-inline-size: 0; }
+:where(p, dd, li, strong, h1, h2, h3, h4) { overflow-wrap: anywhere; }
+:where(input, select, textarea, button, summary, [tabindex]) { scroll-margin-block: 6rem 2rem; }
+summary { cursor: pointer; }
+summary:focus-visible { outline: 3px solid var(--primary-dark); outline-offset: 3px; }
+[role="region"][tabindex]:focus-visible { outline: 3px solid var(--primary-dark); outline-offset: 2px; }
+dialog { color: inherit; }
+dialog::backdrop { background: rgb(14 27 21 / 65%); backdrop-filter: blur(3px); }
+
+:is(.table-wrap, .table-scroll, .tabla-contenedor, .table-container, .table-responsive, .request-table, .orders-table-wrap) {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Todas las capas heredadas comparten el mismo nivel, superior a la cabecera. */
+:is(.modal-backdrop, .modal-overlay, .pdf-overlay, .modal-fondo, .dialog-backdrop) {
+  z-index: var(--app-modal-z-index, 5000);
+  max-inline-size: 100%;
+  overscroll-behavior: contain;
+}
+.p-toast { max-width: calc(100vw - 1.5rem); }
+.p-toast .p-toast-message { min-width: 0 !important; }
+:is(.dialogo, .edit-modal, .confirm-card, .doble-modal) { max-block-size: calc(100dvh - 2rem); overflow-y: auto; }
+
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select, textarea { font-size: 1rem !important; }
+  :is(.page-header, .panel-title, .section-title, .filter-actions, .form-actions, .actions) { flex-wrap: wrap; }
+  :is(.form-actions, .filter-actions) > button { flex: 1 1 100%; white-space: normal; }
+  :is(.panel, .form-panel, .history-panel, .completed-panel) { padding: 1rem; }
+  :is(.modal-overlay, .modal-backdrop, .pdf-overlay, .confirm-backdrop, .modal-fondo) { padding: .5rem; }
+  [role="dialog"] { overflow-wrap: anywhere; }
+  :is(.dialogo, .edit-modal, .confirm-card, .doble-modal) { max-block-size: calc(100dvh - 1rem); }
+  .p-toast { right: .75rem !important; left: auto !important; width: calc(100% - 1.5rem) !important; }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  :is(.modal-overlay, .modal-backdrop, .confirm-backdrop, .modal-fondo) { align-items: start; overflow-y: auto; }
+}

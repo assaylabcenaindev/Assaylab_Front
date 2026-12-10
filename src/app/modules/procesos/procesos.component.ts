@@ -1,27 +1,38 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, timeout } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CotizacionesService } from '../../core/services/cotizaciones.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ProcesoInterno, ProcesosService } from '../../core/services/procesos.service';
+import { FechaInputComponent } from '../../shared/fecha-input.component';
+import { DialogoAccesibleDirective } from '../../shared/directives/dialogo-accesible.directive';
 
 @Component({
   selector: 'app-procesos',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, FechaInputComponent, DialogoAccesibleDirective],
   templateUrl: './procesos.component.html',
   styleUrl: './procesos.component.css',
 })
-export class ProcesosComponent implements OnInit {
+export class ProcesosComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(ProcesosService);
   private readonly cotizaciones = inject(CotizacionesService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly sanitizer = inject(DomSanitizer);
+  readonly finalizadas = this.route?.snapshot.data['bandeja'] === 'finalizadas';
+  pdfSeleccionado?: ProcesoInterno;
+  vistaPdf?: SafeResourceUrl;
+  cargandoPdf = false;
+  private urlPdf?: string;
+  private consultaPdf?: Subscription;
 
   private readonly destroyRef = inject(DestroyRef);
   private consulta?: Subscription;
@@ -39,18 +50,19 @@ export class ProcesosComponent implements OnInit {
   pago = { pagado: true, fecha: new Date().toISOString().slice(0, 10), referencia: '', observacion: '' };
   aviso = '';
   error = '';
-  private clavesReenvio = new Map<string, string>();
   private clavesVersion = new Map<string, string>();
   private clavesPago = new Map<string, string>();
 
   ngOnInit(): void { this.buscar(); }
+  ngOnDestroy(): void { this.cerrarPdf(); }
 
   buscar(page = 1): void {
     this.consulta?.unsubscribe();
     this.cargando = true;
     this.error = '';
     const filtros = this.filtros.getRawValue();
-    this.consulta = this.api.listar({ ...filtros, page, pageSize: this.pageSize }).pipe(
+    this.consulta = this.api.listar({ ...filtros, bandeja: this.finalizadas ? 'finalizadas' : 'seguimiento',
+      page, pageSize: this.pageSize }).pipe(
       timeout(15000), takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (respuesta) => {
@@ -62,7 +74,7 @@ export class ProcesosComponent implements OnInit {
       },
       error: () => {
         this.cargando = false;
-        this.error = 'No se pudieron consultar las cotizaciones en seguimiento.';
+        this.error = this.finalizadas ? 'No se pudo consultar el historial de cotizaciones.' : 'No se pudieron consultar las cotizaciones en seguimiento.';
         this.cdr.markForCheck();
       },
     });
@@ -75,14 +87,15 @@ export class ProcesosComponent implements OnInit {
   }
 
   prepararVersion(proceso: ProcesoInterno): void {
-    if (!proceso.cotizacionId || !proceso.version || proceso.estadoCotizacion?.toLowerCase() !== 'emitida') return;
+    if (this.finalizadas || proceso.pagado || !proceso.cotizacionId || !proceso.version || proceso.estadoCotizacion?.toLowerCase() !== 'emitida') return;
     this.seleccionado = proceso;
-    this.motivo = '';
+    this.motivo = proceso.decisionCliente === 'RECOTIZAR' ? proceso.comentarioCliente ?? '' : '';
     this.aviso = '';
     this.error = '';
   }
 
   crearVersion(): void {
+    if (this.accionandoId || this.finalizadas) return;
     const proceso = this.seleccionado;
     const motivo = this.motivo.trim();
     if (!proceso?.cotizacionId || !proceso.version || !motivo) {
@@ -98,7 +111,7 @@ export class ProcesosComponent implements OnInit {
         this.accionandoId = undefined;
         this.seleccionado = undefined;
         this.aviso = `Nueva versión preparada para ${proceso.numeroOrden}.`;
-        this.buscar(this.page);
+        this.router.navigate(['/cotizacion'], { queryParams: { numeroOrden: proceso.numeroOrden } });
       },
       error: (error) => {
         this.accionandoId = undefined;
@@ -109,31 +122,16 @@ export class ProcesosComponent implements OnInit {
   }
 
   reenviar(proceso: ProcesoInterno): void {
-    if (!proceso.cotizacionId || proceso.estadoCotizacion?.toLowerCase() !== 'emitida') return;
-    const clave = this.clavesReenvio.get(proceso.cotizacionId) ?? crypto.randomUUID();
-    this.clavesReenvio.set(proceso.cotizacionId, clave);
-    this.accionandoId = proceso.cotizacionId;
-    this.error = '';
-    this.aviso = '';
-    this.api.reenviar(proceso.cotizacionId, clave).subscribe({
-      next: () => {
-        this.clavesReenvio.delete(proceso.cotizacionId!);
-        this.accionandoId = undefined;
-        this.aviso = `Reenvío de ${proceso.numeroOrden} encolado correctamente.`;
-        this.cdr.markForCheck();
-      },
-      error: (error) => {
-        this.accionandoId = undefined;
-        this.error = error.status === 409 ? 'La cotización ya no está vigente para reenviarse.' : 'No se pudo encolar el reenvío.';
-        this.cdr.markForCheck();
-      },
-    });
+    this.prepararVersion(proceso);
+    if (this.seleccionado === proceso && proceso.decisionCliente !== 'RECOTIZAR')
+      this.motivo = 'Reenvío de cotización con nueva revisión comercial.';
   }
 
   prepararPago(proceso: ProcesoInterno): void {
+    if (this.finalizadas || proceso.pagado) return;
     this.pagoSeleccionado = proceso;
     this.pago = {
-      pagado: proceso.pagado ?? true,
+      pagado: true,
       fecha: proceso.fechaPago ?? new Date().toISOString().slice(0, 10),
       referencia: proceso.referenciaPago ?? '',
       observacion: proceso.observacionPago ?? '',
@@ -158,8 +156,10 @@ export class ProcesosComponent implements OnInit {
         this.clavesPago.delete(proceso.solicitudId);
         this.accionandoId = undefined;
         this.pagoSeleccionado = undefined;
-        this.aviso = `Pago de ${proceso.numeroOrden} registrado correctamente.`;
-        this.buscar(this.page);
+        this.aviso = this.pago.pagado
+          ? `Pago de ${proceso.numeroOrden} registrado. La cotización está en Finalizadas / Historial.`
+          : `Registro de pago de ${proceso.numeroOrden} actualizado.`;
+        this.buscar(1);
       },
       error: (error) => {
         this.accionandoId = undefined;
@@ -170,6 +170,41 @@ export class ProcesosComponent implements OnInit {
   }
 
   get puedeRegistrarPago(): boolean { return this.auth.tienePermiso('PAGO_REGISTRAR'); }
+  get puedeVerPdf(): boolean { return this.auth.tienePermiso('COTIZACION_EMITIR'); }
+
+  verPdfFinal(proceso: ProcesoInterno): void {
+    if (!this.finalizadas || !this.puedeVerPdf || (!proceso.documentoId && !proceso.preciosPendientes) || !proceso.cotizacionId || this.cargandoPdf) return;
+    this.cerrarPdf();
+    this.pdfSeleccionado = proceso;
+    this.cargandoPdf = true;
+    this.error = '';
+    const consulta = proceso.preciosPendientes && !proceso.documentoId
+      ? this.cotizaciones.vistaPrevia(proceso.cotizacionId)
+      : this.cotizaciones.descargarDocumento(proceso.cotizacionId);
+    this.consultaPdf = consulta.pipe(
+      timeout(20000), takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: blob => {
+        this.urlPdf = URL.createObjectURL(blob);
+        this.vistaPdf = this.sanitizer.bypassSecurityTrustResourceUrl(this.urlPdf);
+        this.cargandoPdf = false;
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.cerrarPdf();
+        this.error = error.status === 409 ? 'El PDF conservado no superó la verificación de integridad.'
+          : 'No está disponible el PDF emitido conservado. No se generó un documento nuevo.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  cerrarPdf(): void {
+    this.consultaPdf?.unsubscribe();
+    if (this.urlPdf) URL.revokeObjectURL(this.urlPdf);
+    this.urlPdf = undefined; this.vistaPdf = undefined;
+    this.pdfSeleccionado = undefined; this.cargandoPdf = false;
+  }
 
   etiquetaSeguimiento(estado: string): string {
     const etiquetas: Record<string, string> = {

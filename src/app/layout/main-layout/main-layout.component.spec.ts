@@ -1,6 +1,6 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificacionesService } from '../../core/services/notificaciones.service';
@@ -48,10 +48,13 @@ describe('MainLayoutComponent', () => {
     expect(rutas).toContain('/auditoria');
   });
 
-  it('no muestra el módulo retirado de plantillas aunque el permiso exista', () => {
+  it('muestra el nuevo módulo de plantillas únicamente con su permiso efectivo', () => {
     permisos.add('PLANTILLAS_GESTIONAR');
     const componente = TestBed.createComponent(MainLayoutComponent).componentInstance;
-    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeFalse();
+    expect(componente.filteredMenuItems.some((item) => item.route === '/administracion/plantillas')).toBeTrue();
+    permisos.clear();
+    const sinPermiso = TestBed.createComponent(MainLayoutComponent).componentInstance;
+    expect(sinPermiso.filteredMenuItems.some(item => item.route === '/administracion/plantillas')).toBeFalse();
   });
 
   it('muestra fórmulas únicamente con FORMULAS_GESTIONAR', () => {
@@ -61,5 +64,47 @@ describe('MainLayoutComponent', () => {
     permisos.clear();
     const sinPermiso = TestBed.createComponent(MainLayoutComponent).componentInstance;
     expect(sinPermiso.filteredMenuItems.some((item) => item.route === '/administracion/formulas')).toBeFalse();
+  });
+
+  it('abre y cierra el menú móvil como diálogo accesible y lo cierra al navegar', () => {
+    TestBed.overrideProvider(AuthService, { useValue: {
+      tienePermiso: () => true, currentUser$: of({ nombre: 'Persona sintética', roles: ['ADMIN'], permisos: [] }),
+      isAuthenticated: () => true, logout: () => undefined,
+    } });
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.resolveTo(true);
+    const f = TestBed.createComponent(MainLayoutComponent);
+    f.componentInstance.esMovil = true;
+    f.componentInstance.sidebarVisible = false;
+    f.detectChanges();
+    const abrir = f.nativeElement.querySelector('.menu-toggle-btn') as HTMLButtonElement;
+    expect(abrir.getAttribute('aria-expanded')).toBe('false');
+    abrir.focus();
+    abrir.click();
+    f.detectChanges();
+    const dialogo = f.nativeElement.querySelector('.navigation-dialog') as HTMLDialogElement;
+    expect(dialogo.matches(':modal')).toBeTrue();
+    expect(abrir.getAttribute('aria-expanded')).toBe('true');
+    const enlace = dialogo.querySelector('.nav-link') as HTMLAnchorElement;
+    expect(enlace.getAttribute('href')).toBe('/dashboard');
+    enlace.click();
+    f.detectChanges();
+    expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(f.nativeElement.querySelector('.navigation-dialog')).toBeNull();
+    expect(document.activeElement).toBe(abrir);
+  });
+
+  it('cambia entre escritorio y móvil sin dejar un menú abierto sobre el contenido', () => {
+    const f = TestBed.createComponent(MainLayoutComponent);
+    f.componentInstance.esMovil = false;
+    f.componentInstance.sidebarVisible = true;
+    const media = spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    f.componentInstance.ajustarPantalla();
+    expect(f.componentInstance.esMovil).toBeTrue();
+    expect(f.componentInstance.sidebarVisible).toBeFalse();
+    media.and.returnValue({ matches: false } as MediaQueryList);
+    f.componentInstance.ajustarPantalla();
+    expect(f.componentInstance.sidebarVisible).toBeTrue();
+    expect(f.componentInstance.esMovil).toBeFalse();
   });
 });

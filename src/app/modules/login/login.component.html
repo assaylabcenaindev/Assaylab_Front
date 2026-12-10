@@ -5,6 +5,7 @@
       <div class="form-section">
         <h1>Acceso al laboratorio</h1>
         <p>Ingresa con tu cuenta autorizada por AssayLab.</p>
+        <p *ngIf="avisoReingreso" role="status">Datos actualizados. Por seguridad cerramos las sesiones anteriores. Inicia sesión con tu correo y contraseña actuales; si los cambiaste, utiliza los nuevos.</p>
         <form [formGroup]="formulario" (ngSubmit)="ingresar()" novalidate>
           <label for="email">Correo institucional</label>
           <input id="email" type="email" autocomplete="username" formControlName="email" />

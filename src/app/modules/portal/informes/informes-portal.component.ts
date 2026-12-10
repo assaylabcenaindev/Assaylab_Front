@@ -5,9 +5,10 @@ import { finalize, Subscription, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PortalInformeHistorico, PortalInformeResumen } from '../../../core/models/portal.model';
 import { PortalService } from '../../../core/services/portal.service';
+import { FechaAppPipe } from '../../../shared/fecha-app.pipe';
 
 @Component({
-  selector: 'app-informes-portal', standalone: true, imports: [CommonModule, RouterLink],
+  selector: 'app-informes-portal', standalone: true, imports: [CommonModule, RouterLink, FechaAppPipe],
   templateUrl: './informes-portal.component.html', styleUrl: './informes-portal.component.css',
 })
 export class InformesPortalComponent implements OnInit {

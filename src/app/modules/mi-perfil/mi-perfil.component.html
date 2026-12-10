@@ -1,0 +1,25 @@
+<main class="perfil">
+  <header><div><p class="eyebrow">Cuenta y seguridad</p><h1>Mi perfil</h1><p>Actualiza tus datos sin perder el acceso a tus procesos.</p></div><a [routerLink]="auth.rutaInicial()">Volver a mi inicio</a></header>
+  <section class="panel">
+    <h2>Datos de mi cuenta</h2>
+    <p class="notice">Los cambios conservan tu cuenta y sus vínculos. Las solicitudes, cotizaciones e informes anteriores no se reescriben. Los nuevos registros usarán los datos vigentes de tu cuenta vinculada.</p>
+    <p class="notice">Si cambias el correo o la contraseña, cerraremos las sesiones anteriores y deberás ingresar nuevamente con los datos actualizados. El correo anterior dejará de servir como acceso.</p>
+    <p *ngIf="error" class="error" role="alert">{{ error }}</p>
+    <p *ngIf="aviso" class="success" role="status">{{ aviso }}</p>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()">
+      <fieldset [disabled]="guardando"><legend>Información personal</legend>
+        <div class="grid">
+          <label>Nombre completo<input formControlName="nombre" maxlength="200" autocomplete="name" /></label>
+          <label>Correo de acceso<input type="email" formControlName="email" maxlength="256" autocomplete="username" /></label>
+        </div>
+        <label class="toggle"><input type="checkbox" [checked]="cambiarContrasena" (change)="cambiarContrasena = $any($event.target).checked" />También quiero cambiar mi contraseña</label>
+        <div class="grid" *ngIf="cambiarContrasena">
+          <label>Nueva contraseña<input type="password" formControlName="nuevaClave" autocomplete="new-password" /><small>Al menos 12 caracteres, mayúscula, minúscula, número y símbolo.</small></label>
+          <label>Confirmar nueva contraseña<input type="password" formControlName="confirmar" autocomplete="new-password" /></label>
+        </div>
+        <label>Contraseña actual<input type="password" formControlName="claveActual" autocomplete="current-password" /><small>La pedimos para confirmar que eres el titular de la cuenta.</small></label>
+      </fieldset>
+      <button type="submit" [disabled]="guardando">{{ guardando ? 'Actualizando…' : 'Actualizar mis datos' }}</button>
+    </form>
+  </section>
+</main>

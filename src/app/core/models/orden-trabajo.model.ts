@@ -57,6 +57,9 @@ export interface VarianteFormulaOrdenTrabajo {
   tipo: 'formula' | 'resultadoDirecto' | 'valorConstante';
   resumen: string;
   unidadResultado: string;
+  nombre?: string | null;
+  expresion?: string | null;
+  escalaResultado?: number | null;
 }
 
 export interface OrdenTrabajoDetalle {

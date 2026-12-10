@@ -1,14 +1,24 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, Subscription, timeout } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { DatosMuestraComponent } from './datos-muestra.component';
+import { DatosCotizacionComponent } from './datos-cotizacion.component';
+import { FichaFormulaCotizacionComponent, etiquetaTipoFormula } from './ficha-formula-cotizacion.component';
+import { DialogoAccesibleDirective } from '../../shared/directives/dialogo-accesible.directive';
+import { FechaAppPipe } from '../../shared/fecha-app.pipe';
+import { FechaInputComponent } from '../../shared/fecha-input.component';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import {
   ActualizarCotizacionRequest,
   CotizacionRespuesta,
   CotizacionesService,
   LineaCotizacionRespuesta,
+  FormulaCotizacion,
+  DatosCotizacionRespuesta,
 } from '../../core/services/cotizaciones.service';
 import {
   AnalisisCatalogo,
@@ -20,17 +30,49 @@ import {
 @Component({
   selector: 'app-cotizacion',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, DatosMuestraComponent, DatosCotizacionComponent, DialogoAccesibleDirective, FichaFormulaCotizacionComponent, FechaAppPipe, FechaInputComponent],
   templateUrl: './cotizacion.component.html',
   styleUrl: './cotizacion.component.css',
 })
-export class CotizacionComponent implements OnInit {
+export class CotizacionComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly cotizacionesApi = inject(CotizacionesService);
   private readonly solicitudesApi = inject(SolicitudesService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly sanitizer = inject(DomSanitizer);
+  editorAbierto = false;
+  modoDescuento: 'monto' | 'porcentaje' = 'monto';
+  actualizarPrecios = false;
+  datosAbiertos = false;
+  vistaPdf?: SafeResourceUrl;
+  private urlPdf?: string;
+  cargandoVista = false;
+  formulasPorAnalisis: Record<string, FormulaCotizacion[]> = {};
+  cargandoFormulas: Record<string, boolean> = {};
+  erroresFormulas: Record<string, string> = {};
+  readonly etiquetaTipoFormula = etiquetaTipoFormula;
+  @ViewChild(DatosMuestraComponent) datosMuestra?: DatosMuestraComponent;
+  @ViewChild(DatosCotizacionComponent) datosCotizacion?: DatosCotizacionComponent;
+  async cerrarDetalle(): Promise<void> {
+    if (this.guardando || this.emitiendo || this.creandoVersion || this.cargando || this.datosMuestra?.guardando || this.datosCotizacion?.guardando) return;
+    if (((this.formulario.dirty && !this.esSoloLectura) || this.datosMuestra?.modificado || this.datosCotizacion?.modificado) && !await this.confirmacion.confirmar({
+      titulo: 'Volver al listado', mensaje: 'Hay cambios de cotización o de muestra sin guardar.',
+      textoConfirmar: 'Descartar y volver',
+    })) return;
+    this.cotizacion = undefined;
+    this.editorAbierto = false;
+    this.datosAbiertos = false;
+    this.cerrarVistaPrevia();
+    this.historial = [];
+    this.solicitudEnEdicion = undefined;
+    this.formulario.reset();
+    this.formulario.markAsPristine();
+    this.error = '';
+    this.aviso = '';
+  }
   readonly filtrosSolicitudes = this.fb.nonNullable.group({ cliente: '', identificacion: '', numeroOrden: '' });
   readonly tamanoSolicitudes = 20;
   paginaSolicitudes = 1;
@@ -67,6 +109,82 @@ export class CotizacionComponent implements OnInit {
   private claveEmision?: string;
   private claveNuevaVersion?: string;
 
+  ngOnDestroy(): void { this.cerrarVistaPrevia(); }
+  async abrirDatos(): Promise<void> {
+    if (this.formulario.dirty) { this.error='Guarda primero los ítems y condiciones antes de abrir los datos compartidos.'; return; }
+    if(this.datosAbiertos){await this.datosCotizacion?.pedirCerrar();return;}
+    this.editorAbierto=false;this.datosAbiertos=true;
+  }
+  datosGuardados(r: DatosCotizacionRespuesta): void {
+    if (!this.cotizacion) return;
+    this.cotizacion = {...this.cotizacion, version:r.version, numeroDocumento:r.numeroDocumento,
+      datosModificadosEn:r.datosModificadosEn ?? this.cotizacion.datosModificadosEn};
+    if(this.solicitudEnEdicion)this.solicitudEnEdicion={...this.solicitudEnEdicion,version:r.versionSolicitud};
+    this.datosAbiertos=false;
+    this.aviso='Datos de cotización verificados. Las versiones anteriores permanecen intactas.';
+  }
+  abrirVistaPrevia(): void {
+    if (!this.cotizacion || this.cargandoVista) return;
+    if (this.formulario.dirty || this.datosAbiertos) { this.error='Guarda y cierra los datos antes de abrir la vista previa.'; return; }
+    this.cargandoVista=true;this.error='';
+    this.cotizacionesApi.vistaPrevia(this.cotizacion.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next:blob=>{
+        this.cerrarVistaPrevia();this.urlPdf=URL.createObjectURL(blob);
+        this.vistaPdf=this.sanitizer.bypassSecurityTrustResourceUrl(this.urlPdf);
+        this.cargandoVista=false;this.cdr.markForCheck();
+      },
+      error:()=>{this.cargandoVista=false;this.error='No se pudo generar la vista previa interna. Comprueba la plantilla activa.';this.cdr.markForCheck();},
+    });
+  }
+  cerrarVistaPrevia(): void {
+    if (this.urlPdf) URL.revokeObjectURL(this.urlPdf);
+    this.urlPdf=undefined;this.vistaPdf=undefined;
+  }
+  cargarFormulas(analisisId: string, seleccionadaId?: string): void {
+    const existentes = this.formulasPorAnalisis[analisisId];
+    if (existentes && (!seleccionadaId || existentes.some(f => f.id === seleccionadaId))) return;
+    this.cargandoFormulas[analisisId] = true;
+    this.erroresFormulas[analisisId] = '';
+    this.cotizacionesApi.formulas(analisisId, seleccionadaId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: f => {
+        const porId = new Map((this.formulasPorAnalisis[analisisId] ?? []).map(x => [x.id, x]));
+        f.forEach(x => porId.set(x.id, x));
+        this.formulasPorAnalisis[analisisId] = [...porId.values()];
+        this.cargandoFormulas[analisisId] = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.cargandoFormulas[analisisId] = false;
+        this.erroresFormulas[analisisId] = 'No se pudieron consultar las variantes. Reintenta sin perder tus datos.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+  formulaSeleccionada(indice: number): FormulaCotizacion | undefined {
+    const linea = this.lineas.at(indice);
+    return this.formulasPorAnalisis[linea.get('analisisId')?.value]?.find(f => f.id === linea.get('formulaVersionId')?.value);
+  }
+  seleccionarFormula(indice:number, id:string): void {
+    if (this.esSoloLectura) return;
+    const linea=this.lineas.at(indice);
+    if (linea.get('formulaVersionId')?.value === id) return;
+    if (!id) {
+      linea.patchValue({formulaVersionId:'',metodoNorma:'',limiteCuantificacion:'',unidad:'',soloCotizacion:false});
+      this.formulario.markAsDirty();
+      return;
+    }
+    const formula=this.formulasPorAnalisis[linea.get('analisisId')?.value]?.find(f=>f.id===id);
+    if (!formula) return;
+    if (!formula.metodoNorma || formula.activa === false) {
+      this.error = 'Elige una variante activa con método documentado. Las versiones históricas se conservan solo para consulta.';
+      return;
+    }
+    this.error = '';
+    linea.patchValue({formulaVersionId:id,descripcion:formula.nombre,metodoNorma:formula.metodoNorma ?? '',
+      limiteCuantificacion:formula.limiteCuantificacion ?? '',unidad:formula.unidadResultado,soloCotizacion:formula.soloCotizacion});
+    this.formulario.markAsDirty();
+  }
+
   get lineas(): FormArray { return this.formulario.controls.lineas; }
   get solicitudSeleccionada(): SolicitudRespuesta | undefined {
     const id = this.formulario.controls.solicitudId.value;
@@ -77,10 +195,12 @@ export class CotizacionComponent implements OnInit {
     return this.catalogo.filter((analisis) => !usados.has(analisis.id));
   }
   get catalogoFiltrado(): AnalisisCatalogo[] {
-    const texto = this.filtroAnalisis.trim().toLocaleLowerCase();
-    return this.catalogoDisponible.filter((analisis) =>
-      !texto || `${analisis.codigo} ${analisis.nombre}`.toLocaleLowerCase().includes(texto));
+    const normalizar = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
+    const texto = normalizar(this.filtroAnalisis);
+    return this.catalogo.filter((analisis) =>
+      !texto || normalizar(`${analisis.codigo} ${analisis.nombre}`).includes(texto));
   }
+  yaAgregado(id: string): boolean { return this.lineas.controls.some(linea => linea.get('analisisId')?.value === id); }
   get esBorrador(): boolean { return this.cotizacion?.estado === 'borrador'; }
   get esEmitida(): boolean { return this.cotizacion?.estado === 'emitida'; }
   get puedeCrearNuevaVersion(): boolean {
@@ -95,7 +215,9 @@ export class CotizacionComponent implements OnInit {
     }, 0));
   }
   get descuentoEstimado(): number {
-    return this.redondear(Math.min(Math.max(Number(this.formulario.controls.descuento.value), 0), this.subtotalEstimado));
+    const valor = Math.max(Number(this.formulario.controls.descuento.value), 0);
+    return this.redondear(Math.min(this.modoDescuento === 'porcentaje'
+      ? this.subtotalEstimado * Math.min(valor, 100) / 100 : valor, this.subtotalEstimado));
   }
   get impuestoEstimado(): number {
     const porcentaje = Math.min(Math.max(Number(this.formulario.controls.porcentajeImpuesto.value), 0), 100);
@@ -250,6 +372,7 @@ export class CotizacionComponent implements OnInit {
       precioUnitario: analisis.precioVigente,
       subtotal: this.redondear(analisis.precioVigente),
     }));
+    this.cargarFormulas(analisis.id);
     this.analisisNuevoId = '';
     this.formulario.markAsDirty();
     this.claveEmision = undefined;
@@ -272,7 +395,11 @@ export class CotizacionComponent implements OnInit {
       this.error = 'Agrega al menos un análisis y usa cantidades positivas.';
       return;
     }
-    if (payload.descuento > this.subtotalEstimado) {
+    if (this.modoDescuento === 'porcentaje' && Number(this.formulario.controls.descuento.value) > 100) {
+      this.error = 'El descuento general no puede superar el 100 %.';
+      return;
+    }
+    if (this.modoDescuento === 'monto' && Number(this.formulario.controls.descuento.value) > this.subtotalEstimado) {
       this.error = 'El descuento no puede superar el subtotal estimado.';
       return;
     }
@@ -304,6 +431,11 @@ export class CotizacionComponent implements OnInit {
     if (this.formulario.dirty) {
       this.error = 'Guarda los cambios antes de emitir.';
       return;
+    }
+    if (this.datosAbiertos) { this.error='Guarda y cierra los datos de cotización antes de emitir.'; return; }
+    if(this.cotizacion.preciosPendientes?.length){this.error='Hay productos sin precio verificado. Configúralos en Catálogo y precios y guarda tomando los precios vigentes.';this.editorAbierto=true;return;}
+    if (this.lineas.controls.some(l=>!l.get('formulaVersionId')?.value || !l.get('metodoNorma')?.value)) {
+      this.error='Selecciona una fórmula con método documentado para cada producto.';this.editorAbierto=true;return;
     }
     this.claveEmision ??= crypto.randomUUID();
     this.emitiendo = true;
@@ -370,8 +502,11 @@ export class CotizacionComponent implements OnInit {
     });
   }
 
-  seleccionarVersion(version: CotizacionRespuesta): void {
-    if (this.guardando || this.emitiendo || this.creandoVersion) return;
+  async seleccionarVersion(version: CotizacionRespuesta): Promise<void> {
+    if (this.guardando || this.emitiendo || this.creandoVersion || this.datosCotizacion?.guardando) return;
+    if ((this.formulario.dirty || this.datosCotizacion?.modificado) && !await this.confirmacion.confirmar({
+      titulo:'Cambiar versión',mensaje:'Hay cambios sin guardar.',textoConfirmar:'Descartar y abrir versión'}))return;
+    this.datosAbiertos=false;this.cerrarVistaPrevia();
     this.aplicarCotizacion(version);
     this.motivoNuevaVersion = '';
     this.claveNuevaVersion = undefined;
@@ -391,7 +526,7 @@ export class CotizacionComponent implements OnInit {
         const url = URL.createObjectURL(archivo);
         const enlace = document.createElement('a');
         enlace.href = url;
-        enlace.download = `cotizacion-${cotizacion.numeroOrden}-v${cotizacion.numeroVersion}.pdf`;
+        enlace.download = `cotizacion-${cotizacion.numeroDocumento ?? cotizacion.numeroOrden}-v${cotizacion.numeroVersion}.pdf`;
         enlace.click();
         URL.revokeObjectURL(url);
         this.descargandoDocumento = false;
@@ -499,6 +634,9 @@ export class CotizacionComponent implements OnInit {
       codigo: [linea?.codigo ?? ''],
       descripcion: [linea?.descripcion ?? ''],
       metodoNorma: [linea?.metodoNorma ?? ''],
+      formulaVersionId: [linea?.formulaVersionId ?? ''],
+      limiteCuantificacion: [linea?.limiteCuantificacion ?? ''],
+      soloCotizacion: [linea?.soloCotizacion ?? false],
       unidad: [linea?.unidad ?? ''],
       cantidad: [linea?.cantidad ?? 1, [Validators.min(0.000001), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]],
       precioUnitario: [linea?.precioUnitario ?? 0],
@@ -508,6 +646,7 @@ export class CotizacionComponent implements OnInit {
 
   private aplicarCotizacion(cotizacion: CotizacionRespuesta): void {
     this.cotizacion = cotizacion;
+    this.modoDescuento = 'monto';
     this.formulario.patchValue({
       solicitudId: cotizacion.solicitudId,
       descuento: cotizacion.descuento,
@@ -516,10 +655,11 @@ export class CotizacionComponent implements OnInit {
       observaciones: cotizacion.observaciones ?? '',
     });
     this.lineas.clear();
-    cotizacion.lineas.forEach((linea) => this.lineas.push(this.nuevaLinea(linea)));
+    cotizacion.lineas.forEach((linea) => {this.lineas.push(this.nuevaLinea(linea)); if (linea.analisisId) this.cargarFormulas(linea.analisisId, linea.formulaVersionId ?? undefined);});
     if (!cotizacion.lineas.length) this.lineas.push(this.nuevaLinea());
     this.formulario.markAsPristine();
     this.claveEmision = undefined;
+    this.actualizarPrecios = false;
   }
 
   private actualizarHistorial(cotizacion: CotizacionRespuesta): void {
@@ -537,17 +677,19 @@ export class CotizacionComponent implements OnInit {
     const raw = this.formulario.getRawValue();
     return {
       lineas: this.lineasValidas(),
-      descuento: Number(raw.descuento),
+      descuento: this.descuentoEstimado,
       porcentajeImpuesto: Number(raw.porcentajeImpuesto),
       vigenteHasta: this.opcional(raw.vigenteHasta),
       observaciones: this.opcional(raw.observaciones),
+      ...(this.actualizarPrecios ? {actualizarPrecios:true} : {}),
     };
   }
 
-  private lineasValidas(): Array<{ analisisId: string; cantidad: number }> {
+  private lineasValidas(): Array<{ analisisId: string; cantidad: number; formulaVersionId?: string }> {
     return this.lineas.getRawValue()
       .filter((linea) => !!linea.analisisId)
-      .map((linea) => ({ analisisId: linea.analisisId, cantidad: Number(linea.cantidad) }));
+      .map((linea) => ({ analisisId: linea.analisisId, cantidad: Number(linea.cantidad),
+        ...(linea.formulaVersionId ? {formulaVersionId:linea.formulaVersionId} : {}) }));
   }
 
   private mensajeError(estado: number, predeterminado: string): string {

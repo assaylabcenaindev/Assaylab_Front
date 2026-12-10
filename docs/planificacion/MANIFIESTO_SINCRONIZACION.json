@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/JOURT1/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "b27034f382ad4aa03cfeb3053b20619f6305dfc4"
+    "commit": "7ae57930681109a0789290c70d60a4486bbbe0e9"
   },
-  "sincronizado_utc": "2026-11-26T19:03:54Z",
+  "sincronizado_utc": "2026-12-10T05:07:05Z",
   "sincronizado_por": {
     "equipo": "EQUIPO-01",
-    "sesion": "EQUIPO-01-20261126-correo-jira-panel"
+    "sesion": "EQUIPO-01-20261126-muestras-etapas-navegacion"
   },
   "archivos": [
     {
@@ -26,15 +26,15 @@
     },
     {
       "ruta": "DECISIONES_Y_BLOQUEOS.md",
-      "sha256": "a75a2764f622a2b0cb30f1408058a9d468df549300a5abd5c12b406086fafe24"
+      "sha256": "0c30dc786206012d025084c20a25dbf1b851a65f95ea74b14394dbef478b17b2"
     },
     {
       "ruta": "ENTREGAS.md",
-      "sha256": "f61ede4c56c9d7042afa355cc828c5d65604c8fe550328f56f621f4bb3885492"
+      "sha256": "1961f96a11616c03121386543223d23d63b0ee9cf4a8e4f66874d21d60aa6718"
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "6c7a385a408b9f50124cf7cd45c797a1ed6e774261baa9ddc6d22adf2ae1809f"
+      "sha256": "c012cb5538e4e4dbf9fbd9f446d85c028d049e05871222b33ffb463fd1b05333"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "8715db3a810acd4479a2cc757f30dd711b4115780b1f074d04209d3939ba3030"
+      "sha256": "e1448fde484468f1c39f2a9ea9bcee855238645778b4f062b2ee1c54ea13d3d4"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",
@@ -94,7 +94,7 @@
     },
     {
       "ruta": "TASKS.md",
-      "sha256": "7a5f1f71d042a35bcf8b2298d3732ae2234815753d4e2b1c0e79051b18d8f7c2"
+      "sha256": "1ef2d56815089d3d009eed227bf4764e2242bc9a44ab27b8e53cf37e11d4dee4"
     },
     {
       "ruta": "TURNOS_Y_COLA.md",
@@ -102,7 +102,7 @@
     },
     {
       "ruta": "dashboard_avance_jira.html",
-      "sha256": "10924ecb79ea2546e5951a299e86680d7351a7b2eb76e3296b421324ebd17915"
+      "sha256": "c10a7566ac76f4ea0fe66d8850deb40f6e44b6eb6857e1a288479647aed304d6"
     },
     {
       "ruta": "dashboard_avance_jira.js",

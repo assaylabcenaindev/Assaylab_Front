@@ -24,7 +24,7 @@ describe('SolicitudComponent', () => {
   beforeEach(() => {
     confirmacion = jasmine.createSpyObj<ConfirmacionService>('ConfirmacionService', ['confirmar']);
     confirmacion.confirmar.and.returnValue(Promise.resolve(true));
-    api = jasmine.createSpyObj<SolicitudesService>('SolicitudesService', ['casos', 'listar', 'obtener', 'crear', 'actualizar', 'eliminarBorrador', 'validar', 'enviarRevision', 'estadoCorreoRevision', 'reenviarRevision', 'analisisPorCaso', 'analisisDisponibles', 'analisisDisponiblesPaginados', 'analisisSeleccionados']);
+    api = jasmine.createSpyObj<SolicitudesService>('SolicitudesService', ['casos', 'listar', 'obtener', 'documento', 'crear', 'actualizar', 'eliminarBorrador', 'validar', 'enviarRevision', 'estadoCorreoRevision', 'reenviarRevision', 'analisisPorCaso', 'analisisDisponibles', 'analisisDisponiblesPaginados', 'analisisSeleccionados']);
     api.casos.and.returnValue(of([]));
     api.listar.and.returnValue(of({ items: [persistida], pagina: 1, tamano: 50, total: 1 }));
     api.obtener.and.returnValue(of(persistida));
@@ -44,11 +44,93 @@ describe('SolicitudComponent', () => {
     });
   });
 
+  it('abre el PDF desde los datos de la solicitud y libera su vista al cerrar', () => {
+    const c=TestBed.createComponent(SolicitudComponent).componentInstance;
+    const crear=spyOn(URL,'createObjectURL').and.returnValue('blob:solicitud-prueba');
+    const revocar=spyOn(URL,'revokeObjectURL');
+    api.documento.and.returnValue(of(new Blob(['%PDF-prueba'],{type:'application/pdf'})));
+    c.verPdf(persistida);
+    expect(api.documento).toHaveBeenCalledWith(persistida.id);
+    expect(crear).toHaveBeenCalled();expect(c.vistaPdf).toBeDefined();
+    expect(c.cargandoPdfId).toBeUndefined();
+    c.cerrarPdf();expect(revocar).toHaveBeenCalledWith('blob:solicitud-prueba');expect(c.vistaPdf).toBeUndefined();
+  });
+
   it('no carga catálogos ni listados hasta abrir la vista que los necesita', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.ngOnInit();
     expect(api.listar).not.toHaveBeenCalled();
     expect(api.analisisDisponiblesPaginados).not.toHaveBeenCalled();
+  });
+
+  it('muestra una sola ficha con identificación, toma de muestra y organolépticos sin guía ni campos retirados', () => {
+    const fixture = TestBed.createComponent(SolicitudComponent);
+    const c = fixture.componentInstance;
+    c.pasoActual = 3;
+    c.muestras.at(0).patchValue({ nombre: 'Producto sintético', matriz: 'Azúcar y derivados', lote: '001' });
+    fixture.detectChanges();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const etiquetas = [...fixture.nativeElement.querySelectorAll('.sample > .form-grid label')]
+      .map((label: Element) => label.textContent ?? '');
+
+    expect(fixture.nativeElement.querySelectorAll('.sample').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.report-field-guide')).toBeNull();
+    expect(texto).not.toContain('Así se corresponden tus datos con el informe');
+    expect(texto).not.toContain('Agregar muestra');
+    expect(texto).not.toContain('Recepción y ejecución del laboratorio');
+    expect(texto).not.toContain('Información sanitaria, estabilidad o nutricional');
+    expect(texto).not.toContain('Muestreo de superficie');
+    expect(texto).not.toContain('Validación de desinfectante');
+    expect(texto).not.toContain('Servicio y oferta');
+    expect(texto).not.toContain('Número de oferta de servicios');
+    expect(c.pasos.map(p => p.titulo)).toEqual(['Facturación', 'Datos del informe', 'Muestra', 'Análisis']);
+    for (const campo of ['marca', 'cantidad', 'conservacion', 'observaciones', 'tipoEnvase', 'contenidoDeclarado']) {
+      expect(fixture.nativeElement.querySelector(`[formControlName="${campo}"]`)).toBeNull();
+    }
+    expect(etiquetas[0]).toContain('MUESTRA');
+    expect(etiquetas[1]).toContain('DESCRIPCIÓN');
+    for (const etiqueta of ['FECHA/HORA DE TOMA DE MUESTRA', 'LUGAR DE TOMA DE MUESTRA', 'RESPONSABLE', 'MUESTRA TOMADA POR']) {
+      expect(etiquetas.some((t) => t.includes(etiqueta))).toBeTrue();
+    }
+    expect(fixture.nativeElement.querySelector('app-organolepticos-editor')).not.toBeNull();
+    expect(texto).toContain('Características organolépticas');
+  });
+
+  it('permite avanzar con mínimos de muestra sin inventar recepción ni datos nutricionales', () => {
+    const c = TestBed.createComponent(SolicitudComponent).componentInstance;
+    c.pasoActual = 3;
+    c.muestras.at(0).patchValue({
+      nombre: 'Producto', matriz: 'Alimento', cantidad: '1 unidad', conservacion: 'ambiente',
+      informacionSanitariaNutricional: { aplica: true },
+    });
+    c.irAlPaso(4);
+    expect(c.pasoActual).toBe(4);
+    expect(c.muestras.at(0).get('fechaRecepcion')?.value).toBe('');
+    expect(c.muestras.at(0).get('muestraTomadaPor')?.value).toBe('');
+  });
+
+  it('carga los otros parámetros sin perderlos ni compartir las filas con la respuesta original', () => {
+    const c = TestBed.createComponent(SolicitudComponent).componentInstance;
+    const otros = [{ parametro: 'Consistencia', resultado: 'Espesa' }];
+    const muestra = c.nuevaMuestra({ nombre: 'Producto', organolepticos: { color: 'Ámbar', otros } });
+    expect(muestra.controls.organolepticos.value.otros).toEqual(otros);
+    expect(muestra.controls.organolepticos.value.otros).not.toBe(otros);
+    expect(muestra.controls.organolepticos.value.otros![0]).not.toBe(otros[0]);
+  });
+
+  it('vuelve al listado de origen manteniendo filtros y cambios del formulario', async () => {
+    const c = TestBed.createComponent(SolicitudComponent).componentInstance;
+    c.pestanaActiva = 'estado';
+    c.filtro = 'producto';
+    c.paginaSolicitudes = 2;
+    await c.editar(persistida);
+    c.formulario.controls.tipoServicio.setValue('Cambio sin guardar');
+    c.formulario.markAsDirty();
+    c.volverAlListado();
+    expect(c.pestanaActiva).toBe('estado');
+    expect(c.filtro).toBe('producto');
+    expect(c.formulario.controls.tipoServicio.value).toBe('Cambio sin guardar');
+    expect(c.formulario.dirty).toBeTrue();
   });
 
   it('recupera una solicitud nueva al volver desde otro módulo', () => {
@@ -68,7 +150,7 @@ describe('SolicitudComponent', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.ngOnInit();
 
-    expect(componente.pasoActual).toBe(5);
+    expect(componente.pasoActual).toBe(4);
     expect(componente.formulario.controls.cliente.controls.razonSocial.value).toBe('Solicitud sin guardar');
     expect(componente.muestras.at(0).get('nombre')?.value).toBe('Muestra temporal');
     expect(componente.seleccionados).toEqual(['humedad']);
@@ -86,11 +168,11 @@ describe('SolicitudComponent', () => {
       razonSocial: 'Solicitud en navegación',
     });
     componente.formulario.markAsDirty();
-    componente.pasoActual = 4;
+    componente.pasoActual = 3;
     TestBed.flushEffects();
     (componente as unknown as { persistirBorradorLocal(): void }).persistirBorradorLocal();
 
-    expect(servicio.obtener()?.pasoActual).toBe(4);
+    expect(servicio.obtener()?.pasoActual).toBe(3);
     expect(sessionStorage.length).toBe(0);
   });
 
@@ -120,7 +202,7 @@ describe('SolicitudComponent', () => {
       of({ items: [], pagina: 2, tamano: 20, total: 36 }),
     );
 
-    componente.pasoActual = 5;
+    componente.pasoActual = 4;
     componente.ngOnInit();
     componente.cambiarPaginaAnalisis(2);
 
@@ -204,9 +286,34 @@ describe('SolicitudComponent', () => {
     expect(componente.muestras.at(0).get('analisisIds')?.value).toEqual(['humedad', 'proteina']);
   });
 
+  it('en el paso 4 muestra solo código y nombre tanto en catálogo como al seleccionar, conservando la búsqueda', () => {
+    const f = TestBed.createComponent(SolicitudComponent);
+    const c = f.componentInstance;
+    const item = { id: 'humedad', codigo: 'HuMatSec', nombre: 'Humedad y Materia Seca',
+      tipo: 'fisicoquimico', metodoNorma: 'Por confirmar con el laboratorio', unidad: '%',
+      referencia: 'Referencia sintética', tieneFormula: true };
+    api.analisisDisponiblesPaginados.and.returnValue(of({ items: [item], pagina: 1, tamano: 20, total: 1 }));
+    c.pasoActual = 4; c.cargarAnalisis(); f.detectChanges();
+    const catalogo = f.nativeElement.querySelector('.analysis-list:not(.selected-analyses) .analysis') as HTMLElement;
+    expect(catalogo.textContent?.trim()).toBe('HuMatSec — Humedad y Materia Seca');
+    expect(catalogo.querySelector('small')).toBeNull();
+    (catalogo.querySelector('input[type=checkbox]') as HTMLInputElement).click(); f.detectChanges();
+    const seleccionado = f.nativeElement.querySelector('.selected-analyses .analysis') as HTMLElement;
+    expect(seleccionado.textContent?.trim()).toBe('HuMatSec — Humedad y Materia Seca');
+    expect(seleccionado.querySelector('small')).toBeNull();
+    expect(c.seleccionados).toEqual(['humedad']);
+    c.cambiarBusquedaAnalisis('humedad');
+    expect(c.busquedaAnalisis).toBe('humedad');
+    c.cargarAnalisis(1);
+    expect(api.analisisDisponiblesPaginados).toHaveBeenCalledWith(1, 20, 'humedad');
+    expect(c.fichaSeleccionada('humedad')?.metodoNorma).toBe('Por confirmar con el laboratorio');
+    expect(api.crear).not.toHaveBeenCalled();
+    expect(api.actualizar).not.toHaveBeenCalled();
+  });
+
   it('al limpiar la búsqueda conserva los seleccionados y cierra el catálogo hasta volver a abrirlo', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
-    componente.pasoActual = 5;
+    componente.pasoActual = 4;
     componente.ngOnInit();
     componente.alternarAnalisis('humedad', true);
     componente.cambiarBusquedaAnalisis('humedad');
@@ -219,21 +326,19 @@ describe('SolicitudComponent', () => {
     expect(api.analisisDisponiblesPaginados).toHaveBeenCalledTimes(2);
   });
 
-  it('conserva una selección de análisis diferente para cada muestra', () => {
+  it('mantiene una sola muestra y conserva sus análisis en el payload', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.formulario.controls.cliente.patchValue({ identificacion: '0991234567001', razonSocial: 'Cliente' });
     componente.muestras.at(0).patchValue({ nombre: 'Panela' });
     componente.alternarAnalisis('humedad', true);
-    componente.agregarMuestra();
-    componente.muestras.at(1).patchValue({ nombre: 'Agua' });
     componente.alternarAnalisis('sodio', true);
     api.crear.and.returnValue(of(persistida));
 
     componente.guardar();
 
     const payload = api.crear.calls.mostRecent().args[0];
-    expect(payload.muestras[0].analisisIds).toEqual(['humedad']);
-    expect(payload.muestras[1].analisisIds).toEqual(['sodio']);
+    expect(payload.muestras.length).toBe(1);
+    expect(payload.muestras[0].analisisIds).toEqual(['humedad', 'sodio']);
     expect(payload.analisisIds).toEqual(['humedad', 'sodio']);
   });
 
@@ -259,21 +364,58 @@ describe('SolicitudComponent', () => {
     expect(componente.mensajePaso).toBe('');
   });
 
-  it('exige análisis en cada muestra antes de llegar a entrega sin caso obligatorio', () => {
+  it('no tiene paso de entrega y no avanza más allá de análisis', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
-    componente.pasoActual = 5;
+    componente.pasoActual = 4;
     spyOn(window, 'scrollTo');
 
+    expect(componente.pasos.length).toBe(4);
+    expect(componente.pasos.some((paso) => paso.titulo === 'Entrega')).toBeFalse();
+
     componente.continuarPaso();
 
-    expect(componente.pasoActual).toBe(5);
+    expect(componente.pasoActual).toBe(4);
+  });
+
+  it('bloquea generar desde análisis si falta un análisis y conserva el paso 4', async () => {
+    const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
+    componente.pasoActual = 4;
+    spyOn(window, 'scrollTo');
+    componente.formulario.controls.cliente.patchValue({
+      identificacion: '0991234567001', razonSocial: 'Cliente', email: 'cliente@prueba.local', direccion: 'Quito',
+    });
+    componente.formulario.controls.datosInforme.patchValue({
+      identificacion: '0991234567001', razonSocial: 'Cliente', destinatario: 'Calidad', email: 'cliente@prueba.local', direccion: 'Quito',
+    });
+    componente.formulario.controls.tipoServicio.setValue('Físico-químico');
+    componente.muestras.at(0).patchValue({ nombre: 'Panela', matriz: 'Alimento', cantidad: '1 kg', conservacion: 'ambiente' });
+
+    await componente.generarSolicitud();
+
+    expect(componente.pasoActual).toBe(4);
     expect(componente.faltaAnalisis(componente.muestras.at(0))).toBeTrue();
     expect(componente.mensajePaso).toContain('al menos un análisis');
+    expect(componente.error).toContain('Completa los datos obligatorios');
+    expect(confirmacion.confirmar).not.toHaveBeenCalled();
+    expect(api.crear).not.toHaveBeenCalled();
+  });
 
-    componente.muestras.at(0).get('analisisIds')?.setValue(['humedad']);
-    componente.continuarPaso();
+  it('en el paso 4 ofrece generar la solicitud sin pedir forma de entrega', () => {
+    const fixture = TestBed.createComponent(SolicitudComponent);
+    const componente = fixture.componentInstance;
+    componente.pasoActual = 4;
+    fixture.detectChanges();
 
-    expect(componente.pasoActual).toBe(6);
+    const seccion = fixture.nativeElement.querySelector('.step-section') as HTMLElement;
+    const boton = [...seccion.querySelectorAll('button')]
+      .find((b) => b.textContent?.includes('Generar solicitud de análisis')) as HTMLButtonElement | undefined;
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+    expect(fixture.nativeElement.querySelectorAll('.request-steps button').length).toBe(4);
+    expect(texto).not.toContain('Forma prevista de entrega');
+    expect(texto).not.toContain('Forma de entrega');
+    expect(boton).toBeTruthy();
+    expect(boton?.disabled).toBeFalse();
   });
 
   it('conserva la nueva versión devuelta por validar antes de editar', () => {
@@ -302,7 +444,7 @@ describe('SolicitudComponent', () => {
     expect(componente.formulario.controls.datosInforme.controls.telefono.value).toBe('111');
   });
 
-  it('envía enums S09 como cadenas y omite fechas vacías', () => {
+  it('omite fechas vacías y campos retirados de la captura inicial', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.formulario.controls.cliente.patchValue({ identificacion: '0991234567001', razonSocial: 'Cliente S09' });
     const muestra = componente.muestras.at(0);
@@ -315,8 +457,10 @@ describe('SolicitudComponent', () => {
 
     const payload = api.crear.calls.mostRecent().args[0];
     expect(payload.entrega?.formaInforme).toBe('fisicoYDigital');
-    expect(payload.muestras[0].conservacion).toBe('refrigeracion');
-    expect(payload.muestras[0].superficie?.tipo).toBe('inerte');
+    expect(payload.muestras[0].conservacion).toBeUndefined();
+    expect(payload.muestras[0].superficie).toBeUndefined();
+    expect(payload.muestras[0].fechaRecepcion).toBeUndefined();
+    expect(payload.muestras[0].tipoEnvase).toBeUndefined();
     expect(payload.muestras[0].fechaElaboracion).toBeUndefined();
   });
 
@@ -336,7 +480,6 @@ describe('SolicitudComponent', () => {
     const componente = TestBed.createComponent(SolicitudComponent).componentInstance;
     componente.formulario.controls.cliente.patchValue({ identificacion: '0991234567001', razonSocial: 'Cliente', email: 'cliente@prueba.local', direccion: 'Quito' });
     componente.formulario.controls.datosInforme.patchValue({ identificacion: '0991234567001', razonSocial: 'Cliente', destinatario: 'Calidad', email: 'cliente@prueba.local', direccion: 'Quito' });
-    componente.formulario.controls.tipoServicio.setValue('Físico-químico');
     componente.muestras.at(0).patchValue({ nombre: 'Panela', matriz: 'Alimento', cantidad: '1 kg', conservacion: 'ambiente', descripcion: 'Panela molida', muestraTomadaPor: 'Cliente', tipoEnvase: 'Funda', contenidoDeclarado: '1 kg', analisisIds: ['humedad'] });
     api.crear.and.returnValue(of({ ...persistida, entrega: { formaInforme: 'digital' } }));
     api.validar.and.returnValue(of({ completa: true, faltantes: [], version: 5 }));
@@ -346,6 +489,8 @@ describe('SolicitudComponent', () => {
 
     expect(confirmacion.confirmar).toHaveBeenCalledWith(jasmine.objectContaining({ textoConfirmar: 'Generar y enviar' }));
     expect(api.crear).toHaveBeenCalled();
+    expect(api.crear.calls.mostRecent().args[0].tipoServicio).toBeUndefined();
+    expect(api.crear.calls.mostRecent().args[0].numeroOfertaServicios).toBeUndefined();
     expect(api.validar).toHaveBeenCalledWith(persistida.id);
     expect(api.enviarRevision).toHaveBeenCalledWith(persistida.id);
     expect(componente.editando?.estado).toBe('PENDIENTEREVISIONCLIENTE');

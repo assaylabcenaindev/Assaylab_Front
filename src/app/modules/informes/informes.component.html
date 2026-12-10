@@ -1,70 +1,24 @@
-<main class="reports-page">
+<main class="reports-page" [class.editing-report]="!!editandoInformeId">
   <header class="page-header">
     <div>
       <p class="eyebrow">Emisión documental</p>
       <h1>Informes de resultados</h1>
       <p>Revisa los datos, atiende observaciones y emite el PDF final con verificación por QR.</p>
     </div>
-    <button type="button" class="secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
+    <button *ngIf="!editandoInformeId" type="button" class="secondary" (click)="cargar()" [disabled]="cargando">Actualizar</button>
   </header>
 
   <p class="message success" *ngIf="aviso" role="status">{{ aviso }}</p>
   <p class="message error" *ngIf="error && !editandoInformeId && !emision" role="alert">{{ error }}</p>
 
-  <nav class="module-tabs" aria-label="Secciones de informes de resultados">
+  <nav *ngIf="!editandoInformeId" class="module-tabs" aria-label="Secciones de informes de resultados">
     <button type="button" [class.active]="vista === 'pendientes'" (click)="cambiarVista('pendientes')">
       Revisión y emisión <span>{{ informesPendientes.length }}</span>
     </button>
-    <button type="button" *ngIf="auth.tienePermiso('INFORME_FIRMAR')"
-      [class.active]="vista === 'credenciales'" (click)="cambiarVista('credenciales')">Firma y sello institucionales</button>
     <button type="button" [class.active]="vista === 'finales'" (click)="cambiarVista('finales')">
       Todos los informes finales <span>{{ totalFinales }}</span>
     </button>
   </nav>
-
-  <section class="credentials-panel" *ngIf="vista === 'credenciales' && auth.tienePermiso('INFORME_FIRMAR')">
-    <header>
-      <p class="eyebrow">Credenciales institucionales</p>
-      <h2>Firma y sello del informe final</h2>
-      <p>Las imágenes vigentes se usan cuando Administración o Dirección Técnica emiten con logo, firma y sello.</p>
-    </header>
-    <div class="credentials-grid">
-      <article class="credential-card">
-        <div>
-          <h3>Firma institucional</h3>
-          <p>Usa el bloque completo con la firma, nombre, cargo y razón social.</p>
-        </div>
-        <div class="credential-preview">
-          <img *ngIf="firmaImagenUrl" [src]="firmaImagenUrl" alt="Firma institucional activa">
-          <span *ngIf="!firmaImagenUrl">Todavía no hay una firma registrada</span>
-        </div>
-        <small *ngIf="firmaActiva">{{ firmaActiva.nombreArchivo }} · {{ firmaActiva.creadaEn | date:'medium' }}</small>
-        <div class="signature-actions">
-          <label class="file-button" for="firma">Elegir firma</label>
-          <input id="firma" type="file" accept="image/png,image/jpeg" (change)="seleccionarFirma($event)">
-          <span *ngIf="archivoFirma">{{ archivoFirma.name }}</span>
-          <button type="button" (click)="guardarFirma()" [disabled]="!archivoFirma || !!procesandoId">Guardar firma</button>
-        </div>
-      </article>
-      <article class="credential-card">
-        <div>
-          <h3>Sello institucional</h3>
-          <p>Registra por separado la imagen oficial del sello del laboratorio.</p>
-        </div>
-        <div class="credential-preview">
-          <img *ngIf="selloImagenUrl" [src]="selloImagenUrl" alt="Sello institucional activo">
-          <span *ngIf="!selloImagenUrl">Todavía no hay un sello registrado</span>
-        </div>
-        <small *ngIf="selloActivo">{{ selloActivo.nombreArchivo }} · {{ selloActivo.creadaEn | date:'medium' }}</small>
-        <div class="signature-actions">
-          <label class="file-button" for="sello">Elegir sello</label>
-          <input id="sello" type="file" accept="image/png,image/jpeg" (change)="seleccionarSello($event)">
-          <span *ngIf="archivoSello">{{ archivoSello.name }}</span>
-          <button type="button" (click)="guardarSello()" [disabled]="!archivoSello || !!procesandoId">Guardar sello</button>
-        </div>
-      </article>
-    </div>
-  </section>
 
   <section class="reports-panel" *ngIf="vista === 'pendientes'" [attr.aria-busy]="cargando">
     <p class="loading" *ngIf="cargando">Consultando órdenes listas para informe…</p>
@@ -73,7 +27,7 @@
       <h2>No hay órdenes listas para informe</h2>
       <p>Cuando una orden complete todos sus análisis y sea enviada a informe, aparecerá aquí.</p>
     </div>
-    <details class="report-help">
+    <details class="report-help" *ngIf="!editandoInformeId">
       <summary><i class="pi pi-info-circle" aria-hidden="true"></i> Cómo revisar y emitir</summary>
       <dl>
         <dt>Abrir vista previa interna</dt><dd>Abre el borrador del laboratorio.</dd>
@@ -83,17 +37,17 @@
         <dt>Emitir informe final</dt><dd>Administración o Dirección Técnica pueden previsualizar el formato y confirmar el envío. El PDF queda disponible en el portal y se envía al correo registrado.</dd>
       </dl>
     </details>
-    <article class="report-card" *ngFor="let informe of informesPendientes">
-      <div>
+    <article class="report-card" *ngFor="let informe of informesMostrados" [class.is-editing]="!!editandoInformeId">
+      <div *ngIf="!editandoInformeId">
         <span class="status" [attr.data-state]="informe.estado || 'Pendiente'">{{ informe.informeId ? etiquetaEstado(informe.estado) : 'Pendiente de vista previa' }}</span>
         <h2>{{ informe.numeroOrden }}</h2>
-        <p>{{ informe.cantidadAnalisis }} análisis · enviada {{ informe.enviadaAInformeEn | date:'medium' }}<span *ngIf="informe.numeroVersion"> · versión {{ informe.numeroVersion }}</span></p>
-        <small *ngIf="informe.autorizadoEn">Autorizado: {{ informe.autorizadoEn | date:'medium' }}</small>
-        <small *ngIf="informe.emitidoEn">Emisión final: {{ informe.emitidoEn | date:'medium' }}</small>
+        <p>{{ informe.cantidadAnalisis }} análisis · enviada {{ informe.enviadaAInformeEn | fechaApp:'hora' }}<span *ngIf="informe.numeroVersion"> · versión {{ informe.numeroVersion }}</span></p>
+        <small *ngIf="informe.autorizadoEn">Autorizado: {{ informe.autorizadoEn | fechaApp:'hora' }}</small>
+        <small *ngIf="informe.emitidoEn">Emisión final: {{ informe.emitidoEn | fechaApp:'hora' }}</small>
         <small class="annulled" *ngIf="informe.motivoAnulacion">Motivo de anulación: {{ informe.motivoAnulacion }}</small>
         <small *ngIf="informe.vistaPreviaCompartida && informe.estado === 'EnRevision'">Vista previa compartida. La respuesta del cliente es opcional.</small>
       </div>
-      <div class="actions">
+      <div class="actions" *ngIf="!editandoInformeId">
         <button type="button" *ngIf="!informe.informeId || informe.estado === 'ListaParaNuevaVersion'"
           (click)="prepararVistaPrevia(informe)" [disabled]="!!procesandoId">
           {{ procesandoId === informe.ordenTrabajoId ? 'Preparando…' : informe.informeId ? 'Preparar nueva versión' : 'Preparar vista previa' }}
@@ -124,62 +78,98 @@
         <ng-container *ngIf="seleccion.informe.ordenTrabajoId === informe.ordenTrabajoId"
           [ngTemplateOutlet]="formatoEmision" [ngTemplateOutletContext]="{ $implicit: seleccion }"></ng-container>
       </ng-container>
-      <form class="report-details" *ngIf="editandoInformeId && editandoInformeId === informe.informeId" (ngSubmit)="guardarComplementos()">
-        <div class="historical-heading"><div><h3>{{ aplicandoObservacion ? 'Aplicar corrección' : 'Datos del informe' }} · {{ informe.numeroOrden }}</h3>
-          <p>Guarda los cambios para actualizar el borrador. Después puedes abrir la versión vigente, compartirla con el cliente o emitirla.</p></div>
-          <button type="button" class="secondary" (click)="editandoInformeId = undefined">Cerrar</button></div>
-        <div class="report-fields">
-          <label>Cliente<input name="clienteInforme" [(ngModel)]="complementos.datosDescriptivos.cliente" maxlength="250" required></label>
-          <label>Dirección del cliente<input name="direccionCliente" [(ngModel)]="complementos.datosDescriptivos.direccionCliente" maxlength="500"></label>
-          <label>Muestra<input name="muestraInforme" [(ngModel)]="complementos.datosDescriptivos.muestra" maxlength="250" required></label>
-          <label>Descripción de la muestra<input name="descripcionMuestra" [(ngModel)]="complementos.datosDescriptivos.descripcion" maxlength="500"></label>
-          <label>Lote o identificación<input name="loteMuestra" [(ngModel)]="complementos.datosDescriptivos.lote" maxlength="200"></label>
-          <label>Fecha de elaboración<input name="fechaElaboracion" [(ngModel)]="complementos.datosDescriptivos.fechaElaboracion" maxlength="100"></label>
-          <label>Fecha de vencimiento<input name="fechaVencimiento" [(ngModel)]="complementos.datosDescriptivos.fechaVencimiento" maxlength="100"></label>
-          <label>Fecha de recepción<input name="fechaRecepcion" [(ngModel)]="complementos.datosDescriptivos.fechaRecepcion" maxlength="100"></label>
-          <label>Contenido declarado<input name="contenidoDeclarado" [(ngModel)]="complementos.datosDescriptivos.contenidoDeclarado" maxlength="150"></label>
-          <label>Tipo de envase<input name="tipoEnvase" [(ngModel)]="complementos.datosDescriptivos.tipoEnvase" maxlength="250"></label>
-          <label>Título complementario (opcional)<input name="tituloComplementario" [(ngModel)]="complementos.tituloComplementario" maxlength="150" placeholder="Ej. Certificado de control de calidad"></label>
-          <label>Fecha y hora de toma de muestra<input name="fechaHoraTomaMuestra" [(ngModel)]="complementos.fechaHoraTomaMuestra" maxlength="100"></label>
-          <label>Lugar de toma<input name="lugarTomaMuestra" [(ngModel)]="complementos.lugarTomaMuestra" maxlength="250"></label>
-          <label>Responsable de la toma<input name="responsableToma" [(ngModel)]="complementos.responsableToma" maxlength="200"></label>
-          <label>Muestra tomada por<input name="muestraTomadaPor" [(ngModel)]="complementos.muestraTomadaPor" maxlength="200"></label>
-          <label>Periodo de ensayo<input name="periodoEnsayo" [(ngModel)]="complementos.periodoEnsayo" maxlength="100"></label>
-          <label>Temperatura de recepción<input name="temperaturaRecepcion" [(ngModel)]="complementos.temperaturaRecepcion" maxlength="100"></label>
-          <label>Condición de recepción<input name="condicionRecepcion" [(ngModel)]="complementos.condicionRecepcion" maxlength="500"></label>
-          <label>Contenido encontrado<input name="contenidoEncontrado" [(ngModel)]="complementos.contenidoEncontrado" maxlength="100"></label>
-        </div>
-        <h4>Características organolépticas</h4>
-        <div class="report-fields" *ngFor="let dato of complementos.organolepticos; let indice = index">
-          <label>Parámetro
-            <select [name]="'organoleptico-parametro-' + indice" [(ngModel)]="dato.parametro" required>
-              <option value="">Selecciona un parámetro…</option>
-              <option *ngFor="let opcion of parametrosOrganolepticos" [value]="opcion">{{ opcion }}</option>
-              <option value="Otro">Otro (escribir)</option>
-            </select>
-          </label>
-          <label *ngIf="dato.parametro === 'Otro'">Parámetro (otro)
-            <input [name]="'organoleptico-parametro-otro-' + indice" [(ngModel)]="dato.parametroOtro" maxlength="100" placeholder="Escribe el parámetro" required>
-          </label>
-          <label>Resultado
-            <select [name]="'organoleptico-resultado-' + indice" [(ngModel)]="dato.resultado" required>
-              <option value="">Selecciona un resultado…</option>
-              <option *ngFor="let opcion of resultadosOrganolepticos" [value]="opcion">{{ opcion }}</option>
-              <option value="Otro">Otro (escribir)</option>
-            </select>
-          </label>
-          <label *ngIf="dato.resultado === 'Otro'">Resultado (otro)
-            <input [name]="'organoleptico-resultado-otro-' + indice" [(ngModel)]="dato.resultadoOtro" maxlength="200" placeholder="Escribe el resultado" required>
-          </label>
-          <button type="button" class="danger-outline" (click)="quitarOrganoleptico(indice)">Quitar</button>
-        </div>
-        <button type="button" class="secondary" (click)="agregarOrganoleptico()" [disabled]="complementos.organolepticos.length >= 30">Añadir característica</button>
-        <div class="report-fields report-texts">
-          <label>Equivalencias<textarea name="equivalencias" [(ngModel)]="complementos.equivalencias" maxlength="2000"></textarea></label>
-          <label>Notas<textarea name="notas" [(ngModel)]="complementos.notas" maxlength="2000"></textarea></label>
-          <label>Nota de descargo<textarea name="notaDescargo" [(ngModel)]="complementos.notaDescargo" maxlength="2000"></textarea></label>
-          <label>Comentarios<textarea name="comentarios" [(ngModel)]="complementos.comentarios" maxlength="2000"></textarea></label>
-        </div>
+      <form class="report-details verification-editor" *ngIf="editandoInformeId && editandoInformeId === informe.informeId"
+        #editorForm="ngForm" (ngSubmit)="guardarComplementos()" [attr.aria-busy]="!!procesandoId">
+        <header class="editor-heading">
+          <div><p class="eyebrow">Revisión de datos · versión {{ informe.numeroVersion }}</p>
+            <h2>{{ aplicandoObservacion ? 'Aplicar corrección' : 'Verificar datos del informe' }}</h2>
+            <p>17 datos del formato · características organolépticas · textos y anexos</p>
+            <p class="editor-code"><i class="pi pi-file-edit" aria-hidden="true"></i> {{ informe.numeroOrden }}</p>
+          </div>
+          <button pButton type="button" class="secondary" (click)="cerrarEditor()" [disabled]="!!procesandoId">
+            <i class="pi pi-arrow-left" aria-hidden="true"></i> Volver a todos los informes</button>
+        </header>
+        <aside class="source-notice">
+          <i class="pi pi-sync" aria-hidden="true"></i>
+          <div><strong>Los mismos datos, a lo largo de todo el proceso</strong>
+            <p *ngIf="complementos.sincronizarOrigen">Esta revisión reúne lo registrado en Solicitud de análisis, Cotización y Orden de trabajo.
+              Al guardar se sincronizan los datos compartidos de la muestra y del destinatario del informe.
+              Las notas y anexos son propios del informe; los PDF y versiones anteriores no se sobrescriben.</p>
+            <p>La fecha de emisión se fija automáticamente al emitir el informe final; no es la recepción ni el período de ensayo.</p>
+            <p *ngIf="!complementos.sincronizarOrigen">Este documento agrupa varias muestras o su origen no está en la etapa de informe.
+              Solo pueden guardarse complementos propios del informe; los datos compartidos requieren identificar su muestra.
+              Revisa las muestras individualmente en Solicitud u Orden de trabajo.</p>
+            <p *ngIf="origenActualizado"><strong>Hay cambios posteriores en el origen.</strong> Estás viendo los datos actuales
+              de la muestra; al guardar se incorporarán a una nueva versión de la vista previa.</p>
+          </div>
+        </aside>
+        <details class="completion-check" [class.complete]="!faltantesDatosFinales.length">
+          <summary><i class="pi" [class.pi-check-circle]="!faltantesDatosFinales.length"
+            [class.pi-info-circle]="!!faltantesDatosFinales.length" aria-hidden="true"></i>
+            {{ faltantesDatosFinales.length ? faltantesDatosFinales.length + ' datos pendientes antes de emitir' : 'Datos mínimos completos: verifica su exactitud' }}
+          </summary>
+          <ul *ngIf="faltantesDatosFinales.length"><li *ngFor="let campo of faltantesDatosFinales">{{ campo }}</li></ul>
+          <p>Puedes guardar un borrador incompleto. Registra solo información conocida y observada; no inventes fechas.</p>
+        </details>
+        <fieldset [disabled]="!!procesandoId" class="editor-body">
+        <section class="editor-section" aria-labelledby="seccion-cliente">
+          <header class="section-heading"><span class="section-icon"><i class="pi pi-building" aria-hidden="true"></i></span>
+            <div><h3 id="seccion-cliente">Cliente del informe</h3><p>Datos del destinatario, no de facturación.</p></div></header>
+          <div class="report-fields">
+            <label><app-etiqueta-informe campo="cliente"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="clienteInforme" [(ngModel)]="complementos.datosDescriptivos.cliente" maxlength="250" required></textarea></label>
+            <label><app-etiqueta-informe campo="direccionCliente"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="direccionCliente" [(ngModel)]="complementos.datosDescriptivos.direccionCliente" maxlength="500"></textarea></label>
+          </div>
+        </section>
+        <section class="editor-section" aria-labelledby="seccion-muestra">
+          <header class="section-heading"><span class="section-icon"><i class="pi pi-box" aria-hidden="true"></i></span>
+            <div><h3 id="seccion-muestra">Identificación de la muestra</h3><p>La muestra es el tipo de producto; la descripción identifica el producto concreto.</p></div></header>
+          <div class="report-fields">
+            <label><app-etiqueta-informe campo="muestra"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="muestraInforme" [(ngModel)]="complementos.datosDescriptivos.muestra" maxlength="250" required></textarea></label>
+            <label><app-etiqueta-informe campo="descripcion"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="descripcionMuestra" [(ngModel)]="complementos.datosDescriptivos.descripcion" maxlength="500"></textarea></label>
+            <label><app-etiqueta-informe campo="lote"></app-etiqueta-informe><input pInputText name="loteMuestra" [(ngModel)]="complementos.datosDescriptivos.lote" maxlength="100"></label>
+            <label><app-etiqueta-informe campo="tipoEnvase"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="tipoEnvase" [(ngModel)]="complementos.datosDescriptivos.tipoEnvase" maxlength="250"></textarea></label>
+            <label><app-etiqueta-informe campo="fechaElaboracion"></app-etiqueta-informe><app-fecha-documental name="fechaElaboracion" etiqueta="Fecha de elaboración" [(ngModel)]="complementos.datosDescriptivos.fechaElaboracion" [disabled]="!!procesandoId"></app-fecha-documental></label>
+            <label><app-etiqueta-informe campo="fechaVencimiento"></app-etiqueta-informe><app-fecha-documental name="fechaVencimiento" etiqueta="Fecha de vencimiento" [(ngModel)]="complementos.datosDescriptivos.fechaVencimiento" [disabled]="!!procesandoId"></app-fecha-documental></label>
+          </div>
+        </section>
+        <section class="editor-section" aria-labelledby="seccion-toma">
+          <header class="section-heading"><span class="section-icon"><i class="pi pi-map-marker" aria-hidden="true"></i></span>
+            <div><h3 id="seccion-toma">Toma y procedencia</h3><p>Información de la recolección, si consta.</p></div></header>
+          <div class="report-fields">
+            <label><app-etiqueta-informe campo="fechaHoraToma"></app-etiqueta-informe><app-fecha-documental name="fechaHoraTomaMuestra" etiqueta="Fecha y hora de toma" [conHora]="true" [(ngModel)]="complementos.fechaHoraTomaMuestra" [disabled]="!!procesandoId"></app-fecha-documental></label>
+            <label><app-etiqueta-informe campo="lugarToma"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="lugarTomaMuestra" [(ngModel)]="complementos.lugarTomaMuestra" maxlength="250"></textarea></label>
+            <label><app-etiqueta-informe campo="muestraTomadaPor"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="muestraTomadaPor" [(ngModel)]="complementos.muestraTomadaPor" maxlength="200"></textarea></label>
+            <label><app-etiqueta-informe campo="responsableToma"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="responsableToma" [(ngModel)]="complementos.responsableToma" maxlength="200"></textarea></label>
+          </div>
+        </section>
+        <section class="editor-section" aria-labelledby="seccion-recepcion">
+          <header class="section-heading"><span class="section-icon"><i class="pi pi-calendar" aria-hidden="true"></i></span>
+            <div><h3 id="seccion-recepcion">Recepción y ejecución</h3><p>Cantidades y condiciones verificadas por el laboratorio.</p></div></header>
+          <div class="report-fields">
+            <label><app-etiqueta-informe campo="fechaRecepcion"></app-etiqueta-informe><app-fecha-documental name="fechaRecepcion" etiqueta="Fecha de recepción" [(ngModel)]="complementos.datosDescriptivos.fechaRecepcion" [disabled]="!!procesandoId"></app-fecha-documental></label>
+            <label><app-etiqueta-informe campo="temperaturaRecepcion"></app-etiqueta-informe><input pInputText name="temperaturaRecepcion" [(ngModel)]="complementos.temperaturaRecepcion" maxlength="100" placeholder="Ambiente, refrigeración o valor medido"></label>
+            <label><app-etiqueta-informe campo="contenidoDeclarado"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="contenidoDeclarado" [(ngModel)]="complementos.datosDescriptivos.contenidoDeclarado" maxlength="150"></textarea></label>
+            <label><app-etiqueta-informe campo="contenidoEncontrado"></app-etiqueta-informe><textarea pTextarea [autoResize]="true" rows="2" name="contenidoEncontrado" [(ngModel)]="complementos.contenidoEncontrado" maxlength="100"></textarea></label>
+            <div class="full-width"><app-etiqueta-informe campo="periodoEnsayo"></app-etiqueta-informe><app-periodo-ensayo name="periodoEnsayo" [(ngModel)]="complementos.periodoEnsayo" [disabled]="!!procesandoId"></app-periodo-ensayo></div>
+          </div>
+        </section>
+        <section class="editor-section" aria-labelledby="seccion-organolepticos">
+          <header class="section-heading"><span class="section-icon"><i class="pi pi-eye" aria-hidden="true"></i></span>
+            <div><h3 id="seccion-organolepticos">Características organolépticas</h3><p>Solo las observadas; puedes añadir otros parámetros.</p></div></header>
+          <app-organolepticos-editor name="organolepticosInforme" modo="informe"
+            [(ngModel)]="complementos.organolepticos" [disabled]="!!procesandoId"></app-organolepticos-editor>
+        </section>
+        <section class="editor-section" aria-labelledby="seccion-notas">
+          <header class="section-heading"><span class="section-icon"><i class="pi pi-align-left" aria-hidden="true"></i></span>
+            <div><h3 id="seccion-notas">Textos del informe</h3><p>Se conservan en esta versión del documento.</p></div></header>
+          <div class="report-texts">
+            <label>Título complementario (opcional)<input pInputText name="tituloComplementario" [(ngModel)]="complementos.tituloComplementario" maxlength="150" placeholder="Ej. Certificado de control de calidad"></label>
+            <label>Equivalencias<textarea pTextarea [autoResize]="true" rows="3" name="equivalencias" [(ngModel)]="complementos.equivalencias" maxlength="2000"></textarea><small>{{ complementos.equivalencias.length }} / 2000</small></label>
+            <label>Notas<textarea pTextarea [autoResize]="true" rows="4" name="notas" [(ngModel)]="complementos.notas" maxlength="2000"></textarea><small>{{ complementos.notas.length }} / 2000</small></label>
+            <label>Nota de descargo<textarea pTextarea [autoResize]="true" rows="4" name="notaDescargo" [(ngModel)]="complementos.notaDescargo" maxlength="2000"></textarea><small>{{ complementos.notaDescargo.length }} / 2000</small></label>
+            <label>Comentarios<textarea pTextarea [autoResize]="true" rows="4" name="comentarios" [(ngModel)]="complementos.comentarios" maxlength="2000"></textarea><small>{{ complementos.comentarios.length }} / 2000</small></label>
+          </div>
+        </section>
         <section class="annex-editor">
           <div class="historical-heading">
             <div><h4>Anexos del informe</h4><p>El anexo de información nutricional reproduce el cuadro del formato físico; también puedes usar una tabla libre.</p></div>
@@ -220,13 +210,27 @@
               </div>
               <p class="annex-hint"><strong>Cantidad por porción</strong> · agrega los nutrientes y su % de valor diario.</p>
               <div class="annex-row" *ngFor="let fila of nutricional.filas; let indiceFila = index">
-                <label>Nutriente
-                  <select [name]="'nutriente-' + indiceAnexo + '-' + indiceFila" [ngModel]="fila.etiqueta"
-                    (ngModelChange)="seleccionarNutriente(indiceAnexo, indiceFila, $event)" required>
-                    <option value="">Selecciona un nutriente…</option>
-                    <option *ngFor="let opcion of nutrientesAnexo" [value]="opcion.etiqueta">{{ opcion.etiqueta }} ({{ opcion.unidad }})</option>
-                  </select>
-                </label>
+                <div class="nutrient-identity">
+                  <label>Nutriente
+                    <select [name]="'nutriente-' + indiceAnexo + '-' + indiceFila"
+                      [ngModel]="esNutrientePersonalizado(fila) ? '__otro__' : fila.etiqueta"
+                      (ngModelChange)="seleccionarNutriente(indiceAnexo, indiceFila, $event)" required>
+                      <option value="">Selecciona un nutriente…</option>
+                      <option *ngFor="let opcion of nutrientesAnexo" [value]="opcion.etiqueta">{{ opcion.etiqueta }} ({{ opcion.unidad }})</option>
+                      <option value="__otro__">Otro (escribir)</option>
+                    </select>
+                  </label>
+                  <div class="custom-nutrient-fields" *ngIf="esNutrientePersonalizado(fila)">
+                    <label>Nombre del nutriente *
+                      <textarea pTextarea [autoResize]="true" rows="2" [name]="'nutriente-otro-' + indiceAnexo + '-' + indiceFila"
+                        [(ngModel)]="fila.etiqueta" maxlength="150" required placeholder="Ej. Vitamina C"></textarea>
+                    </label>
+                    <label>Unidad (si aplica)
+                      <input pInputText [name]="'nutriente-unidad-' + indiceAnexo + '-' + indiceFila"
+                        [(ngModel)]="fila.unidad" maxlength="20" placeholder="Ej. mg">
+                    </label>
+                  </div>
+                </div>
                 <label>Valor *<input [name]="'nutriente-valor-' + indiceAnexo + '-' + indiceFila" [(ngModel)]="fila.valor" maxlength="50" required></label>
                 <label>% Valor Diario<input [name]="'nutriente-porcentaje-' + indiceAnexo + '-' + indiceFila" [(ngModel)]="fila.porcentaje" maxlength="20"></label>
                 <button type="button" class="danger-outline" (click)="quitarFilaNutricional(indiceAnexo, indiceFila)">Quitar fila</button>
@@ -248,15 +252,23 @@
                 <button type="button" class="secondary" (click)="agregarDatoAnexo(indiceAnexo)" [disabled]="anexo.datos.length >= 80">Añadir fila</button>
               </div>
             </ng-template>
-            <label>Notas del anexo<textarea [name]="'anexo-notas-' + indiceAnexo" [(ngModel)]="anexo.notas" maxlength="2000"></textarea></label>
             <div class="annex-actions">
               <button type="button" class="danger-outline" (click)="quitarAnexo(indiceAnexo)">Quitar anexo</button>
             </div>
           </article>
         </section>
 
+        </fieldset>
         <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
-        <button type="submit" [disabled]="!!procesandoId">{{ procesandoId ? 'Guardando…' : aplicandoObservacion ? 'Aplicar y preparar nueva versión' : 'Guardar y actualizar vista previa' }}</button>
+        <footer class="editor-footer">
+          <div><strong><i class="pi pi-shield" aria-hidden="true"></i> Guardado con historial</strong>
+            <small>{{ complementos.sincronizarOrigen ? 'Sincroniza los datos compartidos y conserva la versión anterior.' : 'Conserva la versión anterior del borrador.' }} No emite el informe.</small></div>
+          <div class="editor-footer-actions">
+            <button pButton type="button" class="secondary" (click)="cerrarEditor()" [disabled]="!!procesandoId">Volver a la bandeja</button>
+            <button pButton type="submit" [disabled]="!!procesandoId || editorForm.invalid">
+              <i class="pi pi-save" aria-hidden="true"></i> {{ procesandoId ? 'Guardando…' : 'Guardar y actualizar vista previa' }}</button>
+          </div>
+        </footer>
       </form>
       <ng-container *ngIf="panelAccion as panel">
         <ng-container *ngIf="panel.informeId === informe.informeId">
@@ -264,7 +276,7 @@
         </ng-container>
       </ng-container>
     </article>
-    <nav class="pagination" *ngIf="paginaPendientes > 1 || hayMasPendientes" aria-label="Páginas de informes pendientes">
+    <nav class="pagination" *ngIf="!editandoInformeId && (paginaPendientes > 1 || hayMasPendientes)" aria-label="Páginas de informes pendientes">
       <button type="button" class="secondary" [disabled]="cargando || paginaPendientes === 1" (click)="cargarPendientes(paginaPendientes - 1)">Anterior</button>
       <span>Página {{ paginaPendientes }}</span>
       <button type="button" class="secondary" [disabled]="cargando || !hayMasPendientes" (click)="cargarPendientes(paginaPendientes + 1)">Siguiente</button>
@@ -297,7 +309,7 @@
       <label><input type="radio" name="formatoEmision" [checked]="seleccion.conFirmaYSello === true"
         (change)="seleccion.conFirmaYSello = true"
         [disabled]="!firmaActiva || !selloActivo"> Con logo, firma y sello</label>
-      <p *ngIf="!firmaActiva || !selloActivo">Para emitir con firma y sello, registra las dos imágenes en <button type="button" class="secondary" (click)="cambiarVista('credenciales')">Firma y sello</button>.</p>
+      <p *ngIf="!firmaActiva || !selloActivo">Para emitir con firma y sello, registra las dos imágenes en <a routerLink="/administracion/plantillas">Plantillas institucionales → Informe de resultados → Firma y sello</a>.</p>
     </fieldset>
     <p *ngIf="seleccion.informe.estado === 'Autorizado'">Se usará el formato de la autorización técnica registrada.</p>
     <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
@@ -338,7 +350,7 @@
         <span class="status" data-state="Emitido">{{ item.origen }}</span>
         <h3>{{ item.codigo }}</h3>
         <p>{{ item.clienteNombre }} · {{ item.clienteEmail || 'Sin correo registrado' }}</p>
-        <small>{{ item.muestra }}<span *ngIf="item.fecha"> · {{ item.fecha | date:'mediumDate' }}</span></small>
+        <small>{{ item.muestra }}<span *ngIf="item.fecha"> · {{ item.fecha | fechaApp }}</span></small>
         <small *ngIf="item.informe?.estado === 'Anulado'" class="annulled">Informe anulado; el PDF se conserva para auditoría.</small>
         <small *ngIf="item.historico && !item.historico.datosVerificados">Transcripción pendiente de revisión; consulta el PDF original.</small>
       </div>
@@ -400,7 +412,7 @@
       <button type="submit" *ngIf="!soloLecturaHistorico" [disabled]="guardandoHistorico || motivoTranscripcion.trim().length < 5">Guardar transcripción</button>
       <div *ngIf="revisionesHistoricas.length">
         <h4>Cambios anteriores</h4>
-        <p *ngFor="let revision of revisionesHistoricas">{{ revision.creadaEn | date:'medium' }} · {{ revision.motivo }}</p>
+        <p *ngFor="let revision of revisionesHistoricas">{{ revision.creadaEn | fechaApp:'hora' }} · {{ revision.motivo }}</p>
       </div>
     </form>
   </section>

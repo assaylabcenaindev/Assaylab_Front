@@ -156,10 +156,10 @@
 
 .request-steps {
   position: sticky;
-  top: 0;
+  top: calc(var(--header-height, 70px) + .5rem);
   z-index: 3;
   display: grid;
-  grid-template-columns: repeat(6, minmax(110px, 1fr));
+  grid-template-columns: repeat(4, minmax(110px, 1fr));
   gap: 8px;
   margin-bottom: 18px;
   padding: 10px;
@@ -351,6 +351,12 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
+
+.form-grid.columna-unica {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.form-grid > * { min-width: 0; overflow-wrap: anywhere; }
 
 .wide {
   grid-column: 1 / -1;
@@ -584,11 +590,6 @@ textarea[aria-required='true'].ng-touched.ng-invalid {
 .sample-analysis-selector + .workflow-note { margin: 12px 0 0; }
 .empty-filter { grid-column: 1 / -1; margin: 0; padding: 20px; border: 1px dashed var(--lab-border); border-radius: 8px; text-align: center; color: #667254; }
 .organoleptic-fieldset { background: #fff; }
-.organoleptic-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
 
 .check,
 .analysis {
@@ -905,26 +906,11 @@ input[readonly] {
 .client-review small,
 .request-list td small { display: block; margin-top: 5px; color: #68748a; }
 
-.delivery-note {
-  display: grid;
-  align-content: center;
-  gap: 5px;
-  min-height: 48px;
-  padding: 12px 15px;
-  border-left: 4px solid var(--lab-primary);
-  border-radius: 10px;
-  background: #f6fbf5;
-  color: #34425b;
-}
-
-.delivery-note strong { color: var(--lab-primary-dark); }
-.delivery-note span { font-size: 13px; line-height: 1.45; }
-
 @media (max-width: 900px) {
   .module-tabs { grid-template-columns: 1fr; }
   .saved-filters { grid-template-columns: 1fr 1fr; }
   .saved-filters button { grid-column: 1 / -1; }
-  .request-steps { grid-template-columns: repeat(6, 135px); }
+  .request-steps { grid-template-columns: repeat(4, 135px); }
   .page-header {
     flex-direction: column;
   }
@@ -938,7 +924,6 @@ input[readonly] {
     grid-template-columns: 1fr;
   }
 
-  .organoleptic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .subsection-heading { flex-direction: column; }
 
@@ -996,5 +981,6 @@ input[readonly] {
   .analysis-pagination .secondary-btn { flex: 1; }
 
 
-  .organoleptic-grid { grid-template-columns: 1fr; }
 }
+
+.solicitud-pdf-fondo{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:1100;padding:16px}.solicitud-pdf-fondo section{width:min(1100px,96vw);background:white;border-radius:12px;padding:16px}.solicitud-pdf-fondo header{display:flex;justify-content:space-between;align-items:center}.solicitud-pdf-fondo iframe{width:100%;height:78vh}

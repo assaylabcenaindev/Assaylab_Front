@@ -159,6 +159,8 @@ export interface AnexoInforme {
 }
 
 export interface ComplementosInforme {
+  sincronizarOrigen?: boolean;
+  origenSha256?: string;
   datosDescriptivos?: DatosDescriptivosInforme;
   snapshotSha256: string;
   fechaHoraTomaMuestra: string;
@@ -167,6 +169,7 @@ export interface ComplementosInforme {
   muestraTomadaPor: string;
   periodoEnsayo: string;
   temperaturaRecepcion: string;
+  /** Dato legado sin captura en formularios; se conserva para no borrar el historial. */
   condicionRecepcion: string;
   contenidoEncontrado: string;
   organolepticos: { parametro: string; resultado: string; parametroOtro?: string; resultadoOtro?: string }[];
@@ -179,6 +182,9 @@ export interface ComplementosInforme {
 }
 
 export interface DatosInformeEditable {
+  origenActualizado?: boolean;
+  informeId?: string;
+  origen?: { solicitudId: string; sha256: string; cantidadMuestras: number; puedeSincronizar: boolean };
   snapshotSha256: string;
   datos: Omit<ComplementosInforme, 'datosDescriptivos'> & Partial<DatosDescriptivosInforme>;
 }

@@ -49,4 +49,37 @@ describe('SolicitudesService', () => {
     const request = http.expectOne('/api/v1/solicitudes/0199b4aa-1000-7000-8000-000000000002');
     request.flush({ id: '0199b4aa-1000-7000-8000-000000000002', numeroOrden: 'SOL-1', estado: 'BORRADOR', clienteId: '0199b4aa-1000-7000-8000-000000000003', muestras: [{ id: muestraId, nombre: 'Agua' }], analisisIds: [], version: 1 });
   });
+  it('envía fechas mensuales y otros parámetros sin inventar fechas DateOnly', () => {
+    service.actualizarTrazabilidad('sol-1', 4, [{
+      muestraId: 'm-1', fechaElaboracion: '09/2026', fechaVencimiento: '2028-09',
+      fechaRecepcion: '2026-09-24', periodoEnsayo: '2026-09-24 — 2026-09-25',
+      organolepticos: { otros: [{ parametro: 'Consistencia', resultado: 'Espesa' }] },
+    }]).subscribe();
+    const r = http.expectOne('/api/v1/solicitudes/sol-1/muestras/trazabilidad');
+    const m = r.request.body.muestras[0];
+    expect(m.fechaElaboracion).toBeNull();
+    expect(m.fechaVencimiento).toBeNull();
+    expect(m.fechaRecepcion).toBe('2026-09-24');
+    expect(m.datosDocumentales.fechaElaboracion).toBe('09/2026');
+    expect(m.organolepticos.otros[0].parametro).toBe('Consistencia');
+    r.flush({});
+  });
+  it('actualiza identificación en OT con versión de Solicitud y precisión documental', () => {
+    service.actualizarMuestraOrden('ot-1', 'identificacion', 7,
+      [{ muestraId: 'm', fechaElaboracion: '2026-09', responsableToma: 'Cliente' }]).subscribe();
+    const r = http.expectOne('/api/v1/ot/ot-1/muestras/identificacion');
+    expect(r.request.headers.get('If-Match')).toBe('"7"');
+    expect(r.request.body.muestras[0]).toEqual({
+      muestraId: 'm', fechaElaboracion: null, responsableToma: 'Cliente',
+      datosDocumentales: { fechaElaboracion: '2026-09', responsableToma: 'Cliente' },
+    });
+    r.flush({});
+  });
+  it('recepción en OT no incorpora un objeto documental vacío ni campos de identificación', () => {
+    service.actualizarMuestraOrden('ot-1', 'recepcion', 8,
+      [{ muestraId: 'm', contenidoDeclarado: '100 g', temperaturaRecepcion: '20 °C' }]).subscribe();
+    const r = http.expectOne('/api/v1/ot/ot-1/muestras/recepcion');
+    expect(r.request.body.muestras[0]).toEqual({ muestraId: 'm', contenidoDeclarado: '100 g', temperaturaRecepcion: '20 °C' });
+    r.flush({});
+  });
 });

@@ -16,6 +16,7 @@ export interface ClienteCotizacionSnapshot {
 export interface LineaCotizacionEntrada {
   analisisId: string;
   cantidad: number;
+  formulaVersionId?: string | null;
 }
 
 export interface LineaCotizacionRespuesta extends LineaCotizacionEntrada {
@@ -26,6 +27,9 @@ export interface LineaCotizacionRespuesta extends LineaCotizacionEntrada {
   unidad?: string;
   precioUnitario: number;
   subtotal: number;
+  limiteCuantificacion?: string | null;
+  soloCotizacion?: boolean;
+  grupo?: string | null;
 }
 
 export interface ActualizarCotizacionRequest {
@@ -34,6 +38,7 @@ export interface ActualizarCotizacionRequest {
   porcentajeImpuesto: number;
   vigenteHasta?: string;
   observaciones?: string;
+  actualizarPrecios?: boolean;
 }
 
 export interface CotizacionRespuesta {
@@ -57,11 +62,51 @@ export interface CotizacionRespuesta {
   motivoVersion?: string;
   documentoId?: string;
   version: number;
+  numeroDocumento?: string;
+  datosModificadosEn?: string;
+  preciosPendientes?: string[] | null;
+}
+
+export interface DatosDocumentoCotizacion {
+  titulo: string; destinatario?: string | null; email?: string | null; telefono?: string | null;
+  introduccion?: string | null; nota?: string | null; formaPago?: string | null;
+  validezOferta?: string | null; informacionMuestras?: string | null; tiempoEntrega?: string | null;
+  preciosPendientes?: string[] | null;
+}
+export interface DatosCotizacionRespuesta {
+  datos: DatosDocumentoCotizacion; numeroDocumento: string; version: number; versionSolicitud: number;
+  editable: boolean; puedeSincronizarSolicitud: boolean;
+  datosModificadosEn?: string;
+}
+export interface FormulaCotizacion {
+  numeroVariante?: number;
+  id: string; analisisId: string; nombre?: string; numeroVersion: number;
+  metodoNorma?: string | null; limiteCuantificacion?: string | null; unidadResultado: string; soloCotizacion: boolean;
+  tipoConfiguracion?: 'resultadoDirecto' | 'formula' | 'valorConstante';
+  expresion?: string;
+  activa?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
 export class CotizacionesService {
   private readonly http = inject(HttpClient);
+
+  formulas(analisisId: string, incluirVersionId?: string) {
+    const params = incluirVersionId ? { incluirVersionId } : undefined;
+    return this.http.get<FormulaCotizacion[]>(`/api/v1/cotizaciones/formulas/${analisisId}`, { params });
+  }
+  datosDocumento(id: string) {
+    return this.http.get<DatosCotizacionRespuesta>(`/api/v1/cotizaciones/${id}/datos-documento`);
+  }
+  guardarDatos(id: string, version: number, datos: DatosDocumentoCotizacion,
+    versionSolicitud: number, sincronizarSolicitud: boolean, motivo: string) {
+    return this.http.put<DatosCotizacionRespuesta>(`/api/v1/cotizaciones/${id}/datos-documento`,
+      { datos, versionSolicitud, sincronizarSolicitud, motivo },
+      { headers: new HttpHeaders({ 'If-Match': `"${version}"` }) });
+  }
+  vistaPrevia(id: string) {
+    return this.http.get(`/api/v1/cotizaciones/${id}/vista-previa`, { responseType: 'blob' });
+  }
 
   crearDesdeSolicitud(solicitudId: string): Observable<CotizacionRespuesta> {
     return this.http.post<CotizacionRespuesta>(

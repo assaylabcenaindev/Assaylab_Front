@@ -1,13 +1,22 @@
 import { CommonModule } from '@angular/common';
+import { CAMPOS_INFORME, EtiquetaInformeComponent } from '../../shared/etiqueta-informe.component';
+import { OrganolepticosEditorComponent } from '../../shared/organolepticos-editor.component';
+import { FechaDocumentalComponent } from '../../shared/fecha-documental.component';
+import { FechaAppPipe } from '../../shared/fecha-app.pipe';
+import { PeriodoEnsayoComponent } from '../../shared/periodo-ensayo.component';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { ButtonModule } from 'primeng/button';
 import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize, of, Subscription, switchMap, timeout } from 'rxjs';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import {
-  AnexoNutricional, ClienteHistoricoOpcion, ComplementosInforme, DatosDescriptivosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
+  AnexoNutricional, AnexoNutricionalFila, ClienteHistoricoOpcion, ComplementosInforme, DatosDescriptivosInforme, DatosHistoricos, EstadoInforme, FirmaUsuario, InformeBandeja,
   InformeHistoricoResumen, InformesService, RevisionHistoricaResumen,
 } from '../../core/services/informes.service';
 
@@ -28,7 +37,8 @@ type InformeFinalVista = {
 @Component({
   selector: 'app-informes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+    imports: [CommonModule, FormsModule, RouterLink, EtiquetaInformeComponent, OrganolepticosEditorComponent,
+     FechaDocumentalComponent, PeriodoEnsayoComponent, InputTextModule, TextareaModule, ButtonModule, FechaAppPipe],
   templateUrl: './informes.component.html',
   styleUrl: './informes.component.css',
 })
@@ -84,14 +94,8 @@ export class InformesComponent implements OnInit, OnDestroy {
   panelAccion?: { informeId: string; tipo: 'correccion' | 'anulacion' };
   editandoInformeId?: string;
   aplicandoObservacion = false;
+  origenActualizado = false;
   private abrirEditorTrasCargar?: string;
-  readonly parametrosOrganolepticos = [
-    'Color', 'Olor', 'Sabor', 'Textura', 'Aspecto', 'Estado', 'Apariencia',
-  ];
-  readonly resultadosOrganolepticos = [
-    'Característico', 'Característica', 'Blanda', 'Homogéneo', 'Sólido',
-    'Semisólido', 'Homogénea', 'Líquido',
-  ];
   readonly nutrientesAnexo = [
     { etiqueta: 'Grasa Total', unidad: 'g' },
     { etiqueta: 'Ácidos Grasos Saturados', unidad: 'g' },
@@ -105,6 +109,7 @@ export class InformesComponent implements OnInit, OnDestroy {
     { etiqueta: 'Azucares', unidad: 'g' },
     { etiqueta: 'Proteina', unidad: 'g' },
   ];
+  private readonly nutrientesPersonalizados = new WeakSet<AnexoNutricionalFila>();
   emision?: { informe: InformeBandeja; conFirmaYSello?: boolean };
   private readonly clavesEmision = new Map<string, string>();
   complementos: FormularioInforme = this.complementosVacios();
@@ -126,13 +131,49 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   get informesPendientes(): InformeBandeja[] { return this.informes; }
+  get informesMostrados(): InformeBandeja[] {
+    return this.editandoInformeId ? this.informes.filter(i => i.informeId === this.editandoInformeId) : this.informes;
+  }
   finalesPagina: InformeFinalVista[] = [];
 
   get totalPaginasFinales(): number {
     return Math.max(1, Math.ceil(this.totalFinales / this.tamanoPaginaFinales));
   }
 
-  cambiarVista(vista: VistaInformes): void {
+  private complementosOriginales = '';
+  private lecturaComplementos?: Subscription;
+
+  get faltantesDatosFinales(): string[] {
+    const d = this.complementos.datosDescriptivos;
+    const c = this.complementos;
+    return [
+      [d.cliente, 'cliente'], [d.direccionCliente, 'direccionCliente'],
+      [d.muestra, 'muestra'], [d.descripcion, 'descripcion'],
+      [d.fechaRecepcion, 'fechaRecepcion'], [d.tipoEnvase, 'tipoEnvase'],
+      [c.muestraTomadaPor, 'muestraTomadaPor'], [c.periodoEnsayo, 'periodoEnsayo'],
+      [c.temperaturaRecepcion, 'temperaturaRecepcion'], [c.contenidoEncontrado, 'contenidoEncontrado'],
+    ].filter(([valor]) => !valor?.trim()).map(([, campo]) => CAMPOS_INFORME[campo!].nombre);
+  }
+
+  async cerrarEditor(): Promise<boolean> {
+    if (this.procesandoId) return false;
+    if (this.editandoInformeId && JSON.stringify(this.complementos) !== this.complementosOriginales
+      && !await this.confirmacion.confirmar({
+        titulo: 'Cerrar datos del informe', mensaje: 'Hay cambios sin guardar.',
+        textoConfirmar: 'Descartar cambios y cerrar',
+      })) return false;
+    this.editandoInformeId = undefined;
+    this.cdr.markForCheck();
+    return true;
+  }
+
+  async cambiarVista(vista: VistaInformes): Promise<void> {
+    if (this.lecturaComplementos && !this.lecturaComplementos.closed) {
+      this.lecturaComplementos.unsubscribe();
+      this.procesandoId = undefined;
+    }
+    if (this.procesandoId) return;
+    if (this.editandoInformeId && !await this.cerrarEditor()) return;
     this.vista = vista;
     this.cancelarPanel();
     this.editandoInformeId = undefined;
@@ -446,17 +487,22 @@ export class InformesComponent implements OnInit, OnDestroy {
     });
   }
 
-  editarComplementos(informe: InformeBandeja): void {
+  async editarComplementos(informe: InformeBandeja): Promise<void> {
     if (!informe.informeId || this.procesandoId
       || (informe.estado !== 'EnRevision' && informe.estado !== 'ObservacionesPendientes')) return;
+    if (this.editandoInformeId && !await this.cerrarEditor()) return;
     this.cancelarPanel();
     this.cerrarEmision();
     this.aplicandoObservacion = informe.estado === 'ObservacionesPendientes';
     this.iniciar(informe.informeId);
-    this.api.obtenerDatos(informe.informeId).subscribe({
-      next: ({ datos, snapshotSha256 }) => {
+    this.lecturaComplementos = this.api.obtenerDatos(informe.informeId)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ datos, snapshotSha256, origen, origenActualizado }) => {
         const vacios = this.complementosVacios();
         this.complementos = { ...vacios, snapshotSha256 };
+        this.complementos.sincronizarOrigen = origen?.puedeSincronizar ?? false;
+        this.complementos.origenSha256 = origen?.sha256;
+        this.origenActualizado = origenActualizado ?? false;
         const camposTexto = ['fechaHoraTomaMuestra', 'lugarTomaMuestra', 'responsableToma', 'muestraTomadaPor',
           'periodoEnsayo', 'temperaturaRecepcion', 'condicionRecepcion', 'contenidoEncontrado',
           'equivalencias', 'notas', 'notaDescargo', 'comentarios', 'tituloComplementario'] as const;
@@ -475,6 +521,7 @@ export class InformesComponent implements OnInit, OnDestroy {
             nutricional: anexo.nutricional ? this.normalizarNutricional(anexo.nutricional) : null,
           })) : [];
         this.editandoInformeId = informe.informeId;
+        this.complementosOriginales = JSON.stringify(this.complementos);
         this.procesandoId = undefined;
         this.cdr.markForCheck();
       },
@@ -482,8 +529,6 @@ export class InformesComponent implements OnInit, OnDestroy {
     });
   }
 
-  agregarOrganoleptico(): void { this.complementos.organolepticos.push({ parametro: '', resultado: '' }); }
-  quitarOrganoleptico(indice: number): void { this.complementos.organolepticos.splice(indice, 1); }
   agregarAnexo(): void {
     this.complementos.anexos.push({
       titulo: 'Información nutricional', subtitulo: '', notas: '', datos: [],
@@ -510,9 +555,21 @@ export class InformesComponent implements OnInit, OnDestroy {
   quitarFilaNutricional(indiceAnexo: number, indiceFila: number): void {
     this.complementos.anexos[indiceAnexo]?.nutricional?.filas.splice(indiceFila, 1);
   }
+  esNutrientePersonalizado(fila: AnexoNutricionalFila): boolean {
+    if (this.nutrientesPersonalizados.has(fila)) return true;
+    const opcion = this.nutrientesAnexo.find(x => x.etiqueta === fila.etiqueta);
+    return !!fila.etiqueta && (!opcion || fila.unidad !== opcion.unidad);
+  }
   seleccionarNutriente(indiceAnexo: number, indiceFila: number, etiqueta: string): void {
     const fila = this.complementos.anexos[indiceAnexo]?.nutricional?.filas[indiceFila];
     if (!fila) return;
+    if (etiqueta === '__otro__') {
+      this.nutrientesPersonalizados.add(fila);
+      fila.etiqueta = '';
+      fila.unidad = '';
+      return;
+    }
+    this.nutrientesPersonalizados.delete(fila);
     fila.etiqueta = etiqueta;
     fila.unidad = this.nutrientesAnexo.find(x => x.etiqueta === etiqueta)?.unidad ?? '';
   }
@@ -524,10 +581,11 @@ export class InformesComponent implements OnInit, OnDestroy {
   guardarComplementos(): void {
     const id = this.editandoInformeId;
     if (!id || this.procesandoId) return;
-    // Reemplaza 'Otro' por el valor escrito por el usuario.
-    for (const dato of this.complementos.organolepticos) {
-      if (dato.parametro === 'Otro' && dato.parametroOtro?.trim()) dato.parametro = dato.parametroOtro.trim();
-      if (dato.resultado === 'Otro' && dato.resultadoOtro?.trim()) dato.resultado = dato.resultadoOtro.trim();
+    const parametros = this.complementos.organolepticos.map(d => d.parametro.trim().toLocaleLowerCase());
+    if (this.complementos.organolepticos.some(d => !d.parametro.trim() || !d.resultado.trim())
+      || new Set(parametros).size !== parametros.length) {
+      this.error = 'Completa parámetro y resultado de cada característica, sin repetir parámetros, o quita la fila.';
+      return;
     }
     this.iniciar(id);
     this.api.guardarComplementos(id, this.complementos).subscribe({
@@ -588,9 +646,10 @@ export class InformesComponent implements OnInit, OnDestroy {
     return this.auth.tienePermiso('INFORME_AUTORIZAR') && this.auth.tienePermiso('INFORME_FIRMAR');
   }
 
-  abrirEmision(informe: InformeBandeja): void {
+  async abrirEmision(informe: InformeBandeja): Promise<void> {
     if (this.procesandoId || !this.puedeEmitir
       || (informe.informeId && informe.estado !== 'EnRevision' && informe.estado !== 'Autorizado')) return;
+    if (this.editandoInformeId && !await this.cerrarEditor()) return;
     this.cancelarPanel();
     this.error = '';
     this.editandoInformeId = undefined;

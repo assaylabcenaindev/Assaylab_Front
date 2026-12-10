@@ -30,4 +30,13 @@ describe('FormulasService', () => {
     expect(solicitud.request.body).toEqual({ valores: { masa: '0.10', volumen: '3.00' } });
     solicitud.flush({ resultado: '0.0333', unidad: 'g/mL', formulaVersionId: 'formula-1' });
   });
+
+  it('consulta usos de una variante con paginación sin modificarla', () => {
+    servicio.usosVariante('variante-1', 2).subscribe();
+    const solicitud = http.expectOne(req =>
+      req.url === '/api/v1/formulas/variantes/variante-1/usos' && req.params.get('pagina') === '2');
+    expect(solicitud.request.method).toBe('GET');
+    solicitud.flush({ varianteId: 'variante-1', totalOrdenes: 0, totalInformes: 0,
+      pagina: 2, haySiguiente: false, items: [], ordenes: [] });
+  });
 });

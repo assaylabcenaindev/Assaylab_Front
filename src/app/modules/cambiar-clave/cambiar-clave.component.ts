@@ -14,6 +14,6 @@ export class CambiarClaveComponent {
     if (this.formulario.invalid || this.formulario.value.nuevaClave !== this.formulario.value.confirmar) { this.error = 'Revisa los campos y confirma la nueva contraseña.'; this.formulario.markAllAsTouched(); return; }
     const { claveActual, nuevaClave } = this.formulario.getRawValue(); this.guardando = true; this.error = '';
     this.auth.cambiarClave({ claveActual, nuevaClave }).pipe(finalize(() => { this.guardando = false; this.cdr.markForCheck(); })).subscribe({
-      next: () => { this.mensaje = 'Contraseña actualizada.'; void this.router.navigate([this.auth.rutaInicial()]); }, error: () => { this.error = 'No se pudo actualizar la contraseña.'; this.cdr.markForCheck(); } });
+      next: () => { this.formulario.reset(); this.auth.solicitarReingreso(); }, error: () => { this.error = 'No se pudo actualizar la contraseña.'; this.cdr.markForCheck(); } });
   }
 }

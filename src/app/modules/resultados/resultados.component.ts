@@ -1,3 +1,4 @@
+import { NumeroLaboratorioPipe } from '../../shared/numero-laboratorio.pipe';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,11 +6,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CorreccionResultado, FormularioResultado, PresentacionResultado } from '../../core/models/resultado.model';
 import { AuthService } from '../../core/services/auth.service';
 import { ResultadosService } from '../../core/services/resultados.service';
+import { FechaAppPipe } from '../../shared/fecha-app.pipe';
 
 @Component({
   selector: 'app-resultados',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [NumeroLaboratorioPipe, CommonModule, FormsModule, FechaAppPipe],
   templateUrl: './resultados.component.html',
   styleUrl: './resultados.component.css',
 })
@@ -45,6 +47,34 @@ export class ResultadosComponent implements OnInit {
   calculoVisible = false;
   resultadoPrevisualizado: string | null = null;
   private ultimoValorDirecto = '';
+  resultadosDisponibles: {id: string; nombre: string; valor: string}[] = [];
+  seleccionDependencias: Record<string,string> = {};
+  mapeoAbierto = false;
+
+  abrirMapeo(): void {
+    if (!this.formulario) return;
+    this.api.dependencias(this.formulario.resultadoId).subscribe({next: datos => {
+      this.resultadosDisponibles = datos.disponibles;
+      this.seleccionDependencias = datos.seleccionadas;
+      this.mapeoAbierto = true;
+      this.cdr.markForCheck();
+    }, error: () => { this.error = 'No se pudieron consultar los resultados disponibles.'; this.cdr.markForCheck(); }});
+  }
+
+  get camposMapeo() {
+    return (this.formulario?.formula?.dependencias ?? []).filter(d => d.analisisId === this.formulario?.analisis.id);
+  }
+
+  guardarMapeo(): void {
+    if (!this.formulario) return;
+    const seleccion = Object.fromEntries(this.camposMapeo.map(d => [d.nombre, this.seleccionDependencias[d.nombre] ?? '']));
+    if (Object.values(seleccion).some(v => !v) || new Set(Object.values(seleccion)).size !== this.camposMapeo.length) {
+      this.error = 'Escoge un resultado distinto para cada campo.'; return;
+    }
+    this.api.mapearDependencias(this.formulario.resultadoId, seleccion).subscribe({next: () => {
+      this.mapeoAbierto = false; this.cargar();
+    }, error: respuesta => { this.error = respuesta.error?.title ?? 'No se pudo guardar el mapeo.'; this.cdr.markForCheck(); }});
+  }
 
   get esFormulaCalculada(): boolean {
     return this.formulario?.formula?.tipoConfiguracion === 'formula';
@@ -97,6 +127,9 @@ export class ResultadosComponent implements OnInit {
       ...(this.formulario?.campos ?? []).map((campo) => ({ nombre: campo.clave, etiqueta: campo.etiqueta })),
     ];
     const etiquetas = new Map(nombres.map(({ nombre, etiqueta }) => [nombre, this.etiquetaVisible(etiqueta)]));
+    formula?.variables?.forEach(v => etiquetas.set(v.nombre, `${v.etiqueta} (valor que ingresa analista)`));
+    formula?.constantes?.forEach(v => etiquetas.set(v.nombre, `${v.etiqueta} (${v.valor.replace('.', ',')})`));
+    formula?.dependencias?.forEach(v => etiquetas.set(v.nombre, v.etiqueta.includes('Nombre Fórmula:') ? v.etiqueta : `${v.etiqueta} (Nombre Fórmula: / Resultado: ${v.valor ?? ''})`));
     return expresion.replace(/\b[A-Za-z][A-Za-z0-9_]*\b/g, (nombre) => etiquetas.get(nombre) ?? nombre);
   }
 
@@ -124,8 +157,9 @@ export class ResultadosComponent implements OnInit {
     const usuario = this.auth.getCurrentUser();
     return this.resultadoCompletado && this.formulario?.correccionPermitida !== false
       && !!usuario && (
-        usuario.roles.some((rol) => rol === 'ADMIN' || rol === 'DIRECCION_TECNICA')
-        || (!!this.formulario?.completadoPor?.id && this.formulario.completadoPor.id === usuario.id)
+        this.auth.tienePermiso('RESULTADO_CORREGIR')
+        || (this.auth.tienePermiso('RESULTADO_REGISTRAR') && !!this.formulario?.completadoPor?.id
+          && this.formulario.completadoPor.id === usuario.id)
       );
   }
 
@@ -475,6 +509,7 @@ export class ResultadosComponent implements OnInit {
     this.resultadoPrevisualizado = null;
     this.cargando = false;
     this.conflicto = false;
+    if (this.camposMapeo.length && !this.resultadoCompletado && this.dependenciasPendientes.length) this.abrirMapeo();
     this.cdr.markForCheck();
   }
 

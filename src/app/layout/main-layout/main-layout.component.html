@@ -1,20 +1,26 @@
 <div class="main-layout-shell">
+  <a class="skip-link" href="#contenido-principal">Saltar al contenido principal</a>
   <div class="main-header w-full">
-    <app-header (menuClick)="handleSidebarToggle()"></app-header>
+    <app-header (menuClick)="handleSidebarToggle()" [menuAbierto]="sidebarVisible"></app-header>
   </div>
   <div class="main-layout-content">
-    <div class="main-sidebar" [class.show]="sidebarVisible">
+    <div class="main-sidebar" *ngIf="!esMovil && sidebarVisible" id="app-navigation">
       <app-sidebar 
         [isOpen]="sidebarVisible"
         [menuItems]="filteredMenuItems"
         [userInfo]="userInfo"
         (itemClick)="onSidebarItemClick($event)"
+        (toggleSidebar)="cerrarMenu()"
         (logout)="onLogout()">
       </app-sidebar>
     </div>
-    <main class="main-content-custom" 
+    <main class="main-content-custom" id="contenido-principal" tabindex="-1"
           [class.sidebar-hidden]="!sidebarVisible">
       <router-outlet></router-outlet>
     </main>
   </div>
+  <dialog *ngIf="esMovil && sidebarVisible" id="app-navigation" class="navigation-dialog" appDialogoAccesible (dialogoCerrar)="cerrarMenu()" aria-label="Menú principal">
+    <app-sidebar [isOpen]="true" [dismissible]="true" [menuItems]="filteredMenuItems" [userInfo]="userInfo"
+      (itemClick)="onSidebarItemClick($event)" (toggleSidebar)="cerrarMenu()" (logout)="onLogout()"></app-sidebar>
+  </dialog>
 </div>

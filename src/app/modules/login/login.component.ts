@@ -19,6 +19,7 @@ export class LoginComponent {
   private readonly cdr = inject(ChangeDetectorRef);
   enviando = false;
   error = '';
+  get avisoReingreso(): boolean { return this.route.snapshot.queryParamMap.get('motivo') === 'datos-actualizados'; }
   readonly formulario = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     clave: ['', [Validators.required]],
