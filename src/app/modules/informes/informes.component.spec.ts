@@ -247,7 +247,7 @@ describe('InformesComponent', () => {
   it('emite sin imágenes desde la bandeja, aunque todavía no se haya preparado ni compartido un borrador', async () => {
     const api = jasmine.createSpyObj<InformesService>('InformesService', [
       'listarPendientes', 'obtenerFirmaActiva', 'obtenerSelloActivo', 'obtenerFirmaImagen', 'obtenerSelloImagen',
-      'crearVistaPrevia', 'emitirFinal', 'enviarVistaPrevia',
+      'crearVistaPrevia', 'emitirFinal', 'enviarVistaPrevia', 'listarFirmas', 'listarSellos', 'imagenCredencial',
     ]);
     const orden = { ordenTrabajoId: 'ot-1', numeroOrden: 'OT-PRUEBA', clienteNombre: 'Cliente prueba',
       clienteEmail: '', cantidadAnalisis: 12 };
@@ -255,6 +255,8 @@ describe('InformesComponent', () => {
     api.listarPendientes.and.returnValue(of({ items: [orden], pagina: 1, haySiguiente: false }));
     api.obtenerFirmaActiva.and.returnValue(of());
     api.obtenerSelloActivo.and.returnValue(of());
+    api.listarFirmas.and.returnValue(of([]));
+    api.listarSellos.and.returnValue(of([]));
     api.crearVistaPrevia.and.returnValue(of({ ...base, estado: 'EnRevision' }));
     api.emitirFinal.and.returnValue(of({ ...base, estado: 'Emitido' }));
     await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [

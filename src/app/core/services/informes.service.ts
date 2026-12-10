@@ -18,6 +18,8 @@ export interface InformeBandeja {
   observacionCliente?: string;
   vistaPreviaCompartida?: boolean;
   conFirmaYSello?: boolean;
+  firmaSugeridaId?: string;
+  selloSugeridoId?: string;
   ordenTrabajoId: string;
   informeId?: string;
   numeroOrden: string;
@@ -279,9 +281,9 @@ export class InformesService {
     });
   }
 
-  previsualizarFinal(ordenId: string, conFirmaYSello: boolean): Observable<Blob> {
+  previsualizarFinal(ordenId: string, conFirmaYSello: boolean, firmaId?: string, selloId?: string): Observable<Blob> {
     return this.http.get(`/api/v1/ot/${encodeURIComponent(ordenId)}/informes/previsualizar-final`, {
-      params: { conFirmaYSello }, responseType: 'blob', context: new HttpContext().set(ERROR_SILENCIOSO, true),
+      params: { conFirmaYSello, ...(firmaId ? {firmaId} : {}), ...(selloId ? {selloId} : {}) }, responseType: 'blob', context: new HttpContext().set(ERROR_SILENCIOSO, true),
     });
   }
 
@@ -309,6 +311,15 @@ export class InformesService {
     return this.http.get<FirmaUsuario>('/api/v1/firmas/activa', {
       context: new HttpContext().set(ERROR_SILENCIOSO, true),
     });
+  }
+
+  listarFirmas(): Observable<FirmaUsuario[]> { return this.http.get<FirmaUsuario[]>('/api/v1/firmas'); }
+  listarSellos(): Observable<FirmaUsuario[]> { return this.http.get<FirmaUsuario[]>('/api/v1/sellos'); }
+  imagenCredencial(id: string, tipo: 'firma'|'sello'): Observable<Blob> {
+    return this.http.get(`/api/v1/${tipo === 'firma' ? 'firmas' : 'sellos'}/${encodeURIComponent(id)}/imagen`, {responseType: 'blob'});
+  }
+  retirarCredencial(id: string, tipo: 'firma'|'sello'): Observable<void> {
+    return this.http.delete<void>(`/api/v1/${tipo === 'firma' ? 'firmas' : 'sellos'}/${encodeURIComponent(id)}`);
   }
 
   registrarFirma(archivo: File): Observable<FirmaUsuario> {
@@ -356,10 +367,10 @@ export class InformesService {
     );
   }
 
-  emitirFinal(informeId: string, conFirmaYSello: boolean, idempotencyKey: string): Observable<InformeRespuesta> {
+  emitirFinal(informeId: string, conFirmaYSello: boolean, idempotencyKey: string, firmaId?: string, selloId?: string): Observable<InformeRespuesta> {
     return this.http.post<InformeRespuesta>(
       '/api/v1/informes/' + encodeURIComponent(informeId) + '/emitir-final',
-      { conFirmaYSello },
+      { conFirmaYSello, ...(firmaId ? {firmaId} : {}), ...(selloId ? {selloId} : {}) },
       { headers: new HttpHeaders({ 'Idempotency-Key': idempotencyKey }) },
     );
   }

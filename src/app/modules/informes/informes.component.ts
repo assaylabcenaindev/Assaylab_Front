@@ -9,7 +9,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { ButtonModule } from 'primeng/button';
 import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, of, Subscription, switchMap, timeout } from 'rxjs';
+import { finalize, forkJoin, of, Subscription, switchMap, timeout } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
@@ -110,7 +110,11 @@ export class InformesComponent implements OnInit, OnDestroy {
     { etiqueta: 'Proteina', unidad: 'g' },
   ];
   private readonly nutrientesPersonalizados = new WeakSet<AnexoNutricionalFila>();
-  emision?: { informe: InformeBandeja; conFirmaYSello?: boolean };
+  emision?: { informe: InformeBandeja; conFirmaYSello?: boolean; firmaId?: string; selloId?: string };
+  firmasDisponibles: FirmaUsuario[] = [];
+  sellosDisponibles: FirmaUsuario[] = [];
+  imagenesCredenciales: Record<string, string> = {};
+  cargandoCredenciales = false;
   private readonly clavesEmision = new Map<string, string>();
   complementos: FormularioInforme = this.complementosVacios();
   motivo = '';
@@ -126,6 +130,7 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.liberarOpcionesCredenciales();
     this.liberarVistaPdf();
     this.liberarImagenesInstitucionales();
   }
@@ -654,6 +659,7 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.error = '';
     this.editandoInformeId = undefined;
     this.emision = { informe, conFirmaYSello: informe.estado === 'Autorizado' ? (informe.conFirmaYSello ?? true) : undefined };
+    if (informe.estado !== 'Autorizado') this.cargarOpcionesCredenciales();
   }
 
   cerrarEmision(): void {
@@ -662,11 +668,48 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.error = '';
   }
 
+  get seleccionEmisionCompleta(): boolean {
+    const e = this.emision;
+    return !!e && e.conFirmaYSello !== undefined && (!e.conFirmaYSello || e.informe.estado === 'Autorizado'
+      || (!this.cargandoCredenciales && !!e.firmaId && !!e.selloId
+        && this.firmasDisponibles.some(f => f.id === e.firmaId) && this.sellosDisponibles.some(s => s.id === e.selloId)
+        && !!this.imagenesCredenciales[e.firmaId] && !!this.imagenesCredenciales[e.selloId]));
+  }
+
+  private liberarOpcionesCredenciales(): void {
+    for (const url of Object.values(this.imagenesCredenciales)) URL.revokeObjectURL(url);
+    this.imagenesCredenciales = {};
+  }
+
+  private cargarOpcionesCredenciales(): void {
+    this.liberarOpcionesCredenciales(); this.firmasDisponibles = []; this.sellosDisponibles = [];
+    this.cargandoCredenciales = true;
+    const seleccion = this.emision;
+    forkJoin({ firmas: this.api.listarFirmas(), sellos: this.api.listarSellos() }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({firmas, sellos}) => {
+        if (this.emision !== seleccion) return;
+        this.cargandoCredenciales = false; this.firmasDisponibles = firmas; this.sellosDisponibles = sellos;
+        if (seleccion) {
+          seleccion.firmaId = firmas.find(f => f.id === seleccion.informe.firmaSugeridaId)?.id ?? (firmas.length === 1 ? firmas[0].id : undefined);
+          seleccion.selloId = sellos.find(s => s.id === seleccion.informe.selloSugeridoId)?.id ?? (sellos.length === 1 ? sellos[0].id : undefined);
+        }
+        for (const [tipo, items] of [['firma', firmas], ['sello', sellos]] as const) for (const item of items) {
+          this.api.imagenCredencial(item.id, tipo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: blob => { if (this.emision === seleccion) { this.imagenesCredenciales[item.id] = URL.createObjectURL(blob); this.cdr.markForCheck(); } },
+            error: () => { if (this.emision === seleccion) { this.error = 'No se pudo cargar una imagen institucional. Reabre la selección para comprobarla.'; this.cdr.markForCheck(); } },
+          });
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => { if (this.emision === seleccion) { this.cargandoCredenciales = false; this.error = 'No se pudieron consultar las firmas y sellos disponibles. Reabre la emisión.'; this.cdr.markForCheck(); } },
+    });
+  }
+
   previsualizarFormato(): void {
     const seleccion = this.emision;
-    if (!seleccion || seleccion.conFirmaYSello === undefined || this.procesandoId || !this.puedeEmitir) return;
+    if (!seleccion || !this.seleccionEmisionCompleta || this.procesandoId || !this.puedeEmitir) return;
     this.iniciar(seleccion.informe.ordenTrabajoId);
-    this.api.previsualizarFinal(seleccion.informe.ordenTrabajoId, seleccion.conFirmaYSello).subscribe({
+    this.api.previsualizarFinal(seleccion.informe.ordenTrabajoId, seleccion.conFirmaYSello!, seleccion.firmaId, seleccion.selloId).subscribe({
       next: (pdf) => {
         this.procesandoId = undefined;
         this.abrir(pdf, 'vista-previa-formato-final.pdf');
@@ -680,18 +723,19 @@ export class InformesComponent implements OnInit, OnDestroy {
 
   confirmarEmision(): void {
     const seleccion = this.emision;
-    if (!seleccion || !this.puedeEmitir || this.procesandoId || seleccion.conFirmaYSello === undefined) return;
+    if (!seleccion || !this.puedeEmitir || this.procesandoId || !this.seleccionEmisionCompleta || seleccion.conFirmaYSello === undefined) return;
     const { informe, conFirmaYSello } = seleccion;
-    if (conFirmaYSello && informe.estado !== 'Autorizado' && (!this.firmaActiva || !this.selloActivo)) return;
     this.iniciar(informe.ordenTrabajoId);
     const preparar = informe.informeId
       ? of({ id: informe.informeId }) : this.api.crearVistaPrevia(informe.ordenTrabajoId);
     preparar.pipe(switchMap(({ id }) => {
-      const solicitud = id + ':' + conFirmaYSello;
+      const solicitud = id + ':' + conFirmaYSello + ':' + (seleccion.firmaId ?? '') + ':' + (seleccion.selloId ?? '');
       const clave = this.clavesEmision.get(solicitud) ?? crypto.randomUUID();
       this.clavesEmision.set(solicitud, clave);
       return informe.estado === 'Autorizado'
-        ? this.api.emitir(id, clave) : this.api.emitirFinal(id, conFirmaYSello, clave);
+        ? this.api.emitir(id, clave) : conFirmaYSello
+          ? this.api.emitirFinal(id, true, clave, seleccion.firmaId, seleccion.selloId)
+          : this.api.emitirFinal(id, false, clave);
     })).subscribe({
       next: () => {
         this.emision = undefined;

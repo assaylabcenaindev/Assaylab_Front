@@ -28,7 +28,7 @@
     <nav class="secciones" aria-label="Secciones de la plantilla">
       <button type="button" [class.activo]="pestana==='textos'" [attr.aria-pressed]="pestana==='textos'" (click)="pestana='textos'" [disabled]="guardando">Textos</button>
       <button type="button" [class.activo]="pestana==='logo'" [attr.aria-pressed]="pestana==='logo'" (click)="pestana='logo'" [disabled]="guardando">Logo del documento</button>
-      <button type="button" [class.activo]="pestana==='credenciales'" [attr.aria-pressed]="pestana==='credenciales'" (click)="pestana='credenciales'" [disabled]="guardando">Firma y sello institucionales</button>
+      <button type="button" [class.activo]="pestana==='credenciales'" [attr.aria-pressed]="pestana==='credenciales'" (click)="pestana='credenciales'" [disabled]="guardando">{{tipo==='informeResultados'?'Firmas y sellos institucionales':'Firma y sello institucionales'}}</button>
     </nav>
 
     <form (ngSubmit)="guardar()">

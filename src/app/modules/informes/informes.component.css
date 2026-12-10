@@ -170,3 +170,9 @@ button:disabled { cursor: wait; opacity: .55; }
   .custom-nutrient-fields { grid-template-columns: minmax(0,1fr); }
   .reason-actions { flex-direction: column; }
 }
+.opciones-credenciales { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:1rem; }
+.opciones-credenciales label { border:2px solid #c9dfc4; border-radius:.75rem; padding:1rem; display:flex; flex-direction:column; gap:.65rem; cursor:pointer; color:#246f24; }
+.opciones-credenciales label.seleccionada { border-color:#246f24; background:#edf8ea; }
+.opciones-credenciales img { width:100%; height:130px; object-fit:contain; background:white; }
+.opciones-credenciales span { overflow-wrap:anywhere; }
+.opciones-credenciales input { align-self:flex-start; }

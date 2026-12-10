@@ -308,16 +308,28 @@
         (change)="seleccion.conFirmaYSello = false"> Sin logo, firma ni sello</label>
       <label><input type="radio" name="formatoEmision" [checked]="seleccion.conFirmaYSello === true"
         (change)="seleccion.conFirmaYSello = true"
-        [disabled]="!firmaActiva || !selloActivo"> Con logo, firma y sello</label>
-      <p *ngIf="!firmaActiva || !selloActivo">Para emitir con firma y sello, registra las dos imágenes en <a routerLink="/administracion/plantillas">Plantillas institucionales → Informe de resultados → Firma y sello</a>.</p>
+        [disabled]="cargandoCredenciales || !firmasDisponibles.length || !sellosDisponibles.length"> Con logo, firma y sello</label>
+      <p *ngIf="cargandoCredenciales" role="status">Consultando firmas y sellos disponibles…</p>
+      <p *ngIf="!cargandoCredenciales && (!firmasDisponibles.length || !sellosDisponibles.length)">Agrega las imágenes en <a routerLink="/administracion/plantillas">Plantillas institucionales → Informe de resultados → Firma y sello</a>.</p>
+      <ng-container *ngIf="seleccion.conFirmaYSello">
+        <fieldset><legend>Selecciona la firma institucional</legend><div class="opciones-credenciales">
+          <label *ngFor="let item of firmasDisponibles" [class.seleccionada]="seleccion.firmaId===item.id"><input type="radio" name="firmaInstitucional" [value]="item.id" [(ngModel)]="seleccion.firmaId">
+            <img *ngIf="imagenesCredenciales[item.id]" [src]="imagenesCredenciales[item.id]" [alt]="item.nombreArchivo"><span>{{item.nombreArchivo}}</span></label>
+        </div></fieldset>
+        <fieldset><legend>Selecciona el sello institucional</legend><div class="opciones-credenciales">
+          <label *ngFor="let item of sellosDisponibles" [class.seleccionada]="seleccion.selloId===item.id"><input type="radio" name="selloInstitucional" [value]="item.id" [(ngModel)]="seleccion.selloId">
+            <img *ngIf="imagenesCredenciales[item.id]" [src]="imagenesCredenciales[item.id]" [alt]="item.nombreArchivo"><span>{{item.nombreArchivo}}</span></label>
+        </div></fieldset>
+        <p>El informe conservará estas imágenes aunque después se retiren de la plantilla.</p>
+      </ng-container>
     </fieldset>
     <p *ngIf="seleccion.informe.estado === 'Autorizado'">Se usará el formato de la autorización técnica registrada.</p>
     <p class="message error" *ngIf="error" role="alert">{{ error }}</p>
     <div class="reason-actions">
       <button type="button" class="secondary" (click)="cerrarEmision()" [disabled]="!!procesandoId">Cancelar</button>
       <button type="button" class="secondary" (click)="previsualizarFormato()"
-        [disabled]="!!procesandoId || seleccion.conFirmaYSello === undefined">Abrir vista previa del formato</button>
-      <button type="submit" [disabled]="!!procesandoId || seleccion.conFirmaYSello === undefined">
+        [disabled]="!!procesandoId || !seleccionEmisionCompleta">Abrir vista previa del formato</button>
+      <button type="submit" [disabled]="!!procesandoId || !seleccionEmisionCompleta">
         Confirmar, emitir y enviar
       </button>
     </div>
