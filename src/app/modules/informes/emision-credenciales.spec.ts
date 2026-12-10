@@ -37,5 +37,9 @@ describe('Selección de imágenes de emisión', () => {
     expect(c.emision!.firmaId).toBe('firma-a');expect(c.seleccionEmisionCompleta).toBeTrue();
     c.firmasDisponibles=c.firmasDisponibles.filter(f=>f.id!=='firma-a');
     expect(c.seleccionEmisionCompleta).toBeFalse();
+    api.listarFirmas.and.returnValue(of([firma('firma-b')]));
+    await c.abrirEmision({...base,firmaSugeridaId:'firma-a',selloSugeridoId:'sello-a'});c.emision!.conFirmaYSello=true;
+    expect(c.emision!.firmaId).toBeUndefined();
+    expect(c.seleccionEmisionCompleta).toBeFalse();
   });
 });
