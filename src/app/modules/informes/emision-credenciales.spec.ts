@@ -42,4 +42,9 @@ describe('Selección de imágenes de emisión', () => {
     expect(c.emision!.firmaId).toBeUndefined();
     expect(c.seleccionEmisionCompleta).toBeFalse();
   });
+  it('utiliza el sello vigente aunque el expediente conserve la referencia al sello reemplazado',async()=>{
+    const c=TestBed.createComponent(InformesComponent).componentInstance;
+    await c.abrirEmision({...base,firmaSugeridaId:'firma-a',selloSugeridoId:'sello-retirado'});c.emision!.conFirmaYSello=true;
+    expect(c.emision!.selloId).toBe('sello-a');expect(c.seleccionEmisionCompleta).toBeTrue();
+  });
 });

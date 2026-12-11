@@ -312,13 +312,13 @@
       <p *ngIf="cargandoCredenciales" role="status">Consultando firmas y sellos disponibles…</p>
       <p *ngIf="!cargandoCredenciales && (!firmasDisponibles.length || !sellosDisponibles.length)">Agrega las imágenes en <a routerLink="/administracion/plantillas">Plantillas institucionales → Informe de resultados → Firma y sello</a>.</p>
       <ng-container *ngIf="seleccion.conFirmaYSello">
-        <p *ngIf="!cargandoCredenciales && ((seleccion.informe.firmaSugeridaId && !seleccion.firmaId) || (seleccion.informe.selloSugeridoId && !seleccion.selloId))">Una imagen seleccionada anteriormente ya no está disponible. Elige una imagen vigente para continuar.</p>
+        <p *ngIf="!cargandoCredenciales && (seleccion.informe.firmaSugeridaId && !seleccion.firmaId)">Una imagen seleccionada anteriormente ya no está disponible. Elige una imagen vigente para continuar.</p>
         <fieldset><legend>Selecciona la firma institucional</legend><div class="opciones-credenciales">
           <label *ngFor="let item of firmasDisponibles" [class.seleccionada]="seleccion.firmaId===item.id"><input type="radio" name="firmaInstitucional" [value]="item.id" [(ngModel)]="seleccion.firmaId">
             <img *ngIf="imagenesCredenciales[item.id]" [src]="imagenesCredenciales[item.id]" [alt]="item.nombreArchivo"><span>{{item.nombreArchivo}}</span></label>
         </div></fieldset>
-        <fieldset><legend>Selecciona el sello institucional</legend><div class="opciones-credenciales">
-          <label *ngFor="let item of sellosDisponibles" [class.seleccionada]="seleccion.selloId===item.id"><input type="radio" name="selloInstitucional" [value]="item.id" [(ngModel)]="seleccion.selloId">
+        <fieldset><legend>Sello institucional vigente</legend><div class="opciones-credenciales">
+          <label *ngFor="let item of sellosDisponibles" [class.seleccionada]="seleccion.selloId===item.id">
             <img *ngIf="imagenesCredenciales[item.id]" [src]="imagenesCredenciales[item.id]" [alt]="item.nombreArchivo"><span>{{item.nombreArchivo}}</span></label>
         </div></fieldset>
         <p>El informe conservará estas imágenes aunque después se retiren de la plantilla.</p>

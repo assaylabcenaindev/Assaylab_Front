@@ -53,7 +53,12 @@ export class PlantillasComponent implements OnInit {
   get activa(): PlantillaDocumento | undefined { return this.versiones.find(p => p.activa); }
   get campos(): CampoPlantilla[] { return this.tipo === 'solicitud' ? this.cotizacion.slice(0,2) : this.tipo === 'cotizacion' ? this.cotizacion : this.informe; }
   get modificado(): boolean { return this.original !== JSON.stringify(this.config); }
-  get puedeGuardar(): boolean { return this.configuracionValida && !this.cargando && !this.guardando && this.modificado; }
+  get puedeGuardar(): boolean { return this.configuracionValida && !this.cargando && !this.guardando && this.modificado && !this.imagenObligatoriaEliminada; }
+  get imagenObligatoriaEliminada(): boolean {
+    const anterior: Record<string,string> = JSON.parse(this.original || '{}');
+    const campos = this.tipo === 'informeResultados' ? ['logoBase64'] : ['logoBase64', ...this.credenciales];
+    return campos.some(campo => !!anterior[campo]?.trim() && !this.config[campo]?.trim());
+  }
   get mostrarGuardado(): boolean { return this.tipo !== 'informeResultados' || this.pestana !== 'credenciales'; }
 
   ngOnInit(): void { this.cargar(); }
@@ -132,7 +137,7 @@ export class PlantillasComponent implements OnInit {
     const file = input.files?.[0];
     this.error = '';
     if (!file) return;
-    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > 2_000_000) {
+    if (!['image/png', 'image/jpeg'].includes(file.type) || file.size === 0 || file.size > 2_000_000) {
       this.error = 'Elige una imagen PNG o JPEG de hasta 2 MB.';
       input.value = '';
       return;

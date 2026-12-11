@@ -125,4 +125,22 @@ describe('PlantillasComponent', () => {
     c.config['logoSaeBase64'] = ''; await c.guardar();
     expect(api.crear.calls.mostRecent().args[2]['logoSaeBase64']).toBe('');
   });
+  it('ofrece reemplazo sin quitar y bloquea guardar si se vacía una imagen fija de Solicitud o Cotización',async()=>{
+    for(const tipo of ['solicitud','cotizacion'] as const){
+      const base=tipo==='solicitud'?solicitud:actual;
+      api.listar.and.returnValue(of([{...base,configuracionJson:JSON.stringify({...JSON.parse(base.configuracionJson),logoBase64:'bG9nbw==',firmaBase64:'ZmlybWE=',selloBase64:'c2VsbG8='})}]));
+      const f=TestBed.createComponent(PlantillasComponent);const c=f.componentInstance;c.tipo=tipo;f.detectChanges();
+      c.pestana='credenciales';f.changeDetectorRef.markForCheck();f.detectChanges();
+      expect(f.nativeElement.textContent).toContain('Reemplazar firma institucional');
+      expect(f.nativeElement.textContent).toContain('Reemplazar sello institucional');
+      expect(f.nativeElement.textContent).not.toContain('Quitar de esta actualización');
+      for(const campo of ['logoBase64','firmaBase64','selloBase64']){
+        const anterior=c.config[campo];c.config[campo]='';expect(c.puedeGuardar).toBeFalse();await c.guardar();
+        expect(api.crear).not.toHaveBeenCalled();c.config[campo]=anterior;
+      }
+      const input={files:[],value:''};await c.imagen('firmaBase64',{target:input} as unknown as Event);
+      expect(c.config['firmaBase64']).toBe('ZmlybWE=');
+      f.destroy();
+    }
+  });
 });

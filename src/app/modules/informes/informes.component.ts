@@ -692,8 +692,7 @@ export class InformesComponent implements OnInit, OnDestroy {
         if (seleccion) {
           seleccion.firmaId = seleccion.informe.firmaSugeridaId
             ? firmas.find(f => f.id === seleccion.informe.firmaSugeridaId)?.id : firmas.length === 1 ? firmas[0].id : undefined;
-          seleccion.selloId = seleccion.informe.selloSugeridoId
-            ? sellos.find(s => s.id === seleccion.informe.selloSugeridoId)?.id : sellos.length === 1 ? sellos[0].id : undefined;
+          seleccion.selloId = sellos.length === 1 ? sellos[0].id : undefined;
         }
         for (const [tipo, items] of [['firma', firmas], ['sello', sellos]] as const) for (const item of items) {
           this.api.imagenCredencial(item.id, tipo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({

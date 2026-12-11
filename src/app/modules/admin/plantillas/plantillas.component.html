@@ -28,7 +28,7 @@
     <nav class="secciones" aria-label="Secciones de la plantilla">
       <button type="button" [class.activo]="pestana==='textos'" [attr.aria-pressed]="pestana==='textos'" (click)="pestana='textos'" [disabled]="guardando">Textos</button>
       <button type="button" [class.activo]="pestana==='logo'" [attr.aria-pressed]="pestana==='logo'" (click)="pestana='logo'" [disabled]="guardando">Logo del documento</button>
-      <button type="button" [class.activo]="pestana==='credenciales'" [attr.aria-pressed]="pestana==='credenciales'" (click)="pestana='credenciales'" [disabled]="guardando">{{tipo==='informeResultados'?'Firmas y sellos institucionales':'Firma y sello institucionales'}}</button>
+      <button type="button" [class.activo]="pestana==='credenciales'" [attr.aria-pressed]="pestana==='credenciales'" (click)="pestana='credenciales'" [disabled]="guardando">{{tipo==='informeResultados'?'Firmas y sello institucional':'Firma y sello institucionales'}}</button>
     </nav>
 
     <form (ngSubmit)="guardar()">
@@ -53,7 +53,7 @@
             <div class="vista-imagen"><img *ngIf="urlImagen('logoBase64') as src; else sinLogo" [src]="src" alt="Logo configurado para el documento">
               <ng-template #sinLogo><p>Sin imagen cargada. Se utiliza el logo predeterminado.</p></ng-template></div>
             <div><h4>{{tipo==='informeResultados'?'Logo a color del informe':'Logo institucional del documento'}}</h4>
-              <label class="archivo">Seleccionar logo<input type="file" accept="image/png,image/jpeg" (change)="imagen('logoBase64',$event)"><small>PNG o JPEG, máximo 2 MB. Guarda los cambios para aplicarlo.</small></label>
+              <label class="archivo">Reemplazar logo del documento<input type="file" accept="image/png,image/jpeg" (change)="imagen('logoBase64',$event)"><small>PNG o JPEG, máximo 2 MB. La imagen actual se conserva hasta guardar un reemplazo válido.</small></label>
             </div>
           </article>
           <ng-container *ngIf="tipo==='informeResultados'">
@@ -83,13 +83,12 @@
 
         <section *ngIf="pestana==='credenciales' && tipo!=='informeResultados'" class="contenido" aria-labelledby="titulo-credenciales">
           <h3 id="titulo-credenciales">Firma y sello institucionales</h3>
-          <p class="ayuda">Se muestran al final del documento. Cargar el logo no cambia el sello: puedes usar la misma imagen en ambos espacios.</p>
+          <p class="ayuda">Cada documento utiliza una firma y un sello fijos. Reemplaza la imagen para cambiarlos; la anterior se conserva hasta guardar un reemplazo válido. Los documentos históricos permanecen intactos.</p>
           <div class="imagenes">
             <article class="imagen-card vertical" *ngFor="let campo of credenciales">
               <h4>{{campo==='firmaBase64'?'Firma institucional':'Sello institucional'}}</h4>
               <div class="vista-imagen"><img *ngIf="urlImagen(campo) as src; else sinCredencial" [src]="src" [alt]="campo==='firmaBase64'?'Firma institucional':'Sello institucional'"><ng-template #sinCredencial><p>Sin imagen cargada.</p></ng-template></div>
-              <label class="archivo">Seleccionar {{campo==='firmaBase64'?'firma':'sello'}}<input type="file" accept="image/png,image/jpeg" (change)="imagen(campo,$event)"><small>PNG o JPEG, máximo 2 MB.</small></label>
-              <button *ngIf="config[campo]" type="button" class="texto-peligro" (click)="config[campo]=''">Quitar de esta actualización</button>
+              <label class="archivo">Reemplazar {{campo==='firmaBase64'?'firma institucional':'sello institucional'}}<input type="file" accept="image/png,image/jpeg" (change)="imagen(campo,$event)"><small>PNG o JPEG, máximo 2 MB.</small></label>
             </article>
           </div>
         </section>

@@ -6,20 +6,21 @@ import { ConfirmacionService } from '../../../core/services/confirmacion.service
 type Tipo = 'firma' | 'sello';
 @Component({
   selector: 'app-credenciales-informe', standalone: true, imports: [CommonModule],
-  template: `<section><h3>Firmas y sellos institucionales del informe</h3>
-    <p class="ayuda">Agrega las imágenes disponibles para elegir al emitir. Quitar una imagen impide usarla en futuras emisiones; los informes históricos conservan su firma y sello.</p>
+  template: `<section><h3>Firmas y sello institucional del informe</h3>
+    <p class="ayuda">Agrega firmas para elegir al emitir. El sello institucional es único y solo se reemplaza. Las imágenes anteriores se conservan en los informes históricos.</p>
     <p *ngIf="error" class="mensaje error" role="alert">{{error}}</p><p *ngIf="aviso" class="mensaje exito" role="status">{{aviso}}</p>
     <div class="grid"><article *ngFor="let tipo of tipos">
-      <h4>{{tipo==='firma'?'Firmas institucionales':'Sellos institucionales'}}</h4>
+      <h4>{{tipo==='firma'?'Firmas institucionales':'Sello institucional'}}</h4>
       <p *ngIf="!listas[tipo].length">No hay imágenes disponibles.</p>
       <div class="credencial" *ngFor="let item of listas[tipo]">
         <div class="vista-imagen"><img *ngIf="imagenes[item.id]" [src]="imagenes[item.id]" [alt]="item.nombreArchivo"></div>
         <p>{{item.nombreArchivo}}</p>
-        <button type="button" (click)="quitar(tipo,item)" [disabled]="guardando">Quitar {{tipo}}</button>
+        <button *ngIf="tipo==='firma'" type="button" (click)="quitar(tipo,item)" [disabled]="guardando || listas.firma.length<=1">Quitar firma</button>
       </div>
-      <label>Agregar {{tipo==='firma'?'firma institucional':'sello institucional'}}<input type="file" accept="image/png,image/jpeg" (change)="seleccionar(tipo,$event)" [disabled]="guardando"><small>PNG o JPEG, máximo 2 MB. Las imágenes existentes se conservan.</small></label>
+      <p class="ayuda" *ngIf="tipo==='firma' && listas.firma.length===1">Debe conservarse al menos una firma disponible.</p>
+      <label>{{tipo==='firma'?(listas.firma.length?'Agregar otra firma':'Agregar firma'):'Reemplazar sello institucional'}}<input type="file" accept="image/png,image/jpeg" (change)="seleccionar(tipo,$event)" [disabled]="guardando"><small>PNG o JPEG, máximo 2 MB. {{tipo==='firma'?'Las demás firmas se conservan.':'El sello actual permanece hasta completar el reemplazo.'}}</small></label>
       <p class="pendiente" *ngIf="archivos[tipo]">Seleccionado: {{archivos[tipo]?.name}}</p>
-      <button type="button" (click)="guardar(tipo)" [disabled]="guardando || !archivos[tipo]">{{guardando?'Guardando…':'Agregar '+tipo}}</button>
+      <button type="button" (click)="guardar(tipo)" [disabled]="guardando || !archivos[tipo]">{{guardando?'Guardando…':tipo==='firma'?'Agregar firma':'Reemplazar sello institucional'}}</button>
     </article></div></section>`,
   styleUrl: './credenciales-informe.component.css',
 })
@@ -51,18 +52,18 @@ export class CredencialesInformeComponent implements OnInit, OnDestroy {
   }
   seleccionar(tipo: Tipo,e: Event){
     const input=e.target as HTMLInputElement; const f=input.files?.[0]; input.value=''; this.archivos[tipo]=undefined; this.error='';
-    if(f && (!['image/png','image/jpeg'].includes(f.type) || f.size>2_000_000)){this.error='Elige una imagen PNG/JPEG de hasta 2 MB.';return;}
+    if(f && (!['image/png','image/jpeg'].includes(f.type) || f.size===0 || f.size>2_000_000)){this.error='Elige una imagen PNG/JPEG de hasta 2 MB.';return;}
     this.archivos[tipo]=f;
   }
   guardar(tipo: Tipo){
     const file=this.archivos[tipo]; if(!file || this.guardando)return; this.guardando=true; this.error='';
     (tipo==='firma'?this.api.registrarFirma(file):this.api.registrarSello(file)).pipe(takeUntilDestroyed(this.destroy)).subscribe({
-      next:()=>{this.guardando=false;this.archivos[tipo]=undefined;this.aviso='Imagen agregada. Las demás imágenes y los documentos anteriores se conservan.';this.cargar(tipo);this.cdr.markForCheck();},
-      error:()=>{this.guardando=false;this.error='No se pudo agregar la imagen. Verifica el archivo y tus permisos.';this.cdr.markForCheck();},
+      next:()=>{this.guardando=false;this.archivos[tipo]=undefined;this.aviso=tipo==='firma'?'Firma agregada. Las demás firmas y los documentos anteriores se conservan.':'Sello reemplazado. Los informes históricos conservan el sello anterior.';this.cargar(tipo);this.cdr.markForCheck();},
+      error:()=>{this.guardando=false;this.error='No se pudo guardar la imagen. Se conserva la anterior; verifica el archivo y tus permisos.';this.cdr.markForCheck();},
     });
   }
   async quitar(tipo: Tipo,item: FirmaUsuario){
-    if(this.guardando || !await this.confirmacion.confirmar({titulo:'Quitar '+tipo, mensaje:'Se retirará de futuras emisiones. Los informes históricos conservarán la imagen utilizada.',textoConfirmar:'Quitar '+tipo}))return;
+    if(tipo!=='firma' || this.listas.firma.length<=1 || this.guardando || !await this.confirmacion.confirmar({titulo:'Quitar '+tipo, mensaje:'Se retirará de futuras emisiones. Los informes históricos conservarán la imagen utilizada.',textoConfirmar:'Quitar '+tipo}))return;
     this.guardando=true;this.error='';
     this.api.retirarCredencial(item.id,tipo).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next:()=>{this.guardando=false;this.aviso='Imagen retirada de futuras emisiones. Histórico conservado.';this.cargar(tipo);this.cdr.markForCheck();},
