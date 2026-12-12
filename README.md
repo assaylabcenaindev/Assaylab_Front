@@ -1,5 +1,8 @@
 # AssayLab Front
 
+VPS y CI/CD autorizados el 2026-12-11: `developer` despliega a staging y `main` a produccion despues de superar calidad. Docker Compose mantiene API, SPA y PostgreSQL aislados por ambiente. [Operacion y limites](https://github.com/assaylabcenaindev/Assaylab_Back/blob/developer/docs/operaciones/VPS_OVH_CICD.md). Esta guia actualiza las menciones historicas de despliegue pendiente de este README.
+
+
 SPA Angular 20, TypeScript y PrimeNG para el laboratorio AssayLab.
 
 ## Estado real

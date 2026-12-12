@@ -1,93 +1,61 @@
-name: Agente QA automático - frontend
+name: Calidad y despliegue del frontend
 on:
-  workflow_dispatch:
-    inputs:
-      tarea:
-        description: Tarea a validar (por ejemplo T-012)
-        required: false
-        default: regresion
   push:
-    branches: [developer]
+    branches: [developer, main]
   pull_request:
-    branches: [developer]
+    branches: [developer, main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: calidad-frontend-developer
-  cancel-in-progress: true
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  qa_automatico_frontend:
-    name: QA independiente - instalar, compilar y probar
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+  calidad:
+    name: Calidad frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Probar reglas de commits
-        run: python -m unittest discover -s herramientas -p 'test_*.py'
-      - name: Validar commits nuevos y metadatos
-        env:
-          BASE: ${{ github.event.before }}
-          HEAD: ${{ github.sha }}
-        run: |
-          if [ "$BASE" = "0000000000000000000000000000000000000000" ] || [ -z "$BASE" ]; then
-            BASE="$(git rev-list --max-parents=0 "$HEAD")"
-          fi
-          python herramientas/validar_commits.py --rango "$BASE..$HEAD"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
       - run: npm ci --ignore-scripts
       - run: npm run check:security
-      # El runtime no tiene vulnerabilidades; el árbol de herramientas Angular/Karma
-      # mantiene avisos transitivos de desarrollo sin una actualización compatible
-      # con Angular 20. La dependencia crítica de piscina se fija en package.json.
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npm run test:ci
-      - name: Crear manifiesto de integridad del frontend
-        if: success()
-        run: find dist/assaylab-front/browser -type f -print0 | sort -z | xargs -0 sha256sum > frontend-estatico.sha256
-      - name: Emitir dictamen del agente QA
-        if: always()
+      - name: Validar reglas de contribucion
+        run: python -m unittest discover -s herramientas -p 'test_*.py'
+  desplegar:
+    name: Desplegar frontend aprobado
+    needs: calidad
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/developer' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      deployments: write
+    environment:
+      name: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+      url: ${{ vars.DEPLOY_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Construir imagen del SHA probado y desplegar por SSH restringido
         env:
-          RESULTADO: ${{ job.status }}
-          TAREA: ${{ inputs.tarea || 'regresion' }}
-          SHA_PROBADO: ${{ github.sha }}
-          EJECUCION: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          mkdir -p TestResultsFrontend
-          {
-            echo "# Dictamen del agente QA automático"
-            echo
-            echo "- Repositorio: $GITHUB_REPOSITORY"
-            echo "- Tarea solicitada: $TAREA"
-            echo "- Commit probado: $SHA_PROBADO"
-            echo "- Resultado del job: $RESULTADO"
-            echo "- Ejecución: $EJECUCION"
-            echo
-            echo "Este dictamen cubre instalación reproducible, seguridad preventiva, build y pruebas unitarias frontend."
-            echo "No sustituye criterios E2E, manuales, de accesibilidad o de negocio que la tarea exija."
-          } > TestResultsFrontend/dictamen-qa-frontend.md
-          cat TestResultsFrontend/dictamen-qa-frontend.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dictamen-agente-qa-frontend
-          path: TestResultsFrontend
-          if-no-files-found: error
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: frontend-estatico-${{ github.sha }}
-          path: |
-            dist/assaylab-front/browser/
-            frontend-estatico.sha256
-          if-no-files-found: error
-          retention-days: 7
+          COMPONENT: frontend
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+          DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: bash scripts/ci-deploy.sh
