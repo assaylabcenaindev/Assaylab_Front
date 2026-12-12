@@ -35,7 +35,7 @@ jobs:
           if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then
             BASE="$(git rev-parse "$HEAD^" 2>/dev/null || git rev-list --max-parents=0 "$HEAD")"
           fi
-          python herramientas/validar_commits.py --rango "$BASE..$HEAD"
+          python herramientas/validar_commits.py --rango "$BASE..$HEAD" --historia-previa .github/historia-previa.txt
       - run: npm ci --ignore-scripts
       - run: npm run check:security
       - run: npm audit --omit=dev --audit-level=high
