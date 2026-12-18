@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -112,7 +114,7 @@ describe('CotizacionComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [CotizacionComponent],
-      providers: [
+      providers: [provideHttpClient(), provideHttpClientTesting(),
         provideZonelessChangeDetection(),
         provideRouter([]),
         { provide: CotizacionesService, useValue: cotizacionesApi },

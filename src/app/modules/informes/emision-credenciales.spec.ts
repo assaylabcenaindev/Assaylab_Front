@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -19,7 +21,7 @@ describe('Selección de imágenes de emisión', () => {
     api.listarPendientes.and.returnValue(of({items:[],pagina:1,haySiguiente:false}));
     spyOn(URL,'createObjectURL').and.returnValue('blob:imagen-sintetica');
     spyOn(URL,'revokeObjectURL');
-    TestBed.configureTestingModule({imports:[InformesComponent],providers:[provideZonelessChangeDetection(),provideRouter([]),
+    TestBed.configureTestingModule({imports:[InformesComponent],providers:[provideHttpClient(),provideHttpClientTesting(),provideZonelessChangeDetection(),provideRouter([]),
       {provide:InformesService,useValue:api},{provide:AuthService,useValue:{tienePermiso:()=>true}}]});
   });
   it('requiere escoger una de varias firmas y envía los identificadores elegidos',async()=>{

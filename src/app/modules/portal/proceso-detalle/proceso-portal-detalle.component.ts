@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize, interval, Subscription, timeout } from 'rxjs';
+import { finalize, interval, Observable, Subscription, timeout } from 'rxjs';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { DialogoAccesibleDirective } from '../../../shared/directives/dialogo-accesible.directive';
 import { DecisionCotizacionPortal, DecisionSolicitudPortal, PortalCotizacionDetalle, PortalProcesoDetalle } from '../../../core/models/portal.model';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SeguimientoProcesoComponent } from '../../../shared/components/seguimiento-proceso/seguimiento-proceso.component';
@@ -12,12 +14,15 @@ import { FechaAppPipe } from '../../../shared/fecha-app.pipe';
 
 @Component({
   selector: 'app-proceso-portal-detalle', standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, SeguimientoProcesoComponent, FechaAppPipe],
+  imports: [CommonModule, FormsModule, RouterLink, SeguimientoProcesoComponent, FechaAppPipe, DialogoAccesibleDirective],
   templateUrl: './proceso-portal-detalle.component.html', styleUrl: './proceso-portal-detalle.component.css',
 })
 export class ProcesoPortalDetalleComponent implements OnInit {
   private readonly portal = inject(PortalService); private readonly cdr = inject(ChangeDetectorRef);
   private readonly confirmacion = inject(ConfirmacionService);
+  private readonly sanitizer = inject(DomSanitizer);
+  vistaPdf?: { titulo: string; url: SafeResourceUrl };
+  private urlPdf?: string;
   readonly numeroOrden = inject(ActivatedRoute).snapshot.paramMap.get('numeroOrden') ?? '';
   proceso?: PortalProcesoDetalle; cotizacion?: PortalCotizacionDetalle;
   comentario = ''; cargando = true; respondiendo = false; descargando = false; error = ''; aviso = '';
@@ -30,6 +35,7 @@ export class ProcesoPortalDetalleComponent implements OnInit {
   private claveSolicitud?: string; private decisionSolicitudPendiente?: DecisionSolicitudPortal;
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.cerrarPdf());
     this.cargar();
     interval(20000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       if (!this.actualizando && !this.respondiendo && !this.respondiendoSolicitud && !this.respondiendoInforme
@@ -134,6 +140,46 @@ export class ProcesoPortalDetalleComponent implements OnInit {
         },
       });
   }
+  verSolicitud(): void {
+    const solicitud = this.proceso?.solicitud;
+    if (!solicitud?.numeroRevision || this.descargando) return;
+    this.abrirPdf('Solicitud de análisis', this.portal.descargarSolicitud(solicitud.id));
+  }
+
+  verCotizacion(): void {
+    if (!this.cotizacion?.documentoDisponible || this.descargando) return;
+    this.abrirPdf(`Cotización V${this.cotizacion.numeroVersion}`, this.portal.descargarCotizacion(this.cotizacion.id));
+  }
+
+  verInforme(vistaPrevia = false): void {
+    const informe = this.proceso?.seguimiento?.informe;
+    if (!informe || this.descargando || !(vistaPrevia ? informe.vistaPreviaDisponible : informe.documentoDisponible)) return;
+    this.abrirPdf(vistaPrevia ? 'Vista previa del informe' : 'Informe final', vistaPrevia
+      ? this.portal.descargarVistaPreviaInforme(informe.id) : this.portal.descargarInforme(informe.id));
+  }
+
+  cerrarPdf(): void {
+    this.vistaPdf = undefined;
+    if (this.urlPdf) URL.revokeObjectURL(this.urlPdf);
+    this.urlPdf = undefined;
+  }
+
+  private abrirPdf(titulo: string, documento: Observable<Blob>): void {
+    this.descargando = true;
+    this.error = '';
+    documento.pipe(timeout(30000), takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.descargando = false;
+      this.cdr.markForCheck();
+    })).subscribe({
+      next: archivo => {
+        this.cerrarPdf();
+        this.urlPdf = URL.createObjectURL(archivo);
+        this.vistaPdf = { titulo, url: this.sanitizer.bypassSecurityTrustResourceUrl(this.urlPdf) };
+      },
+      error: () => { this.error = 'No pudimos abrir el PDF. Actualiza el proceso y vuelve a intentarlo.'; },
+    });
+  }
+
   descargar(): void {
     const cotizacion = this.cotizacion; if (!cotizacion?.documentoDisponible || this.descargando) return;
     this.descargando = true; this.error = '';

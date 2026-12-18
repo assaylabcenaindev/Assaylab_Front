@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
@@ -8,12 +10,12 @@ import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { provideRouter } from '@angular/router';
 
 describe('InformesComponent', () => {
-  beforeEach(() => TestBed.configureTestingModule({providers:[provideRouter([])]}));
+  beforeEach(() => TestBed.configureTestingModule({providers:[provideHttpClient(), provideHttpClientTesting(), provideRouter([])]}));
   it('permite Otro nutriente sin serializar la opción técnica y conserva su nombre y unidad al guardar', () => {
     const api = jasmine.createSpyObj<InformesService>('InformesService', ['guardarComplementos', 'listarPendientes']);
     api.guardarComplementos.and.returnValue(of({ datos: {} as never, snapshotSha256: 'nueva' }));
     api.listarPendientes.and.returnValue(of({ items: [], pagina: 1, haySiguiente: false }));
-    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
       { provide: AuthService, useValue: { tienePermiso: () => false } },
     ] });
@@ -62,7 +64,7 @@ describe('InformesComponent', () => {
           },
         }] } as never,
     }));
-    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
       { provide: AuthService, useValue: { tienePermiso: () => false } },
     ] });
@@ -72,7 +74,9 @@ describe('InformesComponent', () => {
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('.report-card').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.module-tabs')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.editor-section').length).toBe(6);
+    expect(fixture.nativeElement.querySelector('#seccion-muestra').textContent).toBe('Datos de la muestra');
+    expect(fixture.nativeElement.querySelector('#seccion-muestra').closest('section')
+      .querySelector('[name="fechaHoraTomaMuestra"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('textarea[name="direccionCliente"]').value).toBe(direccion);
     expect(fixture.nativeElement.querySelectorAll('.report-texts > label').length).toBe(5);
     expect(fixture.componentInstance.complementos.datosDescriptivos.fechaElaboracion).toBe('09/2026');
@@ -81,7 +85,7 @@ describe('InformesComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('17 datos del formato');
     expect(fixture.nativeElement.querySelector('[name="condicionRecepcion"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Observaciones verificadas');
-    expect(fixture.nativeElement.querySelector('[name="temperaturaRecepcion"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-temperatura-recepcion select').value).toBe('Ambiente');
     expect(fixture.componentInstance.complementos.condicionRecepcion).toBe('Dato histórico preservado');
     expect(fixture.nativeElement.querySelector('.nutrient-identity select').value).toBe('__otro__');
     expect(fixture.nativeElement.querySelector('.custom-nutrient-fields textarea').value).toBe('Vitamina C');
@@ -96,7 +100,7 @@ describe('InformesComponent', () => {
 
   it('no descarta el editor al cancelar el cierre o cambio de pestaña', async () => {
     const confirmar = jasmine.createSpy().and.resolveTo(false);
-    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(),
       { provide: InformesService, useValue: {} },
       { provide: AuthService, useValue: { tienePermiso: () => false } },
@@ -112,7 +116,7 @@ describe('InformesComponent', () => {
   });
 
   it('enumera faltantes finales sin exigir fechas desconocidas ni contenido declarado', () => {
-    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(),
       { provide: InformesService, useValue: {} },
       { provide: AuthService, useValue: { tienePermiso: () => false } },
@@ -150,7 +154,7 @@ describe('InformesComponent', () => {
     const auth = { tienePermiso: (permiso: string) => permiso === 'DOCUMENTOS_REFERENCIA_GESTIONAR' };
     await TestBed.configureTestingModule({
       imports: [InformesComponent],
-      providers: [provideZonelessChangeDetection(),
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideZonelessChangeDetection(),
         { provide: InformesService, useValue: api }, { provide: AuthService, useValue: auth }],
     }).compileComponents();
 
@@ -176,11 +180,39 @@ describe('InformesComponent', () => {
     expect(fixture.nativeElement.querySelector('input[name="transcripcionVerificada"]').checked).toBeFalse();
     expect(api.guardarTranscripcionHistorica).not.toHaveBeenCalled();
   });
+  it('muestra ambos totales al entrar y mantiene el listado de finales bajo demanda', async () => {
+    const api = jasmine.createSpyObj<InformesService>('InformesService', ['listarPendientes', 'listarFinales']);
+    api.listarPendientes.and.returnValue(of({ items: [], pagina: 1, haySiguiente: false }));
+    api.listarFinales.and.returnValue(of({ items: [], pagina: 1, total: 0 }));
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+      provideHttpClient(), provideHttpClientTesting(), provideZonelessChangeDetection(),
+      { provide: InformesService, useValue: api },
+      { provide: AuthService, useValue: { tienePermiso: () => false } },
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(InformesComponent);
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/v1/informes/conteos').flush({ pendientes: 0, finales: 37 });
+    fixture.detectChanges();
+    const conteos = () => Array.from(
+      fixture.nativeElement.querySelectorAll('.module-tabs .bandeja-count') as NodeListOf<HTMLElement>,
+      elemento => elemento.textContent?.trim(),
+    );
+    expect(conteos()).toEqual(['0', '37']);
+    expect(api.listarFinales).not.toHaveBeenCalled();
+
+    await fixture.componentInstance.cambiarVista('finales');
+    fixture.detectChanges();
+    expect(api.listarFinales).toHaveBeenCalledTimes(1);
+    expect(conteos()).toEqual(['0', '37']);
+    http.verify();
+  });
+
   it('muestra las observaciones del cliente en la bandeja interna de corrección', async () => {
     const api = jasmine.createSpyObj<InformesService>('InformesService', ['listarPendientes', 'listarFinales']);
     api.listarFinales.and.returnValue(of({ items: [], pagina: 1, total: 0 }));
     api.listarPendientes.and.returnValue(of({ items: [{ ordenTrabajoId: 'ot-1', informeId: 'i-1', numeroOrden: 'OT-PRUEBA', clienteNombre: 'Cliente prueba', clienteEmail: '', cantidadAnalisis: 12, estado: 'ObservacionesPendientes', observacionRevision: 'Observación del cliente: Corregir descripción de la muestra' }], pagina: 1, haySiguiente: false }));
-    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideZonelessChangeDetection(), { provide: InformesService, useValue: api }, { provide: AuthService, useValue: { tienePermiso: (permiso: string) => permiso === 'INFORME_REVISAR' } }] }).compileComponents();
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideZonelessChangeDetection(), { provide: InformesService, useValue: api }, { provide: AuthService, useValue: { tienePermiso: (permiso: string) => permiso === 'INFORME_REVISAR' } }] }).compileComponents();
     const fixture = TestBed.createComponent(InformesComponent); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Observaciones para corregir');
     expect(fixture.nativeElement.textContent).toContain('Corregir descripción de la muestra');
@@ -191,7 +223,7 @@ describe('InformesComponent', () => {
       ordenTrabajoId: 'ot-1', numeroOrden: 'OT-PRUEBA', clienteNombre: 'Cliente prueba',
       clienteEmail: '', cantidadAnalisis: 12,
     }], pagina: 1, haySiguiente: false }));
-    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
       { provide: AuthService, useValue: { tienePermiso: () => false } },
     ] }).compileComponents();
@@ -222,7 +254,7 @@ describe('InformesComponent', () => {
       estado: 'Emitido', documentoFinalId: 'doc-2',
     }));
     const auth = { tienePermiso: (permiso: string) => permiso === 'INFORME_AUTORIZAR' };
-    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
       { provide: AuthService, useValue: auth },
     ] }).compileComponents();
@@ -259,7 +291,7 @@ describe('InformesComponent', () => {
     api.listarSellos.and.returnValue(of([]));
     api.crearVistaPrevia.and.returnValue(of({ ...base, estado: 'EnRevision' }));
     api.emitirFinal.and.returnValue(of({ ...base, estado: 'Emitido' }));
-    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [
+    await TestBed.configureTestingModule({ imports: [InformesComponent], providers: [provideHttpClient(), provideHttpClientTesting(),
       provideZonelessChangeDetection(), { provide: InformesService, useValue: api },
       { provide: AuthService, useValue: { tienePermiso: () => true } },
     ] }).compileComponents();

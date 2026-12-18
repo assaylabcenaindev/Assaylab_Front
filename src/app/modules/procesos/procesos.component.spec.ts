@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
@@ -11,7 +13,7 @@ describe('Reenvío con revisión comercial',()=>{
   it('prepara una nueva versión para revisar, sin enviar la misma revisión por correo',()=>{
     const procesos=jasmine.createSpyObj('ProcesosService',['reenviar','listar']);
     const cotizaciones=jasmine.createSpyObj('CotizacionesService',['crearNuevaVersion']);
-    TestBed.configureTestingModule({imports:[ProcesosComponent],providers:[provideZonelessChangeDetection(),provideRouter([]),
+    TestBed.configureTestingModule({imports:[ProcesosComponent],providers:[provideHttpClient(), provideHttpClientTesting(), provideZonelessChangeDetection(),provideRouter([]),
       {provide:ProcesosService,useValue:procesos},{provide:CotizacionesService,useValue:cotizaciones},
       {provide:AuthService,useValue:{tienePermiso:()=>true}}]});
     const c=TestBed.createComponent(ProcesosComponent).componentInstance;
@@ -40,7 +42,7 @@ describe('Bandejas comerciales y PDF emitido', () => {
     cotizaciones = jasmine.createSpyObj('CotizacionesService', ['crearNuevaVersion', 'descargarDocumento', 'vistaPrevia', 'emitir']);
     procesos.listar.and.returnValue(of({ items: [], total: 0, page: 1, pageSize: 20 }));
     TestBed.configureTestingModule({
-      imports: [ProcesosComponent], providers: [provideZonelessChangeDetection(), provideRouter([]),
+      imports: [ProcesosComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideZonelessChangeDetection(), provideRouter([]),
         { provide: ActivatedRoute, useValue: route },
         { provide: ProcesosService, useValue: procesos }, { provide: CotizacionesService, useValue: cotizaciones },
         { provide: AuthService, useValue: { tienePermiso: () => true } }],

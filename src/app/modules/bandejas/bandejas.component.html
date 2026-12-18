@@ -5,7 +5,7 @@
       <h1>Órdenes de trabajo</h1>
       <p>{{ auth.tienePermiso('RESULTADO_REGISTRAR') ? 'Revisa el trabajo disponible, registra resultados y consulta las órdenes completadas.' : 'Consulta los análisis asignados y el avance de las órdenes.' }}</p>
     </div>
-    <button type="button" class="refresh-button" (click)="cargar()" [disabled]="cargando">
+    <button type="button" class="refresh-button" (click)="recargarBandeja()" [disabled]="cargando">
       <i class="pi pi-refresh" aria-hidden="true"></i>
       Actualizar
     </button>
@@ -13,13 +13,13 @@
 
   <nav class="tabs" aria-label="Bandejas de órdenes">
     <button type="button" [class.active]="vista === 'general'" [attr.aria-pressed]="vista === 'general'" (click)="cambiarVista('general')">
-      {{ auth.tienePermiso('OT_TOMAR') ? 'Disponibles para tomar' : 'Todas las órdenes' }}
+      {{ auth.tienePermiso('OT_TOMAR') ? 'Disponibles para tomar' : 'Todas las órdenes' }} <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.general ?? (conteosBandejas.fallido() ? '—' : '…') }}</span>
     </button>
     <button type="button" *ngIf="auth.tienePermiso('RESULTADO_REGISTRAR')" [class.active]="vista === 'editables'" [attr.aria-pressed]="vista === 'editables'" (click)="cambiarVista('editables')">
-      Mis análisis
+      Mis análisis <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.editables ?? (conteosBandejas.fallido() ? '—' : '…') }}</span>
     </button>
     <button type="button" *ngIf="auth.tienePermiso('RESULTADO_REGISTRAR')" [class.active]="vista === 'completadas'" [attr.aria-pressed]="vista === 'completadas'" (click)="cambiarVista('completadas')">
-      Finalizadas
+      Finalizadas <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.completadas ?? (conteosBandejas.fallido() ? '—' : '…') }}</span>
     </button>
   </nav>
 
@@ -73,7 +73,7 @@
   <p class="message success" *ngIf="aviso">{{ aviso }}</p>
   <div class="message error" *ngIf="error" role="alert">
     <span>{{ error }}</span>
-    <button type="button" (click)="cargar()">Reintentar</button>
+    <button type="button" (click)="recargarBandeja()">Reintentar</button>
   </div>
 
   <section class="orders-panel" aria-label="Resultados de órdenes de trabajo" [attr.aria-busy]="cargando">
@@ -211,7 +211,7 @@
       <div class="order-taken-summary" *ngIf="vista === 'general' && estaAsignado(orden) && !preguntaAsignacion">
         <div>
           <h3>Esta orden ya está en tu bandeja</h3>
-          <p>En «Mis análisis» podrás reservar únicamente los análisis que vas a realizar y seleccionar su variante.</p>
+          <p>En «Mis análisis» podrás reservar únicamente los análisis que vas a realizar y usar la variante fijada en la cotización. Si quedó pendiente, se te pedirá seleccionarla.</p>
         </div>
         <button type="button" class="primary-button" (click)="irAMisAnalisis()">Ir a Mis análisis</button>
       </div>
@@ -295,12 +295,14 @@
                 <label>Variante de cálculo
                   <select [(ngModel)]="variantesSeleccionadas[analisis.id]">
                     <option value="">Seleccionar variante</option>
-                    <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.nombre || analisis.descripcionAnalisis }} · {{ variante.unidadResultado }} · {{ variante.resumen }} · V{{ variante.numeroVersion }}</option>
+                    <option *ngFor="let variante of variantesDe(analisis)" [value]="variante.id">{{ variante.numeroVariante ? "Variante " + variante.numeroVariante + " · " : "" }}{{ variante.nombre || analisis.descripcionAnalisis }} · V{{ variante.numeroVersion }} · {{ variante.resumen }}</option>
                   </select>
                 </label>
                 <div class="variant-preview" *ngIf="detalleVarianteElegida(analisis) as candidata">
                   <strong>{{ candidata.nombre || analisis.descripcionAnalisis }}</strong>
-                  <p>Unidad: {{ candidata.unidadResultado }} · V{{ candidata.numeroVersion }} · {{ candidata.tipo }}</p>
+                  <p *ngIf="candidata.numeroVariante">Variante {{ candidata.numeroVariante }}</p>
+                  <p>Versión {{ candidata.numeroVersion }} · {{ candidata.tipo === 'formula' ? 'Fórmula calculada' : candidata.tipo === 'resultadoDirecto' ? 'Resultado directo' : 'Valor fijo histórico' }} · {{ candidata.unidadResultado }}</p>
+                  <p *ngIf="candidata.metodoNorma || analisis.metodoNorma"><strong>Método</strong> {{ candidata.metodoNorma || analisis.metodoNorma }}</p>
                   <code *ngIf="candidata.tipo === 'formula'">{{ candidata.expresion || candidata.resumen }}</code>
                   <p *ngIf="candidata.tipo === 'resultadoDirecto'">El analista introduce el resultado obtenido; no es un valor fijo de la variante.</p>
                   <p *ngIf="candidata.tipo === 'valorConstante'">Valor histórico: {{ candidata.expresion }}</p>

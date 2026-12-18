@@ -40,6 +40,7 @@ export interface OrdenTrabajoAnalisis {
   tipoCaptura: 'formula' | 'directa';
   formulaVersionId?: string | null;
   formulaVersion?: number | null;
+  tieneFormulaCotizada?: boolean;
   variantesFormula?: VarianteFormulaOrdenTrabajo[];
   valorResultado?: string | null;
   unidadResultado?: string | null;
@@ -53,6 +54,8 @@ export interface OrdenTrabajoAnalisis {
 
 export interface VarianteFormulaOrdenTrabajo {
   id: string;
+  numeroVariante?: number;
+  metodoNorma?: string | null;
   numeroVersion: number;
   tipo: 'formula' | 'resultadoDirecto' | 'valorConstante';
   resumen: string;

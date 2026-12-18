@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
@@ -40,7 +42,7 @@ describe('BandejasComponent', () => {
     }))));
     TestBed.configureTestingModule({
       imports: [BandejasComponent],
-      providers: [
+      providers: [provideHttpClient(), provideHttpClientTesting(),
         provideZonelessChangeDetection(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: {

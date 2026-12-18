@@ -5,3 +5,11 @@
 @media(max-width:760px){.content-grid{grid-template-columns:1fr}dl{grid-template-columns:1fr}dd{margin-bottom:.6rem}.request-block dl{grid-template-columns:1fr}.request-block dd{margin-bottom:.4rem}}
 
 :host{display:block;color:#24364b}.page-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}.overview{margin-bottom:1.5rem;padding:1.5rem}.updated-at{font-size:.74rem;color:#708075;margin:1rem 0 0}.request-review>summary{font-size:1.1rem;font-weight:800;cursor:pointer;color:#24364b;line-height:1.7}.request-review>summary small{display:block;font-size:.77rem;font-weight:500;color:#65786b}.request-review[open]>summary{margin-bottom:1.4rem}.report-panel>p,.report-panel ng-container p{line-height:1.7}.report-panel label{display:block;margin:1.4rem 0 .6rem;font-size:.9rem;font-weight:750}.report-panel textarea{display:block;box-sizing:border-box;width:100%;padding:.8rem;border:1px solid #b9dfb3;border-radius:9px;font:inherit;resize:vertical;margin-bottom:1rem}.document-status{display:inline-block;padding:.4rem .7rem;border-radius:99px;background:#eaf7e8;color:#246f24;font-size:.78rem;margin:.3rem 0 1rem}.report-panel h3{font-size:1.15rem}.report-panel .muted{font-size:.8rem;color:#697a6e;line-height:1.7;margin-top:1rem}@media(max-width:650px){.page-heading{align-items:flex-start;flex-direction:column}}
+
+.pdf-action { margin-right: .5rem; }
+.pdf-dialog::backdrop { background: #162617a6; }
+.pdf-dialog { width: min(96vw, 72rem); height: min(90dvh, 62rem); padding: 0; border: 0; }
+.pdf-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #fff; border-radius: 12px; overflow: hidden; }
+.pdf-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; }
+.pdf-dialog h2 { margin: 0; }
+.pdf-dialog iframe { display: block; width: 100%; height: 100%; border: 0; }

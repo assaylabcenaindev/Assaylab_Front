@@ -36,6 +36,10 @@ export class PortalService {
   obtenerProceso(numeroOrden: string): Observable<PortalProcesoDetalle> {
     return this.http.get<PortalProcesoDetalle>(`/api/v1/portal/procesos/${encodeURIComponent(numeroOrden)}`);
   }
+  descargarSolicitud(id: string): Observable<Blob> {
+    return this.http.get(`/api/v1/portal/solicitudes/${encodeURIComponent(id)}/documento`, { responseType: 'blob' });
+  }
+
   descargarCotizacion(id: string): Observable<Blob> {
     return this.http.get(`/api/v1/portal/cotizaciones/${id}/documento`, { responseType: 'blob' });
   }

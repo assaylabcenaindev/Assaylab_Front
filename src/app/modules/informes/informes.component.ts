@@ -1,7 +1,9 @@
+import { crearConteosBandejas } from '../../core/services/conteos-bandejas';
 import { CommonModule } from '@angular/common';
 import { CAMPOS_INFORME, EtiquetaInformeComponent } from '../../shared/etiqueta-informe.component';
 import { OrganolepticosEditorComponent } from '../../shared/organolepticos-editor.component';
 import { FechaDocumentalComponent } from '../../shared/fecha-documental.component';
+import { TemperaturaRecepcionComponent } from '../../shared/temperatura-recepcion.component';
 import { FechaAppPipe } from '../../shared/fecha-app.pipe';
 import { PeriodoEnsayoComponent } from '../../shared/periodo-ensayo.component';
 import { InputTextModule } from 'primeng/inputtext';
@@ -38,11 +40,13 @@ type InformeFinalVista = {
   selector: 'app-informes',
   standalone: true,
     imports: [CommonModule, FormsModule, RouterLink, EtiquetaInformeComponent, OrganolepticosEditorComponent,
-     FechaDocumentalComponent, PeriodoEnsayoComponent, InputTextModule, TextareaModule, ButtonModule, FechaAppPipe],
+     FechaDocumentalComponent, PeriodoEnsayoComponent, TemperaturaRecepcionComponent,
+     InputTextModule, TextareaModule, ButtonModule, FechaAppPipe],
   templateUrl: './informes.component.html',
   styleUrl: './informes.component.css',
 })
 export class InformesComponent implements OnInit, OnDestroy {
+  readonly conteosBandejas = crearConteosBandejas('informes');
   private readonly destroyRef = inject(DestroyRef);
   private lecturaPendientes?: Subscription;
   private lecturaFinales?: Subscription;
@@ -227,6 +231,7 @@ export class InformesComponent implements OnInit, OnDestroy {
   }
 
   cargar(): void {
+    this.conteosBandejas.actualizar();
     if (this.vista === 'finales') this.cargarHistoricos();
     else if (this.vista === 'pendientes') this.cargarPendientes(this.paginaPendientes);
   }
@@ -300,11 +305,11 @@ export class InformesComponent implements OnInit, OnDestroy {
     this.procesandoId = informe.id;
     this.api.descargarHistorico(informe.id).subscribe({
       next: (archivo) => {
-        this.abrir(archivo, `informe-original-${informe.numeroOriginal}.pdf`);
+        this.abrir(archivo, `informe-historico-${informe.numeroOriginal}.pdf`);
         this.procesandoId = undefined;
         this.cdr.markForCheck();
       },
-      error: () => this.fallar('No se pudo abrir el PDF original.'),
+      error: () => this.fallar('No se pudo generar el PDF del informe histórico.'),
     });
   }
 
@@ -326,6 +331,7 @@ export class InformesComponent implements OnInit, OnDestroy {
         try { datos = JSON.parse(detalle.datosTranscritosJson) as Partial<DatosHistoricos>; }
         catch { this.errorHistoricos = 'La transcripción guardada no se pudo interpretar. Consulta el PDF original.'; }
         this.datosHistoricos = {
+          ...datos,
           observaciones: typeof datos.observaciones === 'string' ? datos.observaciones : '',
           resultados: Array.isArray(datos.resultados) ? datos.resultados : [],
         };
@@ -430,6 +436,7 @@ export class InformesComponent implements OnInit, OnDestroy {
         this.archivoHistorico = undefined;
         this.guardandoHistorico = false;
         this.aviso = 'El informe original se importó con verificación de integridad.';
+        this.conteosBandejas.actualizar();
         this.cargarHistoricos();
       },
       error: () => {
@@ -765,7 +772,7 @@ export class InformesComponent implements OnInit, OnDestroy {
         this.paginaPendientes = 1;
         this.abrirEditorTrasCargar = informe.ordenTrabajoId;
         this.aviso = `El informe ${informe.numeroOrden} volvió a revisión. Completa los datos, agrega los anexos y emítelo de nuevo.`;
-        this.cargarPendientes(1);
+        this.cargar();
       },
       error: (error) => this.fallar(error.error?.title ?? 'No se pudo reabrir el informe para corrección.'),
     });

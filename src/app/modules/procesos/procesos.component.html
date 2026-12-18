@@ -9,8 +9,8 @@
 
   <nav class="workflow-tabs" aria-label="Secciones de cotización">
     <a routerLink="/cotizacion">Generar cotización</a>
-    <a routerLink="/cotizacion/seguimiento" [class.active]="!finalizadas">En espera de respuesta o pago</a>
-    <a routerLink="/cotizacion/finalizadas" [class.active]="finalizadas">Finalizadas / Historial</a>
+    <a routerLink="/cotizacion/seguimiento" [class.active]="!finalizadas">En espera de respuesta o pago <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.seguimiento ?? (conteosBandejas.fallido() ? '—' : '…') }}</span></a>
+    <a routerLink="/cotizacion/finalizadas" [class.active]="finalizadas">Finalizadas / Historial <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.finalizadas ?? (conteosBandejas.fallido() ? '—' : '…') }}</span></a>
   </nav>
 
   <form class="filtros" [formGroup]="filtros" (ngSubmit)="buscar(1)">

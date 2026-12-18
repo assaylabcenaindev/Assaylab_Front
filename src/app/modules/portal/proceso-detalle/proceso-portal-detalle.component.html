@@ -10,6 +10,7 @@
     <div class="detail-stack">
     <details class="panel request-review" [open]="detalle.solicitud.puedeResponder"><summary>Solicitud de análisis <small>{{ detalle.solicitud.puedeResponder ? "Pendiente de tu revisión" : "Ver datos y respuesta registrada" }}</small></summary>
       <p class="review-status"><strong>R{{ detalle.solicitud.numeroRevision }}</strong> · {{ estado(detalle.solicitud.estadoRevision || detalle.solicitud.estado) }}</p>
+      <button *ngIf="detalle.solicitud.numeroRevision" type="button" class="secondary" [disabled]="descargando" (click)="verSolicitud()">Abrir PDF de solicitud</button>
       <article class="request-document" aria-label="Vista de la solicitud enviada">
         <header><span>Vista de la solicitud</span><strong>{{ detalle.numeroOrden }}</strong><small>Verifica esta información antes de aprobarla para cotización.</small></header>
         <section class="request-block"><h3>Datos de facturación</h3><dl><dt>Cliente</dt><dd>{{ detalle.solicitud.facturacion.razonSocial || 'No consta' }}</dd><dt>Identificación</dt><dd>{{ detalle.solicitud.facturacion.identificacion || 'No consta' }}</dd><dt>Correo</dt><dd>{{ detalle.solicitud.facturacion.email || 'No consta' }}</dd><dt>Dirección</dt><dd>{{ detalle.solicitud.facturacion.direccion || 'No consta' }}</dd></dl></section>
@@ -25,6 +26,7 @@
       <ng-container *ngIf="cotizacion as version">
         <div class="amount"><span>Total</span><strong>{{ version.total | currency:'USD':'symbol':'1.2-2' }}</strong></div>
         <dl><ng-container *ngFor="let linea of version.lineas"><dt>{{ linea.codigo }} · {{ linea.descripcion }}</dt><dd>{{ linea.cantidad }} × {{ linea.precioUnitario | currency:'USD' }} = {{ linea.subtotal | currency:'USD' }}</dd></ng-container></dl>
+        <button type="button" class="secondary pdf-action" *ngIf="version.documentoDisponible" [disabled]="descargando" (click)="verCotizacion()">Abrir PDF de cotización</button>
         <button type="button" class="secondary" *ngIf="version.documentoDisponible" [disabled]="descargando" (click)="descargar()">{{ descargando ? 'Descargando…' : 'Descargar PDF' }}</button>
         <div class="answered" *ngIf="version.decision"><strong>{{ estado(version.decision) }}</strong><p *ngIf="version.comentarioRespuesta">{{ version.comentarioRespuesta }}</p></div>
         <section class="decision" *ngIf="version.puedeResponder"><h3>Responder cotización</h3><label for="portal-comment">Comentario <span>(obligatorio para recotizar)</span></label><textarea id="portal-comment" [(ngModel)]="comentario" rows="4" maxlength="2000"></textarea><div class="actions"><button type="button" [disabled]="respondiendo" (click)="responder('APROBAR')">Aprobar</button><button type="button" class="danger" [disabled]="respondiendo" (click)="responder('RECHAZAR')">Rechazar definitivamente</button><button type="button" class="secondary" [disabled]="respondiendo || !comentario.trim()" (click)="responder('RECOTIZAR')">Solicitar recotización</button></div></section>
@@ -33,8 +35,8 @@
     <section class="panel report-panel" aria-labelledby="report-title"><h2 id="report-title">Tu informe de resultados</h2>
       <ng-container *ngIf="detalle.seguimiento?.informe as informe; else preparandoInforme">
         <span class="document-status">Versión {{ informe.numeroVersion }} · {{ estado(informe.estado) }}</span>
-        <ng-container *ngIf="informe.documentoDisponible"><h3>Informe final listo</h3><p>Descarga el documento emitido. Su código QR permite comprobar su autenticidad sin iniciar sesión.</p><button type="button" [disabled]="descargando" (click)="descargarInforme()">{{ descargando ? 'Descargando…' : 'Descargar informe final' }}</button><p class="muted">Un informe emitido conserva sus datos originales. Cualquier corrección posterior debe gestionarse con el laboratorio mediante una nueva versión.</p></ng-container>
-        <ng-container *ngIf="informe.vistaPreviaDisponible"><h3>Revisa la vista previa</h3><p>El laboratorio compartió esta versión para revisión. Puedes enviar observaciones antes de la emisión final.</p><button type="button" class="secondary" [disabled]="descargando" (click)="descargarInforme(true)">Descargar vista previa</button><label for="report-comment">¿Necesitas solicitar algún cambio?</label><textarea id="report-comment" [(ngModel)]="comentarioInforme" rows="4" maxlength="1900" placeholder="Describe la información que debe revisar el laboratorio"></textarea><button type="button" [disabled]="respondiendoInforme || !comentarioInforme.trim()" (click)="corregirInforme()">{{ respondiendoInforme ? 'Enviando…' : 'Enviar observaciones al laboratorio' }}</button></ng-container>
+        <ng-container *ngIf="informe.documentoDisponible"><h3>Informe final listo</h3><p>Descarga el documento emitido. Su código QR permite comprobar su autenticidad sin iniciar sesión.</p><button type="button" class="secondary pdf-action" [disabled]="descargando" (click)="verInforme()">Abrir informe final</button><button type="button" [disabled]="descargando" (click)="descargarInforme()">{{ descargando ? 'Descargando…' : 'Descargar informe final' }}</button><p class="muted">Un informe emitido conserva sus datos originales. Cualquier corrección posterior debe gestionarse con el laboratorio mediante una nueva versión.</p></ng-container>
+        <ng-container *ngIf="informe.vistaPreviaDisponible"><h3>Revisa la vista previa</h3><p>El laboratorio compartió esta versión para revisión. Puedes enviar observaciones antes de la emisión final.</p><button type="button" class="secondary pdf-action" [disabled]="descargando" (click)="verInforme(true)">Abrir vista previa</button><button type="button" class="secondary" [disabled]="descargando" (click)="descargarInforme(true)">Descargar vista previa</button><label for="report-comment">¿Necesitas solicitar algún cambio?</label><textarea id="report-comment" [(ngModel)]="comentarioInforme" rows="4" maxlength="1900" placeholder="Describe la información que debe revisar el laboratorio"></textarea><button type="button" [disabled]="respondiendoInforme || !comentarioInforme.trim()" (click)="corregirInforme()">{{ respondiendoInforme ? 'Enviando…' : 'Enviar observaciones al laboratorio' }}</button></ng-container>
         <p *ngIf="!informe.documentoDisponible && !informe.vistaPreviaDisponible">{{ informe.estado === 'CorreccionSolicitada' ? 'Tus observaciones están en revisión. El laboratorio puede corregir los datos del informe o pedir al equipo de análisis que revise un resultado.' : 'El laboratorio está revisando y preparando tu informe. Aparecerá aquí cuando lo comparta o lo emita.' }}</p>
       </ng-container>
       <ng-template #preparandoInforme><p>El informe se preparará después de completar los análisis y la revisión técnica.</p></ng-template>
@@ -42,3 +44,12 @@
     </div>
   </div>
 </ng-container>
+
+<dialog class="pdf-dialog" *ngIf="vistaPdf as pdf" appDialogoAccesible
+  aria-labelledby="portal-pdf-titulo" (dialogoCerrar)="cerrarPdf()">
+  <header>
+    <h2 id="portal-pdf-titulo">{{ pdf.titulo }}</h2>
+    <button type="button" class="secondary" (click)="cerrarPdf()">Cerrar PDF</button>
+  </header>
+  <iframe [src]="pdf.url" [title]="pdf.titulo"></iframe>
+</dialog>

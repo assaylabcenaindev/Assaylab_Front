@@ -4,12 +4,12 @@
     "repositorio": "https://github.com/assaylabcenaindev/Assaylab_Back",
     "rama": "developer",
     "ruta": "docs/planificacion/",
-    "commit": "800148c0c99e993e93e05c4fa78e1328c125ae87"
+    "commit": "e187df9af396dfc36b00297679c344bf0f61285d"
   },
-  "sincronizado_utc": "2026-12-17T06:29:44Z",
+  "sincronizado_utc": "2026-12-18T14:46:07Z",
   "sincronizado_por": {
-    "equipo": "EQUIPO-LOCAL",
-    "sesion": "EQUIPO-LOCAL-20261217-cierre-tecnico"
+    "equipo": "EQUIPO-01",
+    "sesion": "EQUIPO-01-20261218-candidata-historicos"
   },
   "archivos": [
     {
@@ -34,7 +34,7 @@
     },
     {
       "ruta": "ESTADO_PROYECTO.md",
-      "sha256": "96d50e5158796e6fee0ca94b6d6324884ab11abc6d4bf84685700362816ab4ab"
+      "sha256": "b68164bbaa34fd00af4e68c71468852aa3f578e75efa029a27867891bed30973"
     },
     {
       "ruta": "EVIDENCIA_ACADEMICA.md",
@@ -86,7 +86,7 @@
     },
     {
       "ruta": "RESERVAS.json",
-      "sha256": "944a538885f1cf9926ad06cca4edf0a73a0132fd9bb356727fdfbe212492ec00"
+      "sha256": "d7179bf0089ee9e286ca32ff52af9d6616589c05071c8131f081e259cac2a7aa"
     },
     {
       "ruta": "SEGUIMIENTO_OPERATIVO.md",

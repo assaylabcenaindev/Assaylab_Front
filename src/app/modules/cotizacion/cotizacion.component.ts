@@ -1,3 +1,4 @@
+import { crearConteosBandejas } from '../../core/services/conteos-bandejas';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, OnInit, OnDestroy, ViewChild, inject } from '@angular/core';
 import { FormArray, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -35,6 +36,7 @@ import {
   styleUrl: './cotizacion.component.css',
 })
 export class CotizacionComponent implements OnInit, OnDestroy {
+  readonly conteosBandejas = crearConteosBandejas('procesos');
   private readonly fb = inject(FormBuilder);
   private readonly cotizacionesApi = inject(CotizacionesService);
   private readonly solicitudesApi = inject(SolicitudesService);
@@ -228,6 +230,7 @@ export class CotizacionComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.conteosBandejas.actualizar();
     this.cargarSolicitudes();
     const numeroOrden = this.route?.snapshot.queryParamMap.get('numeroOrden');
     if (numeroOrden) this.abrirPorNumeroOrden(numeroOrden);
@@ -450,6 +453,7 @@ export class CotizacionComponent implements OnInit, OnDestroy {
               : version);
         }
         this.actualizarHistorial(cotizacion);
+        this.conteosBandejas.actualizar();
         this.aplicarCotizacion(cotizacion);
         this.emitiendo = false;
         this.aviso = `Cotización ${cotizacion.numeroOrden} V${cotizacion.numeroVersion} emitida e inmutable.`;

@@ -65,6 +65,10 @@ export class ResultadosComponent implements OnInit {
     return (this.formulario?.formula?.dependencias ?? []).filter(d => d.analisisId === this.formulario?.analisis.id);
   }
 
+  resultadoYaMapeado(campo: string, resultadoId: string): boolean {
+    return this.camposMapeo.some(d => d.nombre !== campo && this.seleccionDependencias[d.nombre] === resultadoId);
+  }
+
   guardarMapeo(): void {
     if (!this.formulario) return;
     const seleccion = Object.fromEntries(this.camposMapeo.map(d => [d.nombre, this.seleccionDependencias[d.nombre] ?? '']));

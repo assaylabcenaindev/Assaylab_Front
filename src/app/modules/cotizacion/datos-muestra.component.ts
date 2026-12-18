@@ -6,19 +6,20 @@ import { FormsModule } from '@angular/forms';
 import { EtiquetaInformeComponent } from '../../shared/etiqueta-informe.component';
 import { OrganolepticosEditorComponent } from '../../shared/organolepticos-editor.component';
 import { FechaDocumentalComponent } from '../../shared/fecha-documental.component';
+import { TemperaturaRecepcionComponent } from '../../shared/temperatura-recepcion.component';
 import { fechaDocumentalAVista } from '../../shared/fecha-formato';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmacionService } from '../../core/services/confirmacion.service';
 import { DatosMuestraExpediente, SolicitudRespuesta, MuestraTrazabilidadEntrada, SolicitudesService } from '../../core/services/solicitudes.service';
 
 type SeccionMuestra = 'identificacion' | 'recepcion' | 'organolepticos';
-interface CampoMuestra { clave: keyof MuestraTrazabilidadEntrada; etiqueta: string; tipo?: string; }
+interface CampoMuestra { clave: keyof MuestraTrazabilidadEntrada; etiqueta: string; tipo?: 'date' | 'datetime-local'; }
 const IDENTIFICACION: CampoMuestra[] = [
   { clave: 'matriz', etiqueta: 'Muestra' }, { clave: 'descripcion', etiqueta: 'Descripción' },
   { clave: 'lote', etiqueta: 'Lote / identificación' },
   { clave: 'fechaElaboracion', etiqueta: 'Fecha de elaboración', tipo: 'date' },
   { clave: 'fechaVencimiento', etiqueta: 'Fecha de vencimiento', tipo: 'date' },
-  { clave: 'fechaHoraToma', etiqueta: 'Fecha/hora de toma', tipo: 'datetime-local' },
+  { clave: 'fechaHoraToma', etiqueta: 'Fecha y hora de toma', tipo: 'datetime-local' },
   { clave: 'lugarToma', etiqueta: 'Lugar de toma' }, { clave: 'responsableToma', etiqueta: 'Responsable' },
   { clave: 'muestraTomadaPor', etiqueta: 'Muestra tomada por' },
 ];
@@ -32,7 +33,8 @@ const RECEPCION: CampoMuestra[] = [
 @Component({
   selector: 'app-datos-muestra',
   standalone: true,
-  imports: [CommonModule, FormsModule, EtiquetaInformeComponent, OrganolepticosEditorComponent, FechaDocumentalComponent],
+  imports: [CommonModule, FormsModule, EtiquetaInformeComponent, OrganolepticosEditorComponent,
+    FechaDocumentalComponent, TemperaturaRecepcionComponent],
   template: `
     <p *ngIf="cargando" role="status">Cargando datos vigentes de la muestra…</p>
     <p *ngIf="!origen && mensaje" role="alert">{{ mensaje }}</p>
@@ -55,15 +57,28 @@ const RECEPCION: CampoMuestra[] = [
         </dl>
         <small *ngIf="ordenId">Recepción: llegada a la bandeja. Inicio: primera toma de trabajo. Fin: Enviar a informe. No son la fecha de emisión.</small>
         <div class="grid" *ngIf="seccion!=='organolepticos'">
-          <label *ngFor="let campo of campos"><app-etiqueta-informe [campo]="campo.clave"></app-etiqueta-informe>
+          <ng-container *ngFor="let campo of campos">
+          <div *ngIf="campo.clave === 'temperaturaRecepcion'; else otroCampo" class="campo">
+            <app-etiqueta-informe campo="temperaturaRecepcion"></app-etiqueta-informe>
+            <app-temperatura-recepcion [valor]="muestra.temperaturaRecepcion"
+              (valorChange)="cambiar(i,'temperaturaRecepcion',$event)"
+              [disabled]="!puedeEditar || guardando || cargando || !datosVigentes"></app-temperatura-recepcion>
+          </div>
+          <ng-template #otroCampo>
+          <label><app-etiqueta-informe [campo]="campo.clave"></app-etiqueta-informe>
             <app-fecha-documental *ngIf="campo.tipo" [ngModel]="muestra[campo.clave]"
               (ngModelChange)="cambiar(i,campo.clave,$event)" [ngModelOptions]="{standalone:true}"
               [conHora]="campo.tipo==='datetime-local'" [etiqueta]="campo.etiqueta"
               [disabled]="!puedeEditar || guardando || cargando || !datosVigentes"></app-fecha-documental>
-            <textarea *ngIf="!campo.tipo" rows="2" [ngModel]="muestra[campo.clave]"
+            <input *ngIf="!campo.tipo && seccion==='identificacion'" type="text" [ngModel]="muestra[campo.clave]"
+              (ngModelChange)="cambiar(i,campo.clave,$event)" [ngModelOptions]="{standalone:true}"
+              [disabled]="!puedeEditar || guardando || cargando || !datosVigentes" [attr.maxlength]="maximo(campo.clave)">
+            <textarea *ngIf="!campo.tipo && seccion==='recepcion'" rows="2" [ngModel]="muestra[campo.clave]"
               (ngModelChange)="cambiar(i,campo.clave,$event)" [ngModelOptions]="{standalone:true}"
               [disabled]="!puedeEditar || guardando || cargando || !datosVigentes" [attr.maxlength]="maximo(campo.clave)"></textarea>
           </label>
+          </ng-template>
+          </ng-container>
         </div>
         <ng-container *ngIf="!ordenId || seccion==='organolepticos'">
           <h3>Características organolépticas</h3>
@@ -80,13 +95,14 @@ const RECEPCION: CampoMuestra[] = [
     </section>`,
   styles: [`
     section { margin: 1rem 0; padding: 1rem; border: 1px solid #d5e5d3; border-radius: 12px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 12px; margin: 1rem 0; }
-    label { display: grid; gap: 5px; min-width: 0; }
-    textarea { padding: .75rem; font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #cbd5ce; border-radius: 10px; line-height: 1.5; resize: vertical; }
+    .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 1rem 0; }
+    label, .campo { display: grid; gap: 5px; min-width: 0; }
+    input, textarea { padding: .75rem; font: inherit; width: 100%; box-sizing: border-box; border: 1px solid #cbd5ce; border-radius: 10px; line-height: 1.5; }
+    textarea { resize: vertical; }
     summary { cursor: pointer; padding: 10px; } .module-tabs { display:flex; flex-wrap:wrap; gap:.5rem; margin:1rem 0; }
     button { font:inherit; padding:.7rem; border:1px solid #b9dfb3; border-radius:8px; background:#fff; color:#246f24; cursor:pointer; }
     button.active { background:#eaf7e8; border-color:#246f24; } button:disabled { opacity:.6; cursor:default; }
-    .fechas { display:flex; flex-wrap:wrap; gap:1rem; } dt { font-weight:600; } dd { margin:.3rem 0; color:#000; }
+    .fechas { display:grid; gap:.65rem; } dt { font-weight:600; } dd { margin:.3rem 0; color:#000; }
   `],
 })
 export class DatosMuestraComponent implements OnChanges {
@@ -163,7 +179,8 @@ export class DatosMuestraComponent implements OnChanges {
     Object.assign(this.muestras[indice], { [campo]: valor }); this.marcar(true);
   }
   cambiarOrganolepticos(indice: number, valor: MuestraTrazabilidadEntrada['organolepticos']): void {
-    if (!this.puedeEditar || !this.datosVigentes || (this.ordenId && !this.origen?.puedeResultados)) return;
+    if (!this.puedeEditar || !this.datosVigentes
+      || (this.ordenId && (this.seccion !== 'organolepticos' || !this.origen?.puedeResultados))) return;
     this.muestras[indice].organolepticos = valor; this.marcar(true);
   }
   guardar(): void {

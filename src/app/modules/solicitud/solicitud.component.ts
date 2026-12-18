@@ -1,3 +1,4 @@
+import { crearConteosBandejas } from '../../core/services/conteos-bandejas';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { EtiquetaInformeComponent } from '../../shared/etiqueta-informe.component';
@@ -57,6 +58,7 @@ function fechasCoherentes(control: AbstractControl): ValidationErrors | null {
   styleUrl: './solicitud.component.css',
 })
 export class SolicitudComponent implements OnInit {
+  readonly conteosBandejas = crearConteosBandejas('solicitudes');
   private readonly pdfSanitizer=inject(DomSanitizer);
   vistaPdf?:SafeResourceUrl;
   private pdfUrl?:string;
@@ -285,6 +287,7 @@ export class SolicitudComponent implements OnInit {
   regresarPaso(): void { this.irAlPaso(this.pasoActual - 1); }
 
   ngOnInit(): void {
+    this.conteosBandejas.actualizar();
     this.restaurarBorradorLocal();
     this.busquedaAnalisisCambios.pipe(
       debounceTime(250),
@@ -601,6 +604,7 @@ export class SolicitudComponent implements OnInit {
         this.faltantes = respuesta.faltantes;
         this.editando = { ...this.editando!, version: respuesta.version, estado: respuesta.completa ? 'COMPLETA' : 'INCOMPLETA' };
         this.agregarListado(this.editando);
+        this.conteosBandejas.actualizar();
         this.aviso = respuesta.completa ? 'Solicitud completa.' : 'Solicitud incompleta; revisa los campos indicados.';
         this.cdr.markForCheck();
       },
@@ -631,6 +635,7 @@ export class SolicitudComponent implements OnInit {
         this.eliminarBorradorLocal();
         this.agregarListado(respuesta);
         this.guardando = false;
+        this.conteosBandejas.actualizar();
         this.aviso = `Borrador ${respuesta.numeroOrden} guardado.`;
         this.cdr.markForCheck();
       },
@@ -716,6 +721,7 @@ export class SolicitudComponent implements OnInit {
     ).subscribe({
       next: (actualizada) => {
         this.aplicarSolicitud(actualizada);
+        this.conteosBandejas.actualizar();
         this.aviso = `${actualizada.numeroOrden} está disponible para revisión. El aviso al cliente quedó en cola de correo.`;
       },
       error: (e) => {
@@ -792,6 +798,7 @@ export class SolicitudComponent implements OnInit {
         this.enviandoRevisionId = undefined;
         this.agregarListado(actualizada);
         if (this.editando?.id === actualizada.id) this.aplicarSolicitud(actualizada);
+        this.conteosBandejas.actualizar();
         this.aviso = `${actualizada.numeroOrden} está disponible para revisión. El aviso al cliente quedó en cola de correo.`;
         this.cdr.markForCheck();
       },
@@ -833,6 +840,7 @@ export class SolicitudComponent implements OnInit {
         const paginaDestino = this.solicitudes.length === 1 && this.paginaSolicitudes > 1
           ? this.paginaSolicitudes - 1
           : this.paginaSolicitudes;
+        this.conteosBandejas.actualizar();
         this.cargarSolicitudes(this.filtro, paginaDestino);
       },
       error: (e) => {

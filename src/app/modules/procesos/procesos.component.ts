@@ -1,3 +1,4 @@
+import { crearConteosBandejas } from '../../core/services/conteos-bandejas';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -19,6 +20,7 @@ import { DialogoAccesibleDirective } from '../../shared/directives/dialogo-acces
   styleUrl: './procesos.component.css',
 })
 export class ProcesosComponent implements OnInit, OnDestroy {
+  readonly conteosBandejas = crearConteosBandejas('procesos');
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(ProcesosService);
   private readonly cotizaciones = inject(CotizacionesService);
@@ -53,7 +55,10 @@ export class ProcesosComponent implements OnInit, OnDestroy {
   private clavesVersion = new Map<string, string>();
   private clavesPago = new Map<string, string>();
 
-  ngOnInit(): void { this.buscar(); }
+  ngOnInit(): void {
+    this.conteosBandejas.actualizar();
+    this.buscar();
+  }
   ngOnDestroy(): void { this.cerrarPdf(); }
 
   buscar(page = 1): void {
@@ -159,6 +164,7 @@ export class ProcesosComponent implements OnInit, OnDestroy {
         this.aviso = this.pago.pagado
           ? `Pago de ${proceso.numeroOrden} registrado. La cotización está en Finalizadas / Historial.`
           : `Registro de pago de ${proceso.numeroOrden} actualizado.`;
+        this.conteosBandejas.actualizar();
         this.buscar(1);
       },
       error: (error) => {

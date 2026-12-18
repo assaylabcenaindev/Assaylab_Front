@@ -1,3 +1,4 @@
+import { crearConteosBandejas } from '../../core/services/conteos-bandejas';
 import { CommonModule, DOCUMENT } from '@angular/common';
 import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -30,6 +31,7 @@ interface SeccionOrden {
   styleUrl: './bandejas.component.css',
 })
 export class BandejasComponent implements OnInit {
+  readonly conteosBandejas = crearConteosBandejas('ot');
   @ViewChild(DatosMuestraComponent) editorMuestra?: DatosMuestraComponent;
   private readonly api = inject(OrdenesTrabajoService);
   private readonly router = inject(Router);
@@ -88,6 +90,7 @@ export class BandejasComponent implements OnInit {
   datosMuestraGuardando = false;
 
   ngOnInit(): void {
+    this.conteosBandejas.actualizar();
     const ordenId = this.route.snapshot.queryParamMap.get('ordenId');
     if (ordenId) {
       this.vista = 'editables';
@@ -167,6 +170,11 @@ export class BandejasComponent implements OnInit {
 
   identificarOrden(_: number, orden: OrdenTrabajoBandeja): string {
     return orden.id;
+  }
+
+  recargarBandeja(): void {
+    this.conteosBandejas.actualizar();
+    this.cargar();
   }
 
   cargar(pagina = this.paginaSolicitada): void {
@@ -331,6 +339,7 @@ export class BandejasComponent implements OnInit {
         this.cerrarDetalle();
         this.vista = 'editables';
         this.aviso = `${orden.numeroOrden} está en Mis análisis. Ábrela allí para reservar el análisis específico que vas a realizar.`;
+        this.conteosBandejas.actualizar();
         this.cargar(1);
       },
       error: () => {
@@ -412,6 +421,7 @@ export class BandejasComponent implements OnInit {
         this.cerrarDetalle();
         this.vista = 'general';
         this.aviso = `Dejaste la orden ${orden.numeroOrden}. Permanece disponible para otros analistas.`;
+        this.conteosBandejas.actualizar();
         this.cargar(1);
         this.cdr.markForCheck();
       },
@@ -485,8 +495,9 @@ export class BandejasComponent implements OnInit {
         const reservado = detalle.analisis.find((item) => item.id === analisis.id);
         if (reservado?.tipoCaptura === 'formula' && !reservado.formulaVersionId && this.variantesDe(reservado).length > 1) {
           this.aviso = `${analisis.descripcionAnalisis} quedó reservado para ti. Elige la variante para registrar el resultado.`;
-          this.cargar();
+          this.recargarBandeja();
         } else {
+          this.conteosBandejas.actualizar();
           this.abrirResultado(orden.id, analisis.id);
         }
         this.cdr.markForCheck();
@@ -510,7 +521,7 @@ export class BandejasComponent implements OnInit {
         this.actualizarDetalleTrasAccion(detalle);
         this.liberandoAnalisis = undefined;
         this.aviso = `${analisis.descripcionAnalisis} quedó disponible para otro analista.`;
-        this.cargar();
+        this.recargarBandeja();
         this.cdr.markForCheck();
       },
       error: (respuesta) => {
@@ -590,7 +601,7 @@ export class BandejasComponent implements OnInit {
         this.actualizarDetalleTrasAccion(detalle);
         this.cerrando = false;
         this.aviso = `${detalle.numeroOrden} quedó lista para elaborar el informe.`;
-        this.cargar();
+        this.recargarBandeja();
       },
       error: (respuesta) => {
         this.cerrando = false;
@@ -636,7 +647,7 @@ export class BandejasComponent implements OnInit {
   }
 
   necesitaActualizarFormula(analisis: OrdenTrabajoDetalle['analisis'][number]): boolean {
-    return analisis.tipoCaptura === 'formula' && !!analisis.formulaVersionId
+    return analisis.tipoCaptura === 'formula' && !!analisis.formulaVersionId && !analisis.tieneFormulaCotizada
       && analisis.estado !== 'Completado' && this.variantesDe(analisis).length > 0
       && !this.variantesDe(analisis).some((variante) => variante.id === analisis.formulaVersionId);
   }

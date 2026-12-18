@@ -148,8 +148,14 @@ describe('OrganolepticosEditorComponent', () => {
     c.registerOnChange(cambio);
     c.writeValue({ otros: [{ parametro: 'Color', resultado: '' }, { parametro: 'Consistencia', resultado: '' }] });
     expect(c.valido).toBeTrue();
-    c.editarTexto(0, 'resultado', 'Ámbar');
-    expect(cambio.calls.mostRecent().args[0].color).toBe('Ámbar');
+    expect(c.filas[0].otroResultado).toBeFalse();
+    c.agregar();
+    c.quitar(0);
+    c.cambiarParametro(0, 'Olor');
+    expect(c.filas.map(f => f.parametro)).toEqual(['Color', 'Consistencia']);
+    expect(cambio).not.toHaveBeenCalled();
+    c.cambiarResultado(0, 'Característico');
+    expect(cambio.calls.mostRecent().args[0].color).toBe('Característico');
     expect(cambio.calls.mostRecent().args[0].otros).toEqual([{ parametro: 'Consistencia', resultado: '' }]);
     c.modo = 'informe';
     expect(c.valido).toBeFalse();

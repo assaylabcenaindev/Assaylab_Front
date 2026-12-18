@@ -224,7 +224,7 @@ export class InformesService {
   }
 
   descargarHistorico(id: string): Observable<Blob> {
-    return this.http.get(`/api/v1/informes-historicos/${encodeURIComponent(id)}/documento`, { responseType: 'blob' });
+    return this.http.get(`/api/v1/informes-historicos/${encodeURIComponent(id)}/pdf-final`, { responseType: 'blob' });
   }
 
   obtenerHistorico(id: string): Observable<InformeHistoricoDetalle> {

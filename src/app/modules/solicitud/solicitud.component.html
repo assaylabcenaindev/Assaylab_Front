@@ -19,11 +19,11 @@
     </button>
     <button type="button" [class.active]="pestanaActiva === 'guardadas'" (click)="cambiarPestana('guardadas')">
       <span class="tab-number">2</span>
-      <span><strong>Solicitudes guardadas</strong><small>Borradores para ver, editar o eliminar</small></span>
+      <span><strong>Solicitudes guardadas <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.borradores ?? (conteosBandejas.fallido() ? '—' : '…') }}</span></strong><small>Borradores para ver, editar o eliminar</small></span>
     </button>
     <button type="button" [class.active]="pestanaActiva === 'estado'" (click)="cambiarPestana('estado')">
       <span class="tab-number">3</span>
-      <span><strong>Estado de solicitudes</strong><small>Revisiones, cambios, aprobación y avance</small></span>
+      <span><strong>Estado de solicitudes <span class="bandeja-count" [attr.title]="conteosBandejas.fallido() ? 'No se pudo actualizar el total' : null">{{ conteosBandejas.valores()?.seguimiento ?? (conteosBandejas.fallido() ? '—' : '…') }}</span></strong><small>Revisiones, cambios, aprobación y avance</small></span>
     </button>
   </nav>
 

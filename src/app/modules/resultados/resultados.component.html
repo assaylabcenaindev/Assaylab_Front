@@ -75,11 +75,13 @@
           <button type="button" (click)="abrirMapeo()">Mapear resultados de otros análisis</button>
           <section *ngIf="mapeoAbierto">
             <p><strong>Fórmula:</strong> {{ (expresionLegible) | numeroLaboratorio }}</p>
-            <p *ngIf="resultadosDisponibles.length < camposMapeo.length">Faltan resultados: hay {{ resultadosDisponibles.length }} disponibles y se necesitan {{ camposMapeo.length }}. Completa primero los análisis que deseas usar.</p>
+            <p role="status">{{ resultadosDisponibles.length }} de {{ camposMapeo.length }} resultados necesarios disponibles.</p>
+            <p *ngIf="resultadosDisponibles.length < camposMapeo.length">Aún no puedes guardar el mapeo. Completa primero los análisis que deseas usar.</p>
             <label *ngFor="let campo of camposMapeo">{{ campo.etiqueta }}
               <select [(ngModel)]="seleccionDependencias[campo.nombre]" [ngModelOptions]="{standalone:true}">
                 <option value="">Selecciona un resultado completado</option>
-                <option *ngFor="let resultado of resultadosDisponibles" [value]="resultado.id">{{ resultado.nombre }} / Resultado: {{ (resultado.valor) | numeroLaboratorio }}</option>
+                <option *ngFor="let resultado of resultadosDisponibles" [value]="resultado.id"
+                  [disabled]="resultadoYaMapeado(campo.nombre, resultado.id)">{{ resultado.nombre }} / Resultado: {{ (resultado.valor) | numeroLaboratorio }}</option>
               </select>
             </label>
             <button type="button" (click)="guardarMapeo()" [disabled]="resultadosDisponibles.length < camposMapeo.length">Guardar mapeo</button>

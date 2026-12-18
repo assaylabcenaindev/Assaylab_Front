@@ -336,3 +336,16 @@ tbody tr:hover {
     font-size: 0.8rem !important;
   }
 }
+
+.bandeja-count {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  min-inline-size: 1.65em;
+  padding: .08em .45em;
+  border-radius: 999px;
+  background: rgb(128 128 128 / 16%);
+  font-size: .85em;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
