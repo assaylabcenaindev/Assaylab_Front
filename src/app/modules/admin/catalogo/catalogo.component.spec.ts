@@ -16,17 +16,20 @@ describe('CatalogoComponent', () => {
 
   function responderPagina(items: typeof zinc[] = [], total = items.length): void {
     http.expectOne(req => req.url === '/api/v1/catalogo/analisis/pagina').flush({ items, total, valorTotal: 35 });
-    http.expectOne('/api/v1/catalogo/listas-precio/activa').flush({ id: 'l1', nombre: 'Lista AssayLab', vigenteDesde: '2026-10-30', activa: true, cantidadPrecios: 1 });
   }
 
-  it('muestra los análisis antes de que llegue el resumen de precios', () => {
-    componente.cargar();
+  it('muestra los análisis y explica el IVA sin consultar el nombre interno de la lista', () => {
+    fixture.detectChanges();
     const pagina = http.expectOne(req => req.url === '/api/v1/catalogo/analisis/pagina');
     expect(pagina.request.params.get('pagina')).toBe('1');
     pagina.flush({ items: [zinc], total: 1, valorTotal: 35 });
     expect(componente.cargando).toBeFalse();
     expect(componente.analisisPagina).toEqual([zinc]);
-    http.expectOne('/api/v1/catalogo/listas-precio/activa').flush(null);
+    fixture.detectChanges();
+    const encabezado: HTMLElement = fixture.nativeElement.querySelector('.panel-title');
+    expect(encabezado.querySelector('h2')?.textContent).toBe('Lista laboratorio de productos sin IVA');
+    expect(encabezado.querySelector('p')?.textContent).toContain('El IVA se aplica al generar la cotización.');
+    http.expectNone('/api/v1/catalogo/listas-precio/activa');
   });
 
   it('filtra en el servidor y conserva la página anterior durante la consulta', () => {
@@ -44,7 +47,6 @@ describe('CatalogoComponent', () => {
     expect(filtro.request.params.get('nombre')).toBe('zinc');
     expect(filtro.request.params.get('minimo')).toBe('30');
     filtro.flush({ items: [zinc], total: 1, valorTotal: 35 });
-    http.expectOne('/api/v1/catalogo/listas-precio/activa').flush(null);
   });
 
   it('crea un análisis sólo con código, descripción y precio sin IVA', () => {

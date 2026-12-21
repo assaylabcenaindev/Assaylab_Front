@@ -11,7 +11,6 @@ export interface AnalisisCatalogo { id: string; codigo: string; nombre: string; 
 export interface FilaListaAnalisis { fila: number; codigoVisible: string; codigo: string; nombre: string; precioSinIva: number | null; observaciones: string[]; }
 export interface VistaListaAnalisis { sha256: string; total: number; conPrecioPositivo: number; sinPrecio: number; precioCero: number; filas: FilaListaAnalisis[]; }
 export interface ResultadoImportacion { listaId: string; filas: number; analisisNuevos: number; preciosCargados: number; sinPrecio: number; yaExistia: boolean; }
-export interface ListaPrecio { id: string; nombre: string; vigenteDesde: string; vigenteHasta?: string | null; activa: boolean; cantidadPrecios: number; }
 
 @Component({ selector: 'app-catalogo', standalone: true, imports: [CommonModule, ReactiveFormsModule, ConfirmacionDobleComponent], templateUrl: './catalogo.component.html', styleUrl: './catalogo.component.css' })
 export class CatalogoComponent implements OnInit {
@@ -19,7 +18,7 @@ export class CatalogoComponent implements OnInit {
   private readonly auth = inject(AuthService); private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
   private lectura?: Subscription;
-  total = 0; valorTotalFiltrado = 0; listaActiva?: ListaPrecio;
+  total = 0; valorTotalFiltrado = 0;
   readonly analisisForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
   readonly edicionForm = this.fb.nonNullable.group({ codigo: ['', Validators.required], descripcion: ['', Validators.required], valorUnitarioSinIva: [0, [Validators.required, Validators.min(0), Validators.pattern(/^(?:\d+(?:\.\d*)?|\.\d+)$/)]] });
   pestana: 'lista' | 'crear' | 'importar' = 'lista'; analisis: AnalisisCatalogo[] = [];
@@ -49,17 +48,8 @@ export class CatalogoComponent implements OnInit {
           if (pagina > this.totalPaginas) queueMicrotask(() => {
             if (!this.destroyRef.destroyed && this.pagina === pagina) this.cargar(this.totalPaginas);
           });
-          if (pagina === 1) this.cargarListaActiva();
         },
         error: () => { this.error = 'No se pudo cargar el catálogo.'; },
-      });
-  }
-
-  private cargarListaActiva(): void {
-    this.http.get<ListaPrecio | null>('/api/v1/catalogo/listas-precio/activa')
-      .pipe(timeout(15000), takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: lista => { this.listaActiva = lista ?? undefined; this.cdr.markForCheck(); },
-        error: () => { this.listaActiva = undefined; this.cdr.markForCheck(); },
       });
   }
 

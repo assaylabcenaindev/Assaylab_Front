@@ -9,7 +9,13 @@
   <p *ngIf="cargando" class="loading">Cargando catálogo…</p>
 
   <div *ngIf="pestana === 'lista'" class="panel" [attr.aria-busy]="cargando">
-    <div class="panel-title"><div><h2>Lista AssayLab</h2><p>{{ listaActiva?.nombre || 'Lista vigente' }} · Valores unitarios sin IVA</p></div><button type="button" class="primary" (click)="pestana = 'crear'; analisisForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 })">Agregar análisis</button></div>
+    <div class="panel-title">
+      <div>
+        <h2>Lista laboratorio de productos sin IVA</h2>
+        <p>Registra todos los precios sin IVA. El IVA se aplica al generar la cotización.</p>
+      </div>
+      <button type="button" class="primary" (click)="pestana = 'crear'; analisisForm.reset({ codigo: '', descripcion: '', valorUnitarioSinIva: 0 })">Agregar análisis</button>
+    </div>
     <div class="filters">
       <label>Buscar por código o nombre<input [value]="filtroCodigo" (input)="filtroCodigo = $any($event.target).value; aplicarFiltros()" placeholder="Ej. sodio, ZnCuant, humedad" /></label>
       <label>Solo nombre (opcional)<input [value]="filtroNombre" (input)="filtroNombre = $any($event.target).value; aplicarFiltros()" placeholder="Afinar por nombre" /></label>
